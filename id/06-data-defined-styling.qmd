@@ -1,0 +1,245 @@
+---
+title: "Bab 6: Gaya berbasis data"
+glance:
+  build: "peta kedalaman dari Bab 2 dengan lingkaran berukuran menurut magnitudo, legenda ukuran yang sesuai dengan peta, dan gempa kuat yang digambar di bawah gempa lemah"
+  needs: "proyek `gempa.qgz` dari Bab 5"
+  time: "sekitar 50 menit"
+  level: "pemula; Bagian I sudah selesai"
+translated-from: 5a732908afda
+---
+
+# Bab 6: Gaya berbasis data
+
+Bagian I menanyakan apa isi katalog. Bagian II menanyakan apa yang ditampilkan peta, dan dimulai dari lingkarannya
+sendiri. Sejauh ini setiap gempa digambar sebagai titik berukuran sama: gempa M9,1 tahun 2004 tampak sama saja dengan
+salah satu dari 30.991 gempa antara M4,5 dan M5 (ledger L5). Bab ini membiarkan ekspresi menentukan ukuran setiap
+lingkaran, lalu mengajukan pertanyaan yang harus dijawab setiap peta semacam itu: apakah legendanya masih jujur?
+
+**Tujuan pembelajaran.** Setelah menyelesaikan bab ini, Anda akan dapat:
+
+- mengatur properti simbol dari ekspresi dengan tombol **data-defined override** (penimpaan berbasis data);
+- mengubah sebuah nilai menjadi ukuran dengan `scale_linear`, dan memilih kurva dengan `scale_polynomial` dan
+  `scale_exponential`;
+- membiarkan **Size Assistant** menulis skalanya, agar QGIS dapat menggambar legenda ukuran;
+- mengatur fitur mana yang digambar paling atas dengan ekspresi urutan;
+- memilih warna dengan `ramp_color`, dan memahami mengapa penimpaan warna memerlukan legendanya sendiri.
+
+**Sebelum menjalankan** bab ini, buka `gempa.qgz` dari Bab 5. Filter layer `"longitude" >= 92` aktif, dan
+`earthquakes` memiliki virtual field `depth_class` dari Bab 2.
+
+## 1. Kembali ke peta kedalaman
+
+Bab 5 mewarnai gempa per dekade. Kembalilah ke kedalaman, seperti di Bab 2:
+
+1. Klik dua kali `earthquakes` di panel **Layers** dan buka **Symbology**.
+2. Pilih **Categorized**, **Value** `depth_class`.
+3. Klik tombol **Symbol** (1), kotak besar berisi simbol. Atur **Color** menjadi abu-abu dan **Size** menjadi 1 mm,
+   tanpa garis tepi, seperti di Bab 2. Klik **OK**.
+4. Klik **Classify**. Beri keempat kelas warna dari Bab 2: kuning untuk `shallow`, merah untuk `intermediate`, ungu
+   tua untuk `deep`, abu-abu untuk `unknown`.
+5. Klik **Apply**, dan biarkan dialognya tetap terbuka.
+
+![Halaman Symbology dengan Categorized. Tombol Symbol (1) mengatur apa yang dimiliki bersama oleh semua kelas; Advanced (2) memuat legenda ukuran.](images/06-symbology.png){fig-alt="Halaman Symbology di properti layer, Categorized, Value depth_class. Di bawahnya tombol Symbol, kotak besar dengan titik abu-abu kecil, bertanda 1, dan Color ramp Random colors. Daftarnya menampilkan kelas shallow, intermediate, deep, dan unknown dengan titik-titik kecil berwarna. Di bagian bawah tombol Classify, plus, minus, Delete All, Delete Unused, dan Advanced di sebelah kanan, bertanda 2; di bawahnya grup Layer Rendering yang tertutup."}
+
+Tombol **Symbol** memuat apa yang dimiliki bersama oleh semua kelas. Ubahlah, maka setiap kelas ikut berubah tetapi
+tetap memakai warnanya sendiri (ledger L34). Di situlah ukuran diatur.
+
+## 2. Ukuran dari sebuah field
+
+1. Klik lagi tombol **Symbol** (1). Pengaturan simbol terbuka.
+2. Di samping **Size** ada tombol kecil berpanah, tombol **data-defined override** (1 pada gambar di bawah). Klik
+   tombol itu dan pilih **Edit…**.
+3. Ketik `"mag"` dan klik **OK**. Tombolnya menjadi kuning dengan ε: ukuran sekarang berasal dari ekspresi, dan kotak
+   **Size** menjadi abu-abu.
+4. Klik **OK**, lalu **Apply**.
+
+![Pengaturan simbol. Kotak Size berwarna abu-abu karena tombol override-nya (1) memuat ekspresi.](images/06-selector.png){fig-alt="Dialog pengaturan simbol. Di atas sebuah pohon dengan Marker dan Simple Marker. Di bawahnya, Color dengan bilah warna, Opacity 100.0 %, Size 1.00000 berwarna abu-abu dengan Millimeters, dan Rotation 0.00 °. Tombol di ujung kanan baris Size berwarna kuning dengan ε, dilingkari dan bertanda 1; tombol setelah Opacity dan Rotation polos. Di bagian bawah daftar simbol tersimpan: dot black, dot white, dot blue, dot green, dot red."}
+
+Menu tombol override (ledger L34) berisi **Attribute Field**, **Expression**, **Variable**, **Edit…**, **Copy**,
+**Paste**, **Clear**, dan **Assistant…**. Tombol ini ada di samping hampir setiap properti di QGIS: warna, ukuran,
+rotasi, opasitas, dan banyak lagi. Apa pun yang dikembalikan ekspresinya menggantikan nilai di kotak, fitur demi
+fitur.
+
+![Ukuran dari "mag" saja: setiap lingkaran selebar 4,5 sampai 9,1 mm.](images/06-size-mag.png){fig-alt="Jendela QGIS. Peta hampir tertutup lingkaran besar yang saling bertumpuk: kuning di sepanjang busur luar dari Sumatra sampai Papua, pita merah di sebelah dalamnya, garis ungu tua di utara Jawa serta di Laut Banda dan Laut Maluku. Kalimantan dan sebagian Sulawesi masih terlihat. Panel Layers menampilkan earthquakes [46804] dengan shallow [32716], intermediate [12276], deep [1807], dan unknown [5], masing-masing dengan titik kecil, dan provinces di bawahnya."}
+
+Petanya terkubur. Ekspresi itu mengembalikan magnitudo, dan QGIS membacanya sebagai milimeter: lingkaran terkecil
+4,5 mm, yang terbesar 9,1 mm (ledger L33). Dua pelajaran dalam satu gambar:
+
+- Ekspresi untuk ukuran harus mengembalikan ukurannya, dalam satuan di samping kotak itu, bukan nilai yang
+  diwakilinya.
+- Panel **Layers** masih menampilkan empat titik kecil. Panel itu tidak tahu apa-apa tentang ukuran di peta.
+
+## 3. Dari magnitudo ke milimeter
+
+`scale_linear` mengubah nilai dari satu rentang ke rentang lain:
+
+```
+scale_linear("mag", 4.5, 9.1, 1, 8)
+```
+
+Bacalah begini: magnitudo dari 4,5 sampai 9,1 (**domain**) menjadi ukuran dari 1 sampai 8 mm (**range**). Masukkan ke
+override (**Edit…** lagi) dan klik **Apply**.
+
+| Magnitudo | `scale_linear("mag", 4.5, 9.1, 1, 8)` (ledger L33) |
+|---|---|
+| 4,5 | 1 mm |
+| 5 | 1,76 mm |
+| 6 | 3,28 mm |
+| 7 | 4,8 mm |
+| 8 | 6,33 mm |
+| 9,1 | 8 mm |
+
+Nilai di luar domain ditahan di ujungnya: `scale_linear(3.38, 4.5, 9.1, 1, 8)` menghasilkan 1, dan 9,5 akan
+menghasilkan 8 (ledger L33). Gempa California dari Bab 2 akan menjadi titik 1 mm.
+
+Skala linear itu adil, tetapi petanya masih penuh: 45.070 dari 46.804 gempa berada di bawah M6 (ledger L33), dan pada
+M6 lingkarannya sudah selebar 3,28 mm.
+
+## 4. Memilih kurva
+
+Dua fungsi lain menerima lima nilai yang sama ditambah nilai keenam, eksponen, yang melengkungkan garisnya:
+
+- `scale_polynomial(value, domain_min, domain_max, range_min, range_max, exponent)`
+- `scale_exponential(value, domain_min, domain_max, range_min, range_max, exponent)`
+
+Bantuan keduanya (Bab 1) mengatakan hal yang sama tentang eksponen: eksponen besar membuat hasilnya "ease in", mulai
+pelan lalu makin cepat menjelang ujung atas domain; eksponen di bawah 1 membuatnya "ease out". Cobalah di dialog
+ekspresi, dengan angka sebagai pengganti `"mag"`:
+
+| Magnitudo | linear | `scale_polynomial`, 0,5 | `scale_polynomial`, 2 | `scale_exponential`, 2 |
+|---|---|---|---|---|
+| 4,5 | 1 | 1 | 1 | 1 |
+| 5 | 1,76 | 3,31 | 1,08 | 1,12 |
+| 6 | 3,28 | 5 | 1,74 | 1,55 |
+| 7 | 4,8 | 6,16 | 3,07 | 2,4 |
+| 8 | 6,33 | 7,11 | 5,05 | 4,11 |
+| 9,1 | 8 | 8 | 8 | 8 |
+
+Ukuran dalam mm, semuanya dengan domain 4,5 sampai 9,1 dan range 1 sampai 8 (ledger L33).
+
+Keempatnya sepakat di kedua ujung. Di antaranya, keempatnya bercerita lain. Dengan eksponen 0,5, gempa M5 sudah
+3,31 mm dan petanya penuh seperti di bagian 2. Dengan eksponen 2, gempa di bawah M6 tetap di bawah 1,75 mm, seperti
+pada peta kedalaman Bab 2, dan lingkarannya membesar cepat mulai M7. Peta ini tentang di mana gempa terjadi dan
+seberapa dalam, dengan gempa kuat yang menonjol: `scale_polynomial` dengan eksponen 2 cocok untuknya.
+`scale_exponential` adalah kurva lain dengan argumen yang sama; jangan menukar yang satu dengan yang lain hanya karena
+namanya.
+
+**Lihat dulu sebelum lanjut.** Tidak ada lingkaran yang dapat menunjukkan seberapa jauh lebih kuat gempa M9,1. Dengan
+`scale_linear`, luas lingkarannya 64 kali luas lingkaran M4,5 (8 × 8 dibanding 1 × 1). Energi yang dilepaskannya
+sekitar 7,9 juta kali lipat: 10^(1,5 × 4,6), "sekitar 32 kali per satuan" dari Bab 3 (ledger L22, L33). Ukuran
+lingkaran mengurutkan gempa, tetapi tidak mengukur kekuatannya. Katakan hal ini di judul legenda atau di keterangan peta
+bila peta itu untuk orang lain.
+
+## 5. Legenda yang sesuai
+
+Panel **Layers** masih menampilkan empat titik berukuran sama. Ekspresi yang diketik sendiri adalah kotak hitam bagi
+legenda: QGIS tidak dapat mengetahui magnitudo mana yang menghasilkan ukuran mana, sehingga tidak menggambar kelas
+ukuran (ledger L33). **Size Assistant** menulis ekspresi sejenis dalam bentuk yang dapat dibaca kembali oleh QGIS.
+
+1. Buka lagi pengaturan simbol (tombol **Symbol**), klik tombol override untuk **Size**, dan pilih **Assistant…**.
+2. **Source**: `mag`. Klik tombol dengan dua panah biru, "Fetch value range from layer": **Values from** 4.5 **to**
+   9.1 (ledger L34).
+3. **Size from** 1, **to** 8.
+4. **Scale method**: **Exponential**, **Exponent** 2. Biarkan **Size when NULL** tetap 0.
+5. Tutup asisten untuk kembali ke pengaturan simbol, lalu klik **OK** di sana.
+
+![Size Assistant: magnitudo 4,5 sampai 9,1 menjadi 1 sampai 8 mm pada kurva eksponensial, dengan pratinjau di kanan.](images/06-assistant.png){fig-alt="Size Assistant. Input: Source 1.2 mag, Values from 4.500000 to 9.100000, dengan tombol dua panah biru. Pilihan Apply transform curve tertutup. Output: Size from 1.000000 to 8.000000, Scale method Exponential, Exponent 2.00, Size when NULL 0.000000. Di kanan daftar pratinjau lingkaran abu-abu berlabel 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, dan 9.1, mula-mula kecil sekali lalu membesar cepat ke arah bawah."}
+
+Metode-metode asisten juga berupa ekspresi (ledger L34): **Radius** menulis `scale_linear`; **Surface** menulis
+`scale_polynomial` dengan eksponen 0,5; **Flannery**, metode bawaannya, eksponen 0,57; **Exponential** menulis
+`scale_polynomial` dengan eksponen yang Anda ketik. Pilihan Anda disimpan sebagai
+
+```
+coalesce(scale_polynomial("mag", 4.5, 9.1, 1, 8, 2), 0)
+```
+
+`coalesce` memberi 0 bila magnitudonya NULL: itulah **Size when NULL** (ledger L33).
+
+Sekarang legendanya:
+
+1. Di halaman **Symbology**, klik **Advanced** (2) dan pilih **Data-defined Size Legend…**.
+2. Pilih **Collapsed legend**, **Title** `Magnitude`.
+3. Centang **Manual size classes** dan tambahkan nilai 5, 6, 7, 8, dan 9 dengan tombol **+**.
+4. Klik **OK**, lalu **OK** di properti layer.
+
+![Legenda ukuran: diciutkan, dengan lima kelas.](images/06-size-legend.png){fig-alt="Dialog Data-defined Size Legend. Collapsed legend terpilih, di atasnya Legend not enabled dan Separated legend items. Title Magnitude. Manual size classes dicentang, dengan tabel Value dan Label: 5 5, 6 6, 7 7, 8 8, 9 9. Di kanan sebuah pratinjau: Magnitude di atas lingkaran abu-abu dengan lingkaran-lingkaran lebih kecil di dalamnya, dengan garis menuju label 9, 8, 7, 6, 5."}
+
+![Ukuran menurut magnitudo, warna menurut kedalaman, dan legenda untuk keduanya.](images/06-final.png){fig-alt="Jendela QGIS. Peta menampilkan titik-titik kecil kuning, merah, dan ungu tua dengan pola seperti di Bab 2, dengan lingkaran-lingkaran lebih besar yang lembut tersebar di antaranya: beberapa di sepanjang pantai barat Sumatra, sebagian di Laut Banda, satu yang ungu tua di utara Jawa. Di panel Layers, di bawah earthquakes [46804], Magnitude [0] di atas tumpukan lingkaran abu-abu berlabel 9, 8, 7, 6, 5, lalu shallow [32716], intermediate [12276], deep [1807], dan unknown [5]."}
+
+Panel Layers sekarang menggambar ukurannya di bawah **Magnitude** (abaikan `[0]` setelah judulnya: itu bukan jumlah
+gempa). Legenda menggambar lingkaran M5 selebar 1,08 mm dan lingkaran M9 selebar 7,7 mm (ledger L33). Itulah ukuran
+yang dipakai peta, karena legenda membacanya dari skala yang sama.
+
+## 6. Lingkaran mana yang di atas
+
+Di tempat lingkaran bertumpuk, yang digambar terakhir menutupi yang lain. Tanpa urutan, tidak ada sifat gempa yang
+menentukan lingkaran mana itu. Biarkan magnitudo yang menentukan:
+
+1. Di properti layer, **Symbology**, buka **Layer Rendering** di bagian bawah.
+2. Centang **Control feature rendering order** dan klik **…** di sampingnya. Dialog **Define Order** terbuka.
+3. **Expression**: `"mag"`, **Asc / Desc**: **Descending**. Klik **OK**.
+4. Di pengaturan simbol (tombol **Symbol**), atur **Opacity** menjadi 70%.
+5. Klik **OK**.
+
+![Define Order: magnitudo terbesar digambar lebih dahulu, sehingga yang kecil berada di atas.](images/06-order-dialog.png){fig-alt="Dialog Define Order dengan kolom Expression, Asc / Desc, dan NULLs handling. Baris 1: 1.2 mag, Descending, NULLs First. Baris 2 kosong: Ascending, NULLs Last."}
+
+Descending berarti yang terbesar lebih dahulu: 9,1, lalu 8,6, 8,6, 8,5, 8,4 (ledger L33). Setiap gempa yang lebih
+kecil digambar di atas yang lebih besar, sehingga gempa kuat tidak lagi menyembunyikan gempa susulannya. Dengan
+opasitas 70%, lingkaran besar itu tetap terlihat. Kotak ini menerima ekspresi apa pun: `"depth"` akan menaruh gempa
+dangkal di atas, `"time"` gempa yang paling baru.
+
+## 7. Warna yang tidak dikenal legenda
+
+Ukuran bukan satu-satunya properti yang memiliki tombol override. Warna juga punya, dan `ramp_color` memberi warna
+dari sebuah color ramp (gradasi warna): 0 adalah ujung yang satu, 1 ujung yang lain.
+
+```
+ramp_color('Viridis', scale_linear("depth", 0, 300, 0, 1))
+```
+
+`scale_linear` mengubah 0 sampai 300 km menjadi 0 sampai 1, dan `ramp_color` mengambil warna pada titik itu dari ramp
+`Viridis`: ungu tua, '68,1,84,255', pada 0 km, dan kuning, '253,231,37,255', mulai 300 km ke bawah (ledger L33).
+Cobalah:
+
+1. Buka pengaturan simbol (tombol **Symbol**) dan klik **Simple Marker** di pohon bagian atas.
+2. Klik tombol override di samping **Fill color**, pilih **Edit…**, dan ketik ekspresi di atas.
+3. Klik **OK** dua kali, lalu **Apply**.
+
+![Warna isi dari ekspresi. Di peta, kuning berarti dalam; di legenda, kuning masih berarti dangkal.](images/06-colour-override.png){fig-alt="Jendela QGIS. Peta sekarang berwarna ungu tua di sepanjang busur luar, biru kehijauan lebih ke dalam, dan kuning terang dalam satu garis di utara Jawa dan Bali, satu lengkung di Laut Banda, dan satu pita ke arah Filipina. Di panel Layers kelas-kelasnya masih menampilkan kuning untuk shallow [32716], merah untuk intermediate [12276], ungu tua untuk deep [1807], dan abu-abu untuk unknown [5]."}
+
+Peta mengikuti ekspresi. Legenda tidak: di sana kuning masih `shallow`, sedangkan di peta kuning sekarang adalah gempa
+yang paling dalam. Setiap override mengubah peta tanpa memberi tahu legenda, kecuali override ukuran yang ditulis oleh
+asisten. Sebelum membagikan peta, periksa bahwa setiap warna di legenda berarti sama dengan artinya di peta.
+
+Nama-nama ramp berasal dari pustaka gaya Anda: 35 ramp pada instalasi baru QGIS 4.4 (ledger L33). Nama yang tidak
+dikenal menghasilkan galat. Bantuan `ramp_color` mengingatkan bahwa proyek yang dipindahkan ke instalasi lain mungkin
+tidak menemukan ramp-nya.
+
+Hapus override warna: klik tombolnya dan pilih **Clear**. Klik **OK**, lalu **OK**, dan simpan proyek.
+
+## Checkpoint
+
+Anda siap untuk Bab 7 bila semua hal ini benar:
+
+1. Kelas-kelas kedalaman memiliki warna dari Bab 2, dan lingkarannya membesar sesuai magnitudo.
+2. Override ukuran pada **Symbol** bertuliskan `coalesce(scale_polynomial("mag", 4.5, 9.1, 1, 8, 2), 0)`.
+3. Panel **Layers** menampilkan **Magnitude** dengan lingkaran untuk 5, 6, 7, 8, dan 9.
+4. **Control feature rendering order** aktif, dengan `"mag"` menurun (descending).
+5. Warna isi tidak memiliki override.
+
+## Pemecahan masalah
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| Peta tertutup lingkaran besar | Ekspresi ukuran mengembalikan magnitudonya sendiri | Pakai `scale_linear` atau **Size Assistant** |
+| Panel **Layers** tidak menampilkan ukuran | Ukurannya berupa ekspresi yang diketik, atau legenda ukuran belum diaktifkan | Pakai **Assistant…**, lalu **Advanced > Data-defined Size Legend…** |
+| Hanya satu kelas yang ukurannya berubah | Override dipasang pada simbol satu kelas | Pasang pada tombol **Symbol**, yang dimiliki bersama oleh semua kelas |
+| Semua lingkaran berwarna sama | Override warna isi masih aktif | Klik tombolnya, **Clear** |
+| `ramp_color` menghasilkan galat | Nama ramp salah eja atau tidak ada di instalasi ini | Periksa namanya di **Color ramp** pada halaman Symbology |
+| Gempa kecil hilang di bawah gempa besar | Urutan penggambaran tidak aktif, atau menaik (ascending) | **Layer Rendering**: `"mag"`, **Descending** |
+
+## Selanjutnya
+
+Lingkaran sekarang mengatakan seberapa kuat, dan warna seberapa dalam. Keduanya tidak dapat mengatakan gempa yang mana.
+Bab 7 menambahkan label, dan membiarkan ekspresi menentukan gempa mana yang mendapat label: 221 gempa bermagnitudo 7
+atau lebih, dengan nama, tanggal, dan magnitudonya dalam dua baris.

@@ -43,6 +43,9 @@ temp/
 data/
 *.nc
 *.tif
+!sample-data/*.tif
+# statistics QGIS and GDAL write next to a raster when it is opened
+*.aux.xml
 *.zip
 
 # --- Python and Jupyter ------------------------------------------------------------------------------

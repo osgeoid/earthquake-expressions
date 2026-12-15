@@ -1,26 +1,130 @@
 ---
-title: "Templat tutorial"
-description: "Titik awal untuk tutorial OSGeo Indonesia: situs web dwibahasa berisi notebook yang sudah dieksekusi."
+title: "Ekspresi di QGIS: Gempa Bumi di Indonesia"
+description: "Bahasa ekspresi QGIS, dari operator pertama sampai fungsi buatan sendiri, dipelajari dengan katalog gempa USGS di sekitar Indonesia sejak 1900."
 toc: false
 ---
 
-# Templat tutorial
+# Ekspresi di QGIS: Gempa Bumi di Indonesia
 
-Ini adalah titik awal untuk tutorial dari OSGeo Indonesia. Bentuknya situs web berisi bab-bab; setiap bab
-berupa notebook Jupyter yang ditampilkan bersama keluarannya atau halaman biasa, dalam bahasa Inggris, dalam
-Bahasa Indonesia, atau keduanya. Ganti halaman ini dengan pengantar tutorial Anda sendiri: apa yang diajarkan,
-untuk siapa, dan apa yang perlu disiapkan pembaca sebelum mulai.
+::: {.lead}
+Bahasa ekspresi QGIS dari awal sampai akhir, dengan satu katalog gempa
+:::
+
+![Setiap gempa dalam katalog di timur 92° BT, filter Bab 5: 46.804 kejadian bermagnitudo 4,5 atau lebih dari 1900 sampai 2025, diwarnai menurut kelas kedalaman Bab 2, dangkal sampai 70 km kuning (32.716), menengah sampai 300 km merah (12.276), dan dalam ungu (1.807), dan diberi ukuran menurut magnitudo seperti di Bab 6. Garis abu-abu adalah batas lempeng PB2002 (ledger L56).](../assets/hero/hero.webp){.hero fig-alt="Peta Indonesia yang memanjang dari Sumatra di kiri sampai Papua di kanan, daratan krem pucat di atas laut abu-abu pucat. Ribuan titik kuning kecil mengikuti pantai barat Sumatra dan selatan Jawa serta Nusa Tenggara; titik merah berkumpul di Laut Banda dan Maluku Utara; rangkaian titik ungu membentang di bawah Laut Jawa dan Laut Flores. Garis abu-abu tipis menandai batas lempeng."}
+
+**Ekspresi** adalah rumus pendek yang dihitung QGIS untuk setiap fitur dalam sebuah layer. Ekspresi memilih fitur,
+mengatur ukuran dan warna simbol, menulis label, menggambar bentuk yang tidak ada dalam data, mengisi formulir, dan
+menaruh teks di halaman cetak. Tutorial ini mengajarkannya sebagai bahasa tersendiri, dari `"mag" + 1` sampai fungsi
+yang Anda tulis sendiri.
+
+Semuanya dikerjakan dengan satu dataset: katalog U.S. Geological Survey untuk setiap gempa bermagnitudo 4,5 atau
+lebih di sekitar Indonesia dari 1900 sampai 2025, sebanyak 46.805 kejadian (ledger L1). Setiap bab menjawab sebagian
+dari satu pertanyaan: **di mana, seberapa dalam, dan seberapa kuat tanah di bawah Indonesia bergerak, dan pukul
+berapa saat itu menurut jam orang yang merasakannya?**
+
+Di akhir tutorial Anda memiliki **penjelajah gempa**: proyek QGIS yang setiap gaya, label, filter, formulir, map tip,
+dan halamannya adalah ekspresi, satu fungsi buatan sendiri dalam Python, dan kartu rujukan 89 nama fungsi yang dipakai
+tutorial ini, dari 402 fungsi QGIS 4.4 (ledger L54).
+
+**Untuk siapa.** Siapa saja yang sudah mengenal jendela QGIS dan ingin berbuat lebih banyak dengannya: staf badan
+penanggulangan bencana (BPBD), mahasiswa geografi, geologi, dan geofisika, jurnalis, analis. Tidak perlu bisa
+memprogram; bab terakhir memperkenalkan sedikit Python.
+
+## Apa bedanya
+
+- **Satu dataset, satu produk.** Tidak ada latihan contoh yang terpisah: virtual field yang Anda buat di Bab 1 masih
+  ada di proyek pada Bab 15.
+- **Bahasanya, bukan menunya.** Ekspresi diajarkan sebagai bahasa: nilai dan `NULL`, operator, teks, tanggal,
+  geometri, agregat, array, map, dan variabel, masing-masing saat pertanyaannya membutuhkan.
+- **Masalah data Indonesia dihadapi langsung.** Waktu UTC yang harus menjadi WIB, WITA, atau WIT; `place` yang
+  menyebut kota di Filipina untuk gempa di daratan Indonesia; gempa di laut yang tidak masuk provinsi mana pun.
+- **Setiap bab diakhiri pemeriksaan.** Sebuah angka yang seharusnya Anda dapat, dan artinya jika tidak.
+- **Setiap angka ada sumbernya.** Setiap angka dalam teks diukur dengan skrip yang berjalan di QGIS 4.4.0, dan setiap
+  gambar diambil dengan skrip di profil QGIS yang baru, sehingga sama dengan yang Anda lihat setelah memasang QGIS.
+- **Tanpa plugin.** Hanya yang dipasang oleh QGIS.
+
+## Cakupan dan batasan tutorial ini
+
+- **Kursus, bukan kajian bahaya.** Peta-petanya dibuat dari data terbuka untuk mengajarkan sebuah metode. Peta itu
+  tidak menunjukkan di mana gempa berikutnya akan terjadi, dan bukan sumber resmi: untuk itu, lihat BMKG.
+- **Satu versi QGIS.** Langkah dan gambar dibuat dengan QGIS 4.4.0 di Windows 11. Menu di versi lain bisa berbeda.
+
+## Perangkat lunak
+
+| Perangkat lunak | Kegunaannya di sini |
+|---|---|
+| QGIS 4.4 | semua yang Anda lihat dan klik: dialog ekspresi, gaya, label, formulir, map tip, Processing, dan tata letak cetak |
+| GDAL | membaca file GeoPackage, GeoJSON, dan GeoTIFF dalam bab-bab ini; dipasang oleh QGIS |
+| Python | ikut terpasang bersama QGIS; hanya dipakai di Bab 15, untuk satu fungsi buatan sendiri, dengan seluruh kodenya diberikan |
+
+## Alur kerja
+
+Setiap kotak adalah sebuah hasil. Setiap panah memuat bab-bab yang mengerjakan langkah itu. Bagian II dan III sama-sama
+berangkat dari katalog Bagian I, dan Bagian IV menyatukan hasil keduanya dalam penjelajah gempa.
+
+```{mermaid}
+%%{init: {"theme": "neutral"}}%%
+flowchart TB
+  A["Katalog di QGIS<br/>46.805 gempa, dibaca sebagai nilai"] -->|Bab 1 sampai 5| B["Nilai yang bisa dipercaya<br/>teks, angka, waktu setempat, filter"]
+  B -->|Bab 6 sampai 9| C["Peta yang bercerita<br/>kedalaman, magnitudo, label, waktu"]
+  B -->|Bab 10 sampai 12| D["Fitur yang saling mengenal<br/>provinsi, lempeng, slab, gempa utama, variabel"]
+  C -->|Bab 13 sampai 15| E["Penjelajah gempa<br/>formulir, map tip, action, atlas, fungsi buatan sendiri"]
+  D -->|Bab 13 sampai 15| E
+```
 
 ## Bab
 
 {{< include _chapters.md >}}
 
-Bab yang baru ditulis dalam satu bahasa tetap muncul di daftar bahasa lainnya, berupa halaman singkat yang
-menautkan ke versi yang sudah ada.
+Kelima belas bab sudah tersedia dalam bahasa Indonesia. Nama menu, alat, dan tombol QGIS tetap dalam bahasa Inggris,
+seperti yang ditampilkan QGIS 4.4 (ledger L57). Setiap bab memakan waktu 45 sampai 60
+menit, sekitar 13 jam seluruhnya.
 
 ## Sebelum mulai
 
-- **Perangkat lunak:** environment dalam [`environment.yml`](https://github.com/osgeoid/tutorial-template/blob/main/environment.yml).
-- **Data:** bab pertama memakai sebuah file kecil di `sample-data/` yang sudah disertakan dalam repositori.
-- **Notebook:** setiap bab ditampilkan bersama keluaran dari eksekusi penulis. Tautan "Lihat sumber" di bagian
-  bawah setiap halaman membukanya di GitHub, tempat Anda dapat mengunduh dan menjalankannya sendiri.
+- **Perangkat lunak:** [QGIS](https://qgis.org/) 4.4, gratis dan open source. Jika Anda baru mengenal QGIS, Bab 1
+  dan 2 dari [Dasar QGIS: Memetakan Kabupaten](https://osgeo.id/basic-atlas/id/) menunjukkan cara memasangnya dan
+  mengenal jendelanya.
+- **Diuji pada:** Windows 11 dengan QGIS 4.4.0. Bab-bab ini belum dijalankan di macOS atau Linux.
+- **Data:** semuanya ada di `sample-data/` dalam repositori, sehingga Anda bisa mengikuti tanpa akun atau unduhan
+  besar.
+- **Urutan:** ikuti bab secara berurutan. Setiap bab dimulai dari proyek yang disimpan bab sebelumnya, dan bab-bab
+  berikutnya memakai field, layer, dan variabel yang dibuat sebelumnya.
+- **Python:** tidak diperlukan. Bab 15 menulis satu fungsi pendek, dan seluruh kodenya diberikan.
+
+## Asal angka
+
+Setiap angka dan fakta dalam bab berasal dari satu baris di [halaman sumber](sources.qmd), yang menjelaskan cara
+mengukurnya dan skrip yang dipakai, atau di mana dan kapan sumbernya dibaca. Algoritme **Processing Toolbox** mana
+yang dipakai tutorial ini, 4 dari 785, dihitung dengan cara yang sama di [halaman cakupan toolbox](toolbox.qmd).
+
+## Kredit data
+
+- **Gempa:** U.S. Geological Survey, katalog gempa ComCat, per 15 Desember 2026; domain publik.
+- **Provinsi:** Badan Informasi Geospasial (BIG), batas wilayah administrasi, digeneralisasi sekitar 110 m. Hanya
+  untuk penggunaan nonkomersial; bukan acuan hukum.
+- **Lempeng:** Peter Bird (2003), PB2002, edisi GeoJSON dari Hugo Ahlenius, Nordpil. Open Data Commons Attribution
+  License.
+- **Lempeng yang menunjam:** U.S. Geological Survey, Slab2 (Hayes 2018); domain publik.
+
+Sumber, tanggal, dan ketentuan setiap file ada di [halaman sumber](sources.qmd) dan di
+[LICENSE-CONTENT.md](https://github.com/osgeoid/earthquake-expressions/blob/main/LICENSE-CONTENT.md).
+
+## English
+
+Tutorial ini ditulis dalam bahasa Inggris lebih dahulu; [edisi bahasa Inggris](../en/index.qmd) adalah sumbernya.
+Jika suatu bab diperbarui di sana, terjemahannya di sini menyusul.
+
+## Repositori
+
+Sumber, isu, dan riwayat: [github.com/osgeoid/earthquake-expressions](https://github.com/osgeoid/earthquake-expressions).
+Koreksi dan terjemahan sangat diterima: lihat
+[cara berkontribusi](https://github.com/osgeoid/earthquake-expressions/blob/main/CONTRIBUTING.id.md).
+Pengelola: Benny Istanto. Bagian dari tutorial [OSGeo Indonesia](https://osgeo.id/).
+
+## Lisensi dan sitasi
+
+Kode berlisensi [Mozilla Public License 2.0](https://github.com/osgeoid/earthquake-expressions/blob/main/LICENSE),
+teks dan gambar berlisensi [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Data mengikuti ketentuannya
+masing-masing, yang tercantum di atas dan di [halaman sumber](sources.qmd). Untuk mengutip tutorial ini, gunakan
+[file sitasi](https://github.com/osgeoid/earthquake-expressions/blob/main/CITATION.cff) di repositori.

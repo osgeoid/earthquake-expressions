@@ -1,0 +1,57 @@
+layer filters (setSubsetString):
+  "longitude" >= 92                        accepted True, featureCount 46804, error ''
+  $x >= 92                                 accepted True, featureCount 46804, error ''
+  x(@geometry) >= 92                       accepted True, featureCount 46804, error ''
+  "longitude" BETWEEN 92 AND 143           accepted True, featureCount 46804, error ''
+  "longitude" >= 92 AND "mag" >= 6         accepted True, featureCount 1734, error ''
+  "country" = 'Indonesia'                  accepted False, featureCount 46805, error ''
+with the filter: featureCount 46804 | min longitude 92.008 | max 142.9994 | min mag 4.5 | subsetString '"longitude" >= 92'
+decade values on two earthquakes:
+  cent19000105190000000: floor(year("time") / 10) * 10      -> 1900.0
+  cent19000105190000000: year("time") // 10 * 10            -> 1900
+  cent19000105190000000: year("time") / 10                  -> 190.0
+  cent19000105190000000: left(year("time"), 3) || '0s'      -> '1900s'
+  us1000g3ub: floor(year("time") / 10) * 10      -> 2010.0
+  us1000g3ub: year("time") // 10 * 10            -> 2010
+  us1000g3ub: year("time") / 10                  -> 201.8
+  us1000g3ub: left(year("time"), 3) || '0s'      -> '2010s'
+by decade (filtered layer): count | M below 5 | M5.5+ | M6+ | M7+ | smallest M | networks
+  1900: 31 | 0 | 31 | 30 | 14 | 5.93 | {'cent': 5, 'iscgem': 17, 'iscgemsup': 9}
+  1910: 85 | 0 | 85 | 81 | 19 | 5.84 | {'iscgem': 71, 'iscgemsup': 14}
+  1920: 182 | 0 | 181 | 116 | 14 | 5.49 | {'iscgem': 178, 'iscgemsup': 4}
+  1930: 241 | 0 | 237 | 118 | 20 | 5.38 | {'iscgem': 235, 'iscgemsup': 5, 'official': 1}
+  1940: 126 | 0 | 126 | 93 | 14 | 5.51 | {'iscgem': 119, 'iscgemsup': 7}
+  1950: 157 | 0 | 156 | 99 | 8 | 5.48 | {'iscgem': 154, 'iscgemsup': 3}
+  1960: 420 | 0 | 409 | 134 | 15 | 5.4 | {'iscgem': 397, 'iscgemsup': 23}
+  1970: 3190 | 1022 | 743 | 130 | 11 | 4.5 | {'iscgem': 247, 'iscgemsup': 13, 'us': 2930}
+  1980: 5908 | 3278 | 585 | 156 | 11 | 4.5 | {'iscgem': 1, 'us': 5907}
+  1990: 7437 | 4811 | 638 | 199 | 22 | 4.5 | {'official': 1, 'us': 7436}
+  2000: 12994 | 9586 | 974 | 289 | 37 | 4.5 | {'iscgem': 1, 'official': 3, 'us': 12990}
+  2010: 10132 | 7650 | 576 | 181 | 24 | 4.5 | {'iscgem': 1, 'official': 1, 'us': 10130}
+  2020: 5901 | 4644 | 308 | 108 | 12 | 4.5 | {'us': 5901}
+years 1968 to 1976: count, smallest M, networks
+  1968: 65, 5.46, {'iscgem': 61, 'iscgemsup': 4}
+  1969: 78, 5.45, {'iscgem': 75, 'iscgemsup': 3}
+  1970: 59, 5.3, {'iscgem': 57, 'iscgemsup': 2}
+  1971: 83, 5.25, {'iscgem': 78, 'iscgemsup': 5}
+  1972: 116, 5.14, {'iscgem': 110, 'iscgemsup': 6}
+  1973: 287, 4.5, {'us': 287}
+  1974: 335, 4.5, {'us': 335}
+  1975: 366, 4.5, {'us': 366}
+  1976: 501, 4.5, {'us': 501}
+  "net" = 'us'                                                 keeps 45294
+  "net" = 'us' AND year("time") < 1973                         keeps 0
+  "net" ILIKE 'iscgem%'                                        keeps 1499
+  "net" ILIKE 'iscgem%' AND "mag" < 5.5                        keeps 39
+  "net" ILIKE 'iscgem%' AND year("time") >= 1973               keeps 5
+  "mag" < 5 AND year("time") < 1973                            keeps 0
+  "mag" >= 5.5                                                 keeps 5049
+  "mag" >= 5.5 AND year("time") >= 1973                        keeps 3586
+  "mag" >= 6                                                   keeps 1734
+  "mag" < 5.5 AND year("time") < 1973                          keeps 37
+  "mag" >= 5.5 AND year("time") < 1973                         keeps 1463
+first event of net us: 1973-01-02 00:53:20
+select mag >= 7: 221; filter current selection with depth > 300: 20; then add mag >= 8: 36
+num_selected() with M8+ selected: 16 | is_selected() keeps 0 | NOT is_selected() keeps 0
+M6+ by decade: {1900.0: 30, 1910.0: 81, 1920.0: 116, 1930.0: 118, 1940.0: 93, 1950.0: 99, 1960.0: 134, 1970.0: 130, 1980.0: 156, 1990.0: 199, 2000.0: 289, 2010.0: 181, 2020.0: 108}
+M5.5+ by decade: {1900.0: 31, 1910.0: 85, 1920.0: 181, 1930.0: 237, 1940.0: 126, 1950.0: 156, 1960.0: 409, 1970.0: 743, 1980.0: 585, 1990.0: 638, 2000.0: 974, 2010.0: 576, 2020.0: 308}

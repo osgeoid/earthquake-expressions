@@ -1,0 +1,112 @@
+---
+title: "Coverage of the Processing Toolbox"
+toc: true
+---
+
+# Coverage of the Processing Toolbox
+
+This page lists the algorithms of the **Processing Toolbox** that this tutorial uses: **4 of the 785 algorithms** of
+QGIS 4.4.0 (ledger L58).
+
+Expressions are mostly written outside the toolbox: in the expression dialog, in styles,
+labels, forms, map tips and print layouts, which is where Chapters 1 to 13 spend their time. Chapter 14 then brings
+them into Processing, with three of the algorithms that take an expression.
+
+## What the toolbox holds
+
+QGIS 4.4.0, started with a new profile as after a fresh install, has 785 algorithms in six providers
+(ledger L58, L59). 28 of them are marked deprecated.
+
+| Provider | Algorithms | Deprecated | Used here |
+|---|--:|--:|--:|
+| QGIS (3D) (`3d`) | 1 | 0 | 0 |
+| GDAL (`gdal`) | 59 | 0 | 0 |
+| GRASS (`grass`) | 307 | 0 | 0 |
+| QGIS (native c++) (`native`) | 368 | 20 | 4 |
+| QGIS (PDAL) (`pdal`) | 24 | 0 | 0 |
+| QGIS (`qgis`) | 26 | 8 | 0 |
+| **Total** | **785** | **28** | **4** |
+
+`qgis_process list`, the command-line view of the same install, shows 467 of them: it does not load the GRASS provider,
+and it leaves out 11 algorithms that need an open project, such as **Select by expression** (ledger L59).
+
+## The algorithms this tutorial uses
+
+| Algorithm | Group | ID | Chapter | Takes an expression |
+|---|---|---|--:|---|
+| **Join attributes by nearest** | Vector general | `native:joinbynearest` | 10 | no |
+| **Extract by expression** | Vector selection | `native:extractbyexpression` | 14 | yes |
+| **Field calculator** | Vector table | `native:fieldcalculator` | 14 | yes |
+| **Geometry by expression** | Vector geometry | `native:geometrybyexpression` | 14 | yes |
+
+**Join attributes by nearest** checks with a tool what `overlay_nearest` finds with an expression: the distance from
+every earthquake to the nearest subduction step. The other three are the subject of Chapter 14.
+
+Several chapters name in bold a tool that only shares its name with an algorithm, and those are not counted
+(ledger L58):
+
+- the **Field Calculator** of the attribute table (Chapters 1, 10, 11, 12 and 15) is a dialog, not the algorithm
+  **Field calculator**; Chapter 14 explains the difference;
+- the **Buffer** of a label (Chapter 7) is the halo around its text, not the algorithm **Buffer**;
+- **Rename Layer** (Chapter 8) is a menu item of the **Layers** panel.
+
+**Select Features by Expression** (Chapter 5) is the selection tool of the toolbar, which works on the layer in place;
+the algorithm **Select by expression** is not used.
+
+## Algorithms that take an expression
+
+34 algorithms have a parameter that is an expression, 27 of them not deprecated (ledger L58).
+
+| Algorithm | Group | ID | In this tutorial |
+|---|---|---|---|
+| Add autoincremental field | Vector table | `native:addautoincrementalfield` |  |
+| Aggregate | Vector geometry | `native:aggregate` |  |
+| Export atlas layout as image | Cartography | `native:atlaslayouttoimage` |  |
+| Export atlas layout as PDF (multiple files) | Cartography | `native:atlaslayouttomultiplepdf` |  |
+| Export atlas layout as PDF (single file) | Cartography | `native:atlaslayouttopdf` |  |
+| Create categorized renderer from styles | Cartography | `native:categorizeusingstyle` |  |
+| Extract binary field | Vector table | `native:extractbinary` |  |
+| Extract by expression | Vector selection | `native:extractbyexpression` | Chapter 14 |
+| Field calculator | Vector table | `native:fieldcalculator` | Chapter 14 |
+| Geometry by expression | Vector geometry | `native:geometrybyexpression` | Chapter 14 |
+| Convert layer to spatial bookmarks | Vector general | `native:layertobookmarks` |  |
+| Raster calculator (deprecated) | Raster analysis | `native:modelerrastercalc` |  |
+| Raster calculator (virtual) (deprecated) | Raster analysis | `native:modelervirtualrastercalc` |  |
+| Order by expression | Vector general | `native:orderbyexpression` |  |
+| Points to path | Vector creation | `native:pointstopath` |  |
+| Raise exception (deprecated) | Modeler tools | `native:raiseexception` |  |
+| Raise message (deprecated) | Modeler tools | `native:raisemessage` |  |
+| Raise warning (deprecated) | Modeler tools | `native:raisewarning` |  |
+| Raster calculator (deprecated) | Raster analysis | `native:rastercalc` |  |
+| Select by expression | Vector selection | `native:selectbyexpression` |  |
+| Raster calculator (virtual) (deprecated) | Raster analysis | `native:virtualrastercalc` |  |
+| Boundary | Point cloud extraction | `pdal:boundary` |  |
+| Clip point cloud | Point cloud data management | `pdal:clip` |  |
+| Compare point clouds | Point cloud data management | `pdal:compare` |  |
+| Point cloud density | Point cloud extraction | `pdal:density` |  |
+| Export point cloud to raster | Point cloud conversion | `pdal:exportraster` |  |
+| Export point cloud to raster (using triangulation) | Point cloud conversion | `pdal:exportrastertin` |  |
+| Export point cloud to vector | Point cloud conversion | `pdal:exportvector` |  |
+| Filter point cloud | Point cloud extraction | `pdal:filter` |  |
+| Merge point cloud | Point cloud data management | `pdal:merge` |  |
+| Thin (by skipping points) | Point cloud data management | `pdal:thinbydecimate` |  |
+| Thin (by sampling radius) | Point cloud data management | `pdal:thinbyradius` |  |
+| Random points inside polygons | Vector creation | `qgis:randompointsinsidepolygons` |  |
+| Vector layer scatterplot | Plots | `qgis:vectorlayerscatterplot` |  |
+
+Other algorithms accept an expression in another way: 53 have a parameter that can be data-defined, as the symbol
+properties of Chapter 6 can, so that its value comes from an expression for each feature. **Buffer** is one of them
+(ledger L58).
+
+## How the list is made
+
+- `qgis/coverage.py`, run with the Python of QGIS, lists every algorithm of the registry with its provider, group, and
+  whether it is deprecated, takes an expression or has a data-defined parameter. It writes the list to
+  `qgis/algorithms-qgis-4.4.tsv` and prints the counts to `figures/raw/coverage-headless.txt`.
+- An algorithm counts as used by a chapter when the chapter's check script (`qgis/check_chNN.py`) runs it with
+  `processing.run` and the chapter names it in bold. The script prints both, and the bold names that only share a name
+  with an algorithm.
+- `qgis/shots_coverage.py` starts QGIS itself with a new profile and counts the registry there, to confirm that the
+  list is what a reader sees (`figures/raw/coverage-gui.txt`).
+
+`qgis/algorithms-qgis-4.4.tsv` holds the whole list, one row per algorithm.

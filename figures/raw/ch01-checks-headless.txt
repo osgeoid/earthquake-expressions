@@ -1,0 +1,38 @@
+earthquakes: 46805 features, 22 fields, CRS EPSG:4326
+  time datetime | latitude double | longitude double | depth double | mag double | magType text | nst integer | gap double | dmin double | rms double | net text | id text | updated datetime | place text | type text | horizontalError double | depthError double | magError double | magNst integer | status text | locationSource text | magSource text
+first feature: {'time': PyQt6.QtCore.QDateTime(1900, 1, 5, 19, 0, 0, 0, PyQt6.QtCore.Qt.TimeSpec(1)), 'latitude': -3.0, 'longitude': 102.0, 'depth': None, 'mag': 7.0, 'magType': 'ms', 'net': 'cent', 'id': 'cent19000105190000000', 'place': 'Southern Sumatra, Indonesia'}
+  "mag"                                  -> 7.0
+  'mag'                                  -> 'mag'
+  "mag" + 1                              -> 8.0
+  "depth"                                -> None
+  "depth" + 1                            -> None
+  "depth" * 1000                         -> None
+  "depth" IS NULL                        -> 1
+  "depth" = NULL                         -> None
+  "depth" > 300                          -> None
+  NULL + 1                               -> None
+  'NULL'                                 -> 'NULL'
+  coalesce("depth", 'unknown')           -> 'unknown'
+  coalesce("nst", "magNst", 0)           -> 0
+  "depth" IS NOT NULL                    -> 0
+  "mag" * 2                              -> 14.0
+  mag                                    -> 7.0
+  "Mag"                                  -> 7.0
+magType: 11 values: ['Mb', 'mB', 'mb', 'md', 'ml', 'ms', 'mw', 'mwb', 'mwc', 'mwr', 'mww']
+  first five values of place, as Fields and Values > All Unique lists them: ['0 km E of Cibinong, Indonesia', '0 km ENE of Banisilan, Philippines', '0 km ENE of Sibolga, Indonesia', '0 km ENE of Singkil, Indonesia', '0 km N of Bukid, Philippines']
+filter "depth" IS NULL          keeps 5
+filter "depth" = NULL           keeps 0
+filter "depth" IS NOT NULL      keeps 46800
+filter "depth" > 300            keeps 1807
+filter "depth" <= 300           keeps 44993
+filter NOT ("depth" > 300)      keeps 44993
+filter "mag" >= 9               keeps 1
+filter "mag" >= 8               keeps 16
+filter "nst" IS NULL            keeps 26958
+filter "magError" IS NULL       keeps 32982
+  no depth: 1900-01-05 19:00 7.0 ms cent Southern Sumatra, Indonesia
+  no depth: 1901-11-25 01:51 7.0 ms cent Molucca Sea
+  no depth: 1902-01-12 22:18 7.0 ms cent Celebes Sea
+  no depth: 1903-02-27 00:43 7.3 mw cent South of Java, Indonesia
+  no depth: 1903-12-28 02:56 7.1 mw cent Mindanao, Philippines
+provinces: 38 features; fields fid Integer64 | wadmpr String | kdppum String

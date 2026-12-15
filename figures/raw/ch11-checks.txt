@@ -1,0 +1,18 @@
+style size expression: coalesce(scale_polynomial("mag", 4.5, 9.1, 1, 8, 2), 0)
+legend after style: Magnitude [0] | None | shallow [32716] | intermediate [12276] | deep [1807] | unknown [5]
+lombok_2018: 162 features
+11-types: picker on 'M 6.9 - 36 km NW of Labuan Lombok, Indonesia'
+11-types: expression 'array_filter(string_to_array("types", \',\'), @element <> \'\')'; labels: Output field name | Output field length | Output field type | Precision | Preview: | [ 'dyfi', 'general-text', 'ground-failure', 'impact-text',… ] | Feature | You are editing information on this layer but the layer is currently not in edit mode. If you click OK, edit mode will automatically be turned on.
+11-main-array: picker on 'M 6.9 - 36 km NW of Labuan Lombok, Indonesia'
+11-main-array: expression 'aggregate(\'lombok_2018\', \'array_agg\', "id",\n  filter:="mag" >= 6 AND "time" <= attribute(@parent, \'time\'), order_by:="time")'; labels: Output field name | Output field length | Output field type | Precision | Preview: | [ 'us2000ggbs', 'us1000g3ub' ] | Feature | You are editing information on this layer but the layer is currently not in edit mode. If you click OK, edit mode will automatically be turned on.
+main legend: us2000ggbs [21] | us1000g3ub [58] | us1000gcvr [5] | us1000gda5 [77] |  [1]
+relation valid True; main shocks 4
+relations page buttons: Add Relation | Discover Relations | Remove Relation | OK | Cancel | Help | Apply
+relations page: QTreeWidget: Name / Referenced Layer / Referenced Field(s) / Referencing Layer / Referencing Field(s) / Id / Strength ;;   rows: aftershocks / main shocks / id / lombok_2018 / main / main_shock / Association
+form after 11 s; labels: id | mag | place | time | updated | tz | url | detail | felt | cdi | mmi | alert | status | tsunami | sig | net | code | ids | sources | types | nst | dmin | rms | gap | magType | type | title | id | mag | place | time | updated | tz | url | detail | felt | cdi | mmi | alert | status | tsunami | sig | net | code | ids | sources | types | nst | dmin | rms | gap | magType | type | title | main | 1 / 58
+  QgsCollapsibleGroupBox 'aftershocks' at 678
+  QgsRelationEditorWidget '' at 709
+  QgsDualView '' at 747
+  dual view rows: 58
+main shocks table after 99 s: 6.4 / M 6.4 - 33 km NNW of Labuan Lombok, Indonesia / 21 / 6.4, 5.4, 5.3, 4.9, 4.9 / 18 || 6.9 / M 6.9 - 36 km NW of Labuan Lombok, Indonesia / 58 / 6.9, 5.9, 5.5, 5.4, 5.3 / 35 || 6.3 / M 6.3 - 19 km NNW of Labuan Lombok, Indonesia / 5 / 6.3, 4.7, 4.7, 4.3, 4.3 / 5 || 6.9 / M 6.9 - 20 km NNW of Labuan Lombok, Indonesia / 77 / 6.9, 5.8, 5.6, 5.5, 5.5 / 37
+slab legend: Sumatra-Java [23594] | Sulawesi [1076] | Halmahera [10289] | Philippines [2620] | Cotabato [547] | New Guinea [3791]

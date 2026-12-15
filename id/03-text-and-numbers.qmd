@@ -1,0 +1,341 @@
+---
+title: "Bab 3: Teks dan angka"
+glance:
+  build: "tiga virtual field yang diambil dari teks `place`, yaitu `distance_km`, `town`, dan `country`, serta ekspresi yang mengubah angka menjadi teks yang mudah dibaca"
+  needs: "proyek `gempa.qgz` dari Bab 2"
+  time: "sekitar 60 menit"
+  level: "pemula; Bab 1 dan 2 sudah selesai"
+translated-from: 99c2cdfb5655
+---
+
+# Bab 3: Teks dan angka
+
+Setiap label, map tip, dan judul di peta adalah teks, dan banyak di antaranya disusun dari angka. Bab ini membahas
+kedua arahnya: membuat teks yang mudah dibaca orang dari angka-angka di katalog, dan mengambil kembali angka serta
+nama dari teks yang ditulis orang.
+
+Teks yang akan diurai adalah field `place`. USGS menggambarkannya sebagai wilayah bernama di dekat gempa, nama kota,
+atau nama wilayah Flinn-Engdahl (ledger L14), dan biasanya bentuknya seperti `36 km NW of Labuan Lombok, Indonesia`.
+Di dalam satu potong teks itu ada jarak, arah, kota, dan negara. Di akhir bab masing-masing memiliki field sendiri,
+dan Anda dapat menanyakan negara mana yang disebut katalog untuk setiap gempa.
+
+**Tujuan pembelajaran.** Setelah menyelesaikan bab ini, Anda akan dapat:
+
+- mengatur nama tampilan sebuah layer, dan menemukan fitur di dialog ekspresi dengan mengetik;
+- menyusun teks dengan `format`, dan menampilkan angka dengan `round` dan `format_number`;
+- memotong teks dengan `left`, `right`, `substr`, dan `strpos`, serta mengubahnya dengan `replace`, `upper`, dan
+  `lower`;
+- membaca dan menulis regular expression sederhana, dan memakai `regexp_match`, `regexp_substr`, dan
+  `regexp_replace`;
+- mengubah teks menjadi angka dengan `to_int` dan `to_real`, dan melihat apa yang terjadi bila teksnya bukan angka;
+- membandingkan kekuatan dua gempa dengan `^` dan `log`;
+- menulis koordinat dalam derajat, menit, dan detik dengan `to_dms`.
+
+**Sebelum menjalankan** bab ini, buka `gempa.qgz` dari Bab 2.
+
+## 1. Kotak Feature yang menyebut nama gempa
+
+Sejauh ini kotak **Feature** di dialog ekspresi mendaftar gempa menurut tipe magnitudonya, `ms`, `mww`, dan
+seterusnya (ledger L21). Itu tidak banyak berarti. Yang ditampilkan kotak itu adalah **nama tampilan** (display name)
+layer, dan nama tampilan adalah sebuah ekspresi.
+
+1. Klik dua kali `earthquakes` di panel **Layers**, dan buka halaman **Display**.
+2. Di kotak **Display Name**, pilih field `place` (ledger L24).
+3. Klik **OK**.
+
+Buka kalkulator field (Ctrl+I). Kotak **Feature** sekarang menyebut sebuah tempat. Klik di dalamnya, hapus teksnya,
+dan ketik `36 km NW of Labuan Lombok`. Satu gempa terdaftar (ledger L24); klik gempa itu. Inilah gempa Lombok M6,9
+tanggal 5 Agustus 2018 (menurut UTC), sedalam 34 km (ledger L23). Gempa ini menjadi contoh bab ini. Teks tempatnya
+satu-satunya yang seperti itu di katalog (ledger L23), jadi Anda selalu dapat menemukannya dengan cara ini.
+
+## 2. Teks dari angka
+
+Bab 1 menyambung teks dengan `||` dan `concat`. Untuk beberapa nilai sekaligus, `format` lebih mudah dibaca:
+
+```
+format('M%1, %2 km deep', "mag", "depth")
+```
+
+`format` menerima sepotong teks berisi penanda, `%1`, `%2`, dan seterusnya, lalu menaruh nilai pertama setelah teks
+itu di tempat `%1`, nilai kedua di tempat `%2`. Pratinjau menunjukkan `'M6.9, 34 km deep'` (ledger L23).
+
+![format menaruh magnitudo dan kedalaman gempa Lombok ke dalam sebuah kalimat.](images/03-format.png){fig-alt="Field Calculator. Di kotak ekspresi: format('M%1, %2 km deep', \"mag\", \"depth\"). Di bawahnya, Feature: 36 km NW of Labuan Lombok, Indonesia, dan Preview: 'M6.9, 34 km deep'."}
+
+Penanda tidak harus berurutan: `format('%2 km deep, M%1', "mag", "depth")` menghasilkan `'34 km deep, M6.9'` (ledger
+L23). Ini penting untuk terjemahan: edisi bahasa Indonesia sebuah peta dapat menaruh kata-kata dalam urutan lain
+dengan nilai yang sama.
+
+Sekarang ketik `36 km NW of Labuan Bajo` di kotak **Feature** dan pilih gempa itu. Pratinjau menunjukkan
+`'M4.9, 157.132 km deep'` (ledger L23). Katalog memberi sebagian kedalaman sampai ketelitian meter, dan label peta
+tidak memerlukannya.
+
+## 3. Angka untuk dibaca orang
+
+### Pembulatan
+
+`round` membulatkan angka sampai jumlah desimal tertentu:
+
+```
+format('M%1, %2 km deep', round("mag", 1), round("depth"))
+```
+
+Untuk gempa Labuan Bajo, hasilnya `'M4.9, 157 km deep'` (ledger L23). Tanpa jumlah desimal, `round` tidak menyisakan
+desimal.
+
+| Ekspresi | Hasil (ledger L23) | |
+|---|---|---|
+| `round(2.5)` | 3 | setengah dibulatkan menjauhi nol |
+| `round(-2.5)` | -3 | |
+| `round(6.25, 1)` | 6.3 | |
+| `round(1234.5, -2)` | 1200 | jumlah negatif membulatkan ke puluhan, ratusan, ... |
+| `floor("mag")` | 6 | selalu ke bawah, untuk M6,9 |
+| `ceil("mag")` | 7 | selalu ke atas |
+| `to_int("mag")` | 7 | `to_int` membulatkan; tidak memotong |
+
+Baris terakhir sering mengejutkan: `to_int(6.4)` adalah 6, tetapi `to_int(6.9)` adalah 7 (ledger L23). Untuk hanya
+mengambil bilangan bulatnya, pakai `floor`.
+
+Pembulatan juga membereskan desimal panjang dari Bab 2: `round(82.80999999999999, 2)` adalah 82,81 (ledger L23). Dan
+pembulatan penting bagi magnitudo itu sendiri: 1.308 gempa di katalog memiliki magnitudo dengan dua desimal, seperti
+5,62 (ledger L23). Setelah dibulatkan ke satu desimal, gempa-gempa itu bergabung dengan yang lain.
+
+### format_number
+
+`format_number` mengubah angka menjadi teks dengan pemisah ribuan:
+
+| Ekspresi | Hasil (ledger L23) |
+|---|---|
+| `format_number(46805)` | `'46,805'` |
+| `format_number(1234.5678, 2)` | `'1,234.57'` |
+| `format_number(1234.5678, 2, 'id')` | `'1.234,57'` |
+
+Nilai ketiga menyebut sebuah bahasa. Dalam bahasa Indonesia, ribuan dipisahkan dengan titik dan desimal dengan koma;
+dengan `'id'`, `format_number` menulis angka dengan cara itu, apa pun pengaturan komputernya. Hasilnya berupa teks:
+pakai `format_number` untuk yang dibaca orang, dan tetap hitung dengan angkanya.
+
+## 4. Memotong teks
+
+Fungsi-fungsi ini berlaku untuk teks apa pun. Hasilnya untuk gempa Lombok, yang `place`-nya
+`36 km NW of Labuan Lombok, Indonesia` (ledger L23).
+
+| Ekspresi | Hasil | |
+|---|---|---|
+| `length("place")` | 36 | jumlah karakter |
+| `left("place", 5)` | `'36 km'` | 5 karakter pertama |
+| `right("place", 9)` | `'Indonesia'` | 9 karakter terakhir |
+| `substr("place", 4, 2)` | `'km'` | 2 karakter mulai dari yang ke-4 |
+| `substr("place", -9)` | `'Indonesia'` | mulai dari karakter ke-9 dari belakang |
+| `strpos("place", ' of ')` | 9 | posisi awal `' of '` |
+| `upper("place")` | `'36 KM NW OF LABUAN LOMBOK, INDONESIA'` | huruf kapital |
+| `replace("place", 'Indonesia', 'ID')` | `'36 km NW of Labuan Lombok, ID'` | mengganti setiap kecocokan |
+
+Fungsi dapat ditaruh di dalam fungsi lain. `substr("place", strpos("place", ' of ') + 4)` dimulai empat karakter
+setelah `' of '`, dan menghasilkan `'Labuan Lombok, Indonesia'` (ledger L23).
+
+Cara itu berhasil untuk gempa ini, tetapi tidak untuk seluruh katalog. Jaraknya satu, dua, atau tiga angka, arahnya
+satu sampai tiga huruf, dan 3.775 tempat sama sekali tidak berbentuk "N km ARAH of KOTA": `Banda Sea`,
+`south of Java, Indonesia`, `2004 Great Sumatra-Andaman Islands Earthquake` (ledger L23). Menghitung karakter gagal
+untuk semuanya. Yang dibutuhkan adalah cara untuk menggambarkan bentuk teksnya.
+
+## 5. Regular expression
+
+**Regular expression** adalah pola yang menggambarkan teks. QGIS memiliki tiga fungsi untuknya:
+
+- `regexp_match(text, pattern)` memberi tahu apakah pola itu ditemukan, dan di mana;
+- `regexp_substr(text, pattern)` mengembalikan bagian teks yang cocok, atau bagian di dalam tanda kurung;
+- `regexp_replace(text, pattern, new)` mengganti yang cocok.
+
+Sebagian kecil bahasa pola sudah sangat berguna:
+
+| Dalam pola | Cocok dengan |
+|---|---|
+| `abc` | huruf abc |
+| `[0-9]` | satu angka |
+| `[NSEW]` | salah satu huruf N, S, E, W |
+| `[^,]` | karakter apa pun kecuali koma |
+| `.` | karakter apa pun |
+| `+` | yang ada sebelumnya, sekali atau lebih |
+| `*` | yang ada sebelumnya, berapa kali pun, bahkan nol kali |
+| `^`, `$` | awal, akhir teks |
+| `( )` | bagian yang dikembalikan |
+
+Teks tempat `36 km NW of Labuan Lombok, Indonesia` terdiri dari: angka, ` km `, huruf kapital, ` of `, sebuah kota,
+koma dan spasi, sebuah negara. Tiga pola menguraikannya:
+
+| Field | Ekspresi | Lombok (ledger L23) |
+|---|---|---|
+| `distance_km` | `regexp_substr("place", '^([0-9]+) km')` | `'36'` |
+| `town` | `regexp_substr("place", '^[0-9]+ km [NSEW]+ of (.+),')` | `'Labuan Lombok'` |
+| `country` | `regexp_substr("place", ', ([^,]+)$')` | `'Indonesia'` |
+
+Bacakan yang kedua: di awal, angka, ` km `, huruf arah mata angin, ` of `, lalu apa saja, lalu
+koma; kembalikan "apa saja" itu. Yang ketiga: koma dan spasi, lalu karakter yang bukan koma sampai akhir;
+kembalikan karakter-karakter itu.
+
+Di kalkulator field, cari `regexp_substr` dan klik. Bantuannya menjelaskan fungsi itu, dengan contoh.
+
+![regexp_substr mengambil kota dari teks tempat. Bantuannya ada di kanan.](images/03-regexp.png){fig-alt="Field Calculator. Output field name town, Output field type Text (string), Output field length berwarna abu-abu. Kotak ekspresi berisi nullif(regexp_substr(\"place\", '^[0-9]+ km [NSEW]+ of (.+),'), ''). Feature: 36 km NW of Labuan Lombok, Indonesia; Preview: 'Labuan Lombok'. Di tengah grup String terbuka, dengan regexp_substr tersorot. Bantuan di kanan: function regexp_substr, returns the portion of a string which matches a supplied regular expression; sintaksis regexp_substr(input_string, regex); argumen regex: backslash characters must be double escaped; sebuah contoh dengan abc123."}
+
+### Backslash
+
+Banyak pola memakai `\d` untuk satu angka. Di QGIS, backslash di dalam tanda kutip mengawali karakter khusus, seperti
+`'\n'` untuk baris baru, sehingga `'\d'` bukan dua karakter melainkan satu (ledger L23), dan pola `'^(\d+) km'`
+ditolak karena tidak valid. Bantuannya mengatakan bahwa backslash harus digandakan, `'\\d'` (ledger L24). Tutorial ini
+menulis `[0-9]` sebagai gantinya, yang sama sekali tidak memerlukan backslash.
+
+### Bila pola tidak cocok
+
+Pilih `Banda Sea` di kotak **Feature**. `regexp_substr` tidak menemukan kota, dan mengembalikan teks kosong, `''`:
+bukan `NULL` (ledger L23). Teks kosong adalah sebuah nilai. Nilai itu akan muncul di antara kota-kota, dan `to_int('')`
+gagal dengan galat. Ubah menjadi `NULL` dengan `nullif`, dari Bab 2:
+
+```
+nullif(regexp_substr("place", '^[0-9]+ km [NSEW]+ of (.+),'), '')
+```
+
+Sekarang kotanya `NULL` untuk 3.775 tempat yang tidak berbentuk "N km ARAH of KOTA" (ledger L23). Mengapa awal pola,
+`^[0-9]+ km [NSEW]+`, tetap dipakai, padahal ` of (.+),` saja sudah menemukan kota untuk Lombok? Tanpa awal itu, pola
+juga mengambil "kota" dari 587 tempat lain, seperti `Java` dari `south of Java, Indonesia` (ledger L23).
+
+### Buat field-nya
+
+Buat tiga virtual field, satu per satu, seperti di Bab 1 (**Create virtual field** sudah dicentang):
+
+| Output field name | Output field type | Ekspresi |
+|---|---|---|
+| `distance_km` | Integer (32 bit) | `to_int(nullif(regexp_substr("place", '^([0-9]+) km'), ''))` |
+| `town` | Text (string) | `nullif(regexp_substr("place", '^[0-9]+ km [NSEW]+ of (.+),'), '')` |
+| `country` | Text (string) | `nullif(regexp_replace(regexp_substr("place", ', ([^,]+)$'), ' Earthquake$', ''), '')` |
+
+`country` memerlukan satu langkah lagi. Lima tempat adalah nama kejadian, seperti `1977 Sumba, Indonesia Earthquake`,
+sehingga teks setelah koma terakhirnya adalah `Indonesia Earthquake` (ledger L23). `regexp_replace` membuang
+` Earthquake` di akhir.
+
+Buka tabel atribut, dan filter dengan `"mag" >= 7 AND year("time") >= 2015`.
+
+![Field-field baru untuk gempa kuat sejak 2015. Bila tempatnya berupa wilayah atau laut, jarak dan kota bernilai NULL.](images/03-table.png){fig-alt="Tabel atribut dengan kolom mag, place, distance_km, town, dan country. Baris-barisnya: 7, 150 km NNE of Maumere, Indonesia, 150, Maumere, Indonesia; 7, 234 km W of Abepura, Indonesia, 234, Abepura, Indonesia; 7.8, southwest of Sumatra, Indonesia, NULL, NULL, Indonesia; 7.3, 189 km SSE of Tabiauan, Philippines, 189, Tabiauan, Philippines; 7.5, 32 km SW of Tari, Papua New Guinea, 32, Tari, Papua New Guinea; 7.5, 72 km N of Palu, Indonesia, 72, Palu, Indonesia; 7, 96 km ESE of Pondaguitan, Philippines, 96, Pondaguitan, Philippines; 7.3, Banda Sea, NULL, NULL, NULL."}
+
+## 6. Angka dari teks
+
+`distance_km` berupa angka karena `to_int`. `to_int` dan `to_real` mengubah teks menjadi angka, asalkan teks itu
+hanya berisi angka dan tidak ada yang lain:
+
+| Ekspresi | Hasil (ledger L23) |
+|---|---|
+| `to_int('36')` | 36 |
+| `to_real('6.9')` | 6.9 |
+| `to_int('36 km')` | galat: "Cannot convert '36 km' to int" |
+
+Jadi ambil dulu angkanya, baru ubah. Field `depth_text` dari Bab 1 berisi teks seperti `'34 km'`;
+`to_real(regexp_substr("depth_text", '([0-9.]+)'))` mengembalikan angka 34 (ledger L23). Cara yang sama berlaku untuk
+data apa pun yang menulis angka bersama satuannya.
+
+## 7. Di mana katalog menempatkan gempa-gempanya?
+
+Di kalkulator field, buka **Fields and Values**, klik `country`, lalu klik **All Unique**.
+
+![All Unique menampilkan negara-negara yang disebut katalog, dan NULL untuk tempat yang tidak menyebut negara.](images/03-country-values.png){fig-alt="Field Calculator dengan \"country\" di kotak ekspresi dan Preview: 'Indonesia'. Daftar field menampilkan town, distance_km, dan country, dengan country tersorot. Di bawah Values, setelah All Unique: NULL [NULL], Australia, Brunei, California, Federated States of Micronesia, India region, Indonesia, Malaysia."}
+
+Hitung masing-masing dengan **Select Features by Expression**, `"country" = 'Indonesia'` dan seterusnya, lalu baca
+bilah status (Bab 2):
+
+| `country` | Gempa (ledger L23) |
+|---|---|
+| Indonesia | 34.841 |
+| Philippines | 5.835 |
+| Timor Leste | 2.987 |
+| NULL | 1.750 |
+| Papua New Guinea | 1.036 |
+| India region | 148 |
+| Palau | 105 |
+| Malaysia | 53 |
+| Micronesia, Federated States of Micronesia | 31 + 3 |
+| Australia | 14 |
+| Brunei, California | masing-masing 1 |
+
+1.750 gempa tanpa negara adalah tempat tanpa koma, kebanyakan laut: `Banda Sea` sendiri berjumlah 1.201 (ledger L23).
+Mikronesia muncul dengan dua nama; sebuah `replace` dapat menyatukannya, bila Anda memerlukannya.
+
+**Lihat dulu sebelum lanjut.** "Indonesia" di `place` berarti tempat bernama terdekat berada di Indonesia, bukan
+gempanya. Sebagian besar gempa ini terjadi di laut: hanya 7.157 dari 46.805 yang terletak di dalam salah satu dari
+38 provinsi (ledger L6). Dan di antara 7.157 itu, sebagian menyebut kota di Filipina (ledger L6). Teks katalog adalah
+deskripsi, bukan batas wilayah. Bab 10 menanyakannya langsung kepada provinsi-provinsi.
+
+## 8. Seberapa lebih kuat?
+
+USGS menyebut gempa bermagnitudo 6,3 sebagai gempa kuat (ledger L22). Gempa M6,3 tanggal 26 Mei 2006 (menurut UTC),
+"10 km E of Pundong", terletak di Provinsi Daerah Istimewa Yogyakarta (ledger L23). Bagaimana perbandingannya dengan
+gempa M9,1 tahun 2004?
+
+Skala magnitudo bersifat logaritmik. USGS menjelaskan bahwa setiap kenaikan satu bilangan bulat pada skala itu berarti
+amplitudo sepuluh kali lebih besar seperti yang terukur di seismogram, dan energi yang dilepaskan sekitar 32 kali lebih
+besar (ledger L22). Selisihnya di sini 9,1 - 6,3 = 2,8 bilangan bulat, jadi:
+
+| Ekspresi | Hasil (ledger L23) | Artinya |
+|---|---|---|
+| `10 ^ (9.1 - 6.3)` | 630.957344480193 | sekitar 631 kali amplitudonya |
+| `32 ^ (9.1 - 6.3)` | 16383.999999999989 | sekitar 16.000 kali energinya |
+| `round(32 ^ (9.1 - 6.3))` | 16384 | |
+
+`^` memangkatkan sebuah angka. QGIS tidak memiliki fungsi `power`: `power(2, 3)` menghasilkan "Function power is not
+known" (ledger L23). Jalan kembalinya adalah logaritma: `log(32, 16384)` bertanya "32 dipangkatkan berapa sama dengan
+16.384?", dan menjawab 2,8; `log10(1000)` adalah 3 (ledger L23).
+
+Karena USGS mengatakan *sekitar* 32, jawabannya sekitar 16.000, bukan tepat 16.384. Dalam sebuah field,
+`32 ^ ("mag" - 6.3)` memberi setiap gempa energinya sebagai kelipatan gempa Pundong. Cobalah di pratinjau dengan gempa
+Lombok: M6,9 berada 0,6 di atas 6,3.
+
+## 9. Koordinat sebagai teks
+
+Peta sering menulis posisi dalam derajat, menit, dan detik. `to_dms` melakukannya:
+
+| Ekspresi | Lombok (ledger L23) |
+|---|---|
+| `to_dms("latitude", 'y', 0)` | `'-8°15′29″'` |
+| `to_dms("latitude", 'y', 0, 'suffix')` | `'8°15′29″S'` |
+| `to_dms("longitude", 'x', 0, 'suffix')` | `'116°26′15″E'` |
+
+Nilai kedua menyebut sumbu angka itu, `'y'` untuk lintang dan `'x'` untuk bujur, dan nilai ketiga berapa desimal untuk
+detiknya. Dengan `'suffix'`, tanda bilangannya menjadi huruf.
+
+Dalam bahasa Indonesia, lintang selatan ditulis *Lintang Selatan* (LS) dan bujur timur *Bujur Timur* (BT). Sebuah
+`replace` pada bentuk 'suffix' menghasilkannya:
+
+```
+replace(to_dms("latitude", 'y', 0, 'suffix'), 'S', ' LS')
+```
+
+menghasilkan `'8°15′29″ LS'`, dan yang sama dengan `'x'`, `'E'`, dan `' BT'` menghasilkan `'116°26′15″ BT'` (ledger
+L23). Pada bentuk tanpa 'suffix', tidak ada huruf S untuk diganti, dan teksnya tetap seperti semula.
+
+Simpan proyek.
+
+## Checkpoint
+
+Anda siap untuk Bab 4 bila semua hal ini benar:
+
+1. Kotak **Feature** mendaftar tempat-tempat, dan `36 km NW of Labuan Lombok` menemukan satu gempa.
+2. Untuk gempa itu, `format('M%1, %2 km deep', round("mag", 1), round("depth"))` menampilkan pratinjau
+   `'M6.9, 34 km deep'`.
+3. `earthquakes` memiliki virtual field `distance_km`, `town`, dan `country`, dan untuk gempa Lombok isinya 36,
+   Labuan Lombok, dan Indonesia.
+4. `"country" = 'Indonesia'` memilih 34.841 gempa, dan `"country" IS NULL` 1.750.
+5. `round(32 ^ (9.1 - 6.3))` menampilkan pratinjau 16384.
+
+## Pemecahan masalah
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| Kotak **Feature** masih mendaftar `ms`, `mww`, ... | Nama tampilan belum diatur | Properti layer, **Display**, **Display Name** `place` |
+| Pola "invalid", atau tidak menemukan apa pun, dengan `\d` atau `\s` | Backslash tunggal tidak dipertahankan | Gandakan backslash, atau pakai `[0-9]` dan spasi biasa |
+| `town` menampilkan nilai kosong selain `NULL` | `regexp_substr` menghasilkan `''` bila tidak ada yang cocok | Bungkus dengan `nullif(..., '')` |
+| `distance_km` kosong untuk setiap gempa | `to_int` dari teks berisi huruf gagal | Ambil dulu angkanya dengan `regexp_substr` |
+| `country` berisi `Indonesia Earthquake` | ` Earthquake` dari nama kejadian masih ada | Tambahkan `regexp_replace` dari bagian 5 |
+| `to_int` menghasilkan 7 untuk M6,9 | `to_int` membulatkan | Pakai `floor` |
+| `replace(to_dms(...), 'S', ' LS')` tidak mengubah apa pun | Bentuk tanpa `'suffix'` memakai tanda minus, bukan S | Tambahkan `'suffix'` sebagai nilai keempat `to_dms` |
+
+## Selanjutnya
+
+Katalog kini bisa bercerita: setiap gempa memiliki kalimat, kota, dan negara. Tetapi satu field belum disentuh sejak
+Bab 1: `time`, dalam UTC, ditampilkan dengan tahun dua angka. Bab 4 membahas tanggal dan waktu: pukul berapa gempa
+itu menurut jam di Lombok, hari apa, dan berapa lama yang lalu.

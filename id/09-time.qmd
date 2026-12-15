@@ -1,0 +1,185 @@
+---
+title: "Bab 9: Waktu"
+glance:
+  build: "rangkaian gempa Lombok 2018 yang diputar hari demi hari, setiap gempa bertahan 30 hari dan memudar seiring umurnya, dengan tanggal frame di peta"
+  needs: "proyek `gempa.qgz` dari Bab 8"
+  time: "sekitar 45 menit"
+  level: "pemula sampai menengah; Bab 1 sampai 8 sudah selesai"
+translated-from: d697137ebb71
+---
+
+# Bab 9: Waktu
+
+Peta gempa selama satu abad menunjukkan di mana, tetapi tidak menunjukkan urutannya. Pada Juli dan Agustus 2018
+Lombok berguncang empat kali di atas magnitudo 6: M6,4 pada 28 Juli, M6,9 pada 5 Agustus, dan pada 19 Agustus M6,3
+dan satu lagi M6,9, semuanya dalam UTC (ledger L7). Di peta Bagian II keempatnya bertumpuk.
+
+**Temporal Controller** (pengendali waktu) QGIS memutar sebuah layer seperti film, satu frame demi satu frame.
+Ekspresi menentukan kapan setiap gempa muncul, berapa lama gempa itu bertahan, dan bagaimana tampilannya seiring
+bertambah umurnya. Bab ini menutup Bagian II.
+
+**Tujuan pembelajaran.** Setelah menyelesaikan bab ini, Anda akan dapat:
+
+- memberi sebuah layer waktu lewat halaman **Temporal** di propertinya;
+- melangkah dari frame ke frame dengan **Temporal Controller**, dan menyebutkan dalam zona waktu mana tanggal-tanggalnya;
+- membuat setiap fitur tetap terlihat selama beberapa waktu dengan ekspresi awal dan ekspresi akhir;
+- memakai `@map_start_time` dan `@map_end_time` untuk memudarkan fitur menurut umurnya, dan untuk menulis tanggal di
+  peta.
+
+**Sebelum menjalankan** bab ini, buka `gempa.qgz` dari Bab 8. Di panel **Layers**, hilangkan centang `rings` dan
+`depth lines`: bab ini hanya membahas gempa, dan kedua salinan itu tidak memiliki waktu sendiri.
+
+## 1. Beri layer sebuah jam
+
+1. Buka properti `earthquakes` dan masuk ke halaman **Temporal**.
+2. Centang **Dynamic Temporal Control**.
+3. **Configuration**: **Single Field with Date/Time**. **Field**: `time`. Biarkan **Limits** pada
+   **Include Start, Exclude End (default)** (ledger L40).
+4. Klik **OK**.
+
+![Halaman Temporal: satu field memuat waktu setiap gempa.](images/09-temporal-field.png){fig-alt="Properti layer di halaman Temporal. Dynamic Temporal Control dicentang. Configuration: Single Field with Date/Time. Di bawahnya Limits, Include Start, Exclude End (default), Field, Event duration, dan kotak centang Accumulate features over time."}
+
+Sebuah ikon jam muncul di samping `earthquakes` di panel **Layers** (ledger L40). Belum ada lagi yang berubah: layer
+sudah mengetahui waktunya, tetapi peta belum diberi waktu.
+
+## 2. Temporal Controller
+
+1. Klik **Temporal Controller**, tombol jam di toolbar. Panelnya terbuka.
+2. Klik **Animated temporal navigation**, tombol ketiga di kiri atas panel.
+3. **Animation range**: `2018-07-01 00:00:00` **to** `2018-10-01 00:00:00`. **Step**: `1`, **days**.
+4. Klik **Go to next frame**, atau geser slider-nya, sampai panel bertuliskan
+   **Current frame: 2018-08-19 00:00:00 ≤ t < 2018-08-20 00:00:00**.
+5. Perbesar tampilan ke Lombok bagian utara.
+
+![Temporal Controller pada frame 19 Agustus 2018.](images/09-controller.png){fig-alt="Panel Temporal Controller. Baris atas: empat tombol mode, yang ketiga (animasi) tertekan, dan teks Current frame: 2018-08-19 00:00:00 ≤ t < 2018-08-20 00:00:00. Baris kedua: tombol Rewind, Previous, Reverse, Pause, Play, Next, Fast forward, sebuah slider sedikit melewati tengah, dan Loop. Baris ketiga: Animation range 2018-07-01 00:00:00 to 2018-10-01 00:00:00, Step 1.000 days."}
+
+Tiga bulan dengan langkah satu hari menghasilkan 92 frame, dan frame ke-49 adalah 19 Agustus (ledger L40). Peta hanya
+menampilkan gempa pada hari itu: 23 di dekat Lombok, 27 di seluruh layer (ledger L39).
+
+![19 Agustus 2018, setiap gempa sebagai satu saat. M6,9 malam itu ada (2); M6,9 tanggal 5 Agustus tidak ada.](images/09-instant.png){fig-alt="Lombok bagian utara. Beberapa lingkaran kuning kecil di timur laut pulau dan di laut sebelah utaranya; satu lingkaran lebih besar, bertanda 2, di dekat pantai timur laut. Bagian lain pulau itu kosong."}
+
+M6,9 tanggal 19 Agustus (2) ada di peta. M6,9 tanggal 5 Agustus tidak ada: sebuah gempa adalah satu saat, dan pada
+19 Agustus saat itu sudah lewat dua minggu.
+
+**Dalam zona waktu mana?** Kotak-kotak tanggal **Temporal Controller** berisi UTC, bahkan di komputer yang diatur ke
+WIB (ledger L40), begitu juga `time` (Bab 4). Frame "19 Agustus" adalah 19 Agustus dalam UTC: menurut jam di Lombok,
+dari pukul 08.00 WITA tanggal 19 Agustus sampai pukul 08.00 WITA tanggal 20 Agustus. Tulislah rentangnya dalam UTC,
+seperti katalog.
+
+## 3. Biarkan setiap gempa bertahan
+
+Rangkaian gempa susulan berlangsung berminggu-minggu. Beri setiap gempa waktu akhir selain waktu awal.
+
+1. Buka lagi properti `earthquakes`, halaman **Temporal**.
+2. **Configuration**: **Start and End Date/Time from Expressions**.
+3. **Start expression**:
+
+   ```
+   "time"
+   ```
+
+   **End expression**:
+
+   ```
+   "time" + to_interval('30 days')
+   ```
+
+4. Klik **OK**.
+
+![Awal dan akhir dari ekspresi: setiap gempa bertahan 30 hari.](images/09-temporal-expressions.png){fig-alt="Halaman Temporal dengan Configuration: Start and End Date/Time from Expressions. Sebuah teks menjelaskan bahwa fitur digambar jika rentang ekspresi Start dan End bertumpang tindih dengan rentang waktu peta, dan bahwa setiap kejadian dianggap terjadi dari Start expression ≤ t < End expression. Start expression: time. End expression: \"time\" + to_interval('30 days')."}
+
+Setiap gempa sekarang berlangsung dari waktunya sendiri sampai 30 hari kemudian, dan QGIS menggambarnya di setiap
+frame yang bertumpang tindih dengan rentang itu (ledger L40). Pada frame 19 Agustus, kedua M6,9 ada di peta (1 dan
+2): 62 gempa di dekat Lombok, 146 di seluruh layer (ledger L39).
+
+![19 Agustus 2018 dengan 30 hari per gempa: M6,9 tanggal 5 Agustus (1) dan tanggal 19 Agustus (2).](images/09-thirty.png){fig-alt="Lombok bagian utara, kini dengan banyak lingkaran kuning di seluruh utara pulau dan laut di sebelah utaranya. Satu lingkaran lebih besar di dekat pantai utara bagian tengah bertanda 1; satu lagi di dekat pantai timur laut bertanda 2."}
+
+Di balik panel, QGIS mengubah pengaturan ini menjadi filter, seperti di Bab 5. Untuk frame ini filternya berbunyi
+(ledger L39):
+
+```
+(("time") <= make_datetime(2018,8,20,0,0,0)) AND (("time" + to_interval('30 days')) > make_datetime(2018,8,19,0,0,0))
+```
+
+Awalnya tidak sesudah akhir frame, dan akhirnya sesudah awal frame.
+
+## 4. Memudar seiring umur
+
+Di peta 19 Agustus, gempa pagi itu dan gempa tiga minggu sebelumnya tampak sama. Buatlah yang lama lebih pucat.
+
+Selama QGIS menggambar sebuah frame, tiga variabel memuat waktunya: `@map_start_time`, `@map_end_time`, dan
+`@map_interval`, panjang satu frame, di sini satu hari (ledger L39). Umur sebuah gempa pada akhir frame adalah
+
+```
+day(@map_end_time - "time")
+```
+
+Sebuah datetime dikurangi datetime adalah interval, dan `day` memberikan panjangnya dalam hari: 14,51 untuk M6,9
+tanggal 5 Agustus pada frame 19 Agustus (ledger L39). `scale_linear` mengubah 0 sampai 30 hari menjadi opasitas 255
+turun sampai 40, dan `set_color_part` memasukkannya ke warna setiap kelas, `@symbol_color`:
+
+```
+set_color_part(@symbol_color, 'alpha', scale_linear(day(@map_end_time - "time"), 0, 30, 255, 40))
+```
+
+Untuk M6,9 tanggal 5 Agustus hasilnya 151 dari 255 (ledger L39).
+
+1. Di **Symbology**, buka pengaturan simbol (tombol **Symbol**) dan klik **Simple Marker** di pohon bagian atas.
+2. Klik tombol override di samping **Fill color**, pilih **Edit…**, dan ketik ekspresi di atas.
+3. Klik **OK** dua kali, lalu **Apply**.
+
+![Frame yang sama, dengan gempa lama lebih pucat. M6,9 tanggal 5 Agustus (1) sudah memudar; M6,9 tanggal 19 Agustus (2) belum.](images/09-fade.png){fig-alt="Lombok bagian utara seperti sebelumnya. Sebagian besar lingkaran di timur laut berwarna kuning penuh; lingkaran bertanda 1 di dekat tengah pantai utara dan banyak lingkaran di sekitarnya berwarna krem pucat. Lingkaran bertanda 2 di dekat pantai timur laut berwarna kuning penuh."}
+
+Kuning `shallow` tetap kuning, hanya lebih tipis (ledger L40). Seperti di Bab 6, legenda tidak mengikuti override.
+
+## 5. Tanggal di peta
+
+Sebuah film memerlukan jam di layar. Dekorasi judul dapat memuat ekspresi.
+
+1. **View > Decorations > Title Label…**.
+2. Centang **Enable Title Label**.
+3. Di **Title label text**, ketik (atau susun dengan **Insert or Edit an Expression…**):
+
+   ```
+   [% format_date(@map_start_time, 'd MMMM yyyy') %]
+   ```
+
+4. Klik **Apply**, lalu **OK**.
+
+![Title Label dengan ekspresi di antara [% dan %].](images/09-title-dialog.png){fig-alt="Dialog Title Label. Enable Title Label dicentang. Teks title label adalah [% format_date(@map_start_time, 'd MMMM yyyy') %]. Di bawahnya: tombol Insert or Edit an Expression…, Font, Background bar color, Placement Top Center, Margin from edge 0 dan 0 millimeters, serta tombol OK, Cancel, Apply, Help."}
+
+![Frame 19 Agustus dengan tanggalnya di bagian atas peta.](images/09-title.png){fig-alt="Sebuah bilah abu-abu di bagian atas peta bertuliskan 19 August 2018. Di bawahnya, peta Lombok bagian utara yang sudah memudar."}
+
+Teks di antara `[%` dan `%]` dihitung sebagai ekspresi. Sekarang tekan **Play** di panel dan saksikan rangkaiannya:
+M6,4 tanggal 28 Juli, M6,9 tanggal 5 Agustus dengan awan gempa susulannya, dan dua guncangan tanggal 19 Agustus,
+masing-masing memudar selama 30 hari.
+
+**Lihat dulu sebelum lanjut.** Sebuah frame adalah filter, dan filter dapat dihitung. Pada frame 19 Agustus, pakai
+**Select Features by Expression** (Bab 5) dengan filter dari bagian 3. Hasilnya 146 gempa terpilih, jumlah yang
+digambar QGIS di seluruh layer pada frame ini; dengan **Single Field** jumlahnya 27 (ledger L39).
+
+## Checkpoint
+
+Anda siap untuk Bab 10 bila semua hal ini benar:
+
+1. `earthquakes` memiliki ikon jam di panel **Layers**, dengan **Start and End Date/Time from Expressions** dan
+   ekspresi akhir `"time" + to_interval('30 days')`.
+2. **Temporal Controller** berjalan dari 2018-07-01 sampai 2018-10-01 dengan langkah 1 hari, dan frame 19 Agustus
+   menampilkan kedua M6,9.
+3. Gempa lama lebih pucat daripada gempa baru.
+4. Peta menampilkan tanggal frame di bagian atas.
+
+## Pemecahan masalah
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| Peta kosong di setiap frame | **Animation range** bukan 2018, atau layer tidak memiliki **Dynamic Temporal Control** | Periksa keduanya |
+| Hanya gempa pada hari itu sendiri | **Configuration** masih **Single Field with Date/Time** | **Start and End Date/Time from Expressions**, dengan ekspresi akhir |
+| Tidak ada yang memudar | Override dipasang di properti lain, atau ekspresinya mengandung galat | Buka lagi dengan **Edit…** di samping **Fill color** |
+| Judul menampilkan ekspresinya sendiri | `[%` atau `%]` tidak ada | Tulis ekspresi di antara `[%` dan `%]` |
+
+## Selanjutnya
+
+Bagian II membuat peta menampilkan isi katalog: ukuran, warna, label, bentuk, dan waktu. Bagian III menanyakan di
+mana gempa terjadi, dan mengapa. Bab 10 membuat fitur-fitur saling melihat: berapa gempa yang jatuh di setiap
+provinsi, seberapa jauh setiap gempa dari batas lempeng, dan seberapa dalam slab di bawahnya.

@@ -1,0 +1,24 @@
+ellipsoid EPSG:7030 | 1 degree of latitude at 0 N: 110.57 km; of longitude at 0, 8.3 S, 11 S: [111.32, 110.16, 109.29]
+== 2004 Sumatra: official20041226005853450_30, x 95.982, y 3.295, depth 30.0, M9.1
+   UTM: EPSG:32646 | $geometry and @geometry: Point (95.982 3.295) Point (95.982 3.295)
+   degrees 1      box 2.0000 x 2.0000 degrees; radius on the ellipsoid 110.58 to 111.14 km over 33 vertices; area 38,359 km2 (circle of 100 km: 31,416)
+   degrees 100000 box 200000.0000 x 200000.0000 degrees; radius on the ellipsoid 8887.97 to 8887.97 km over 33 vertices; area nan km2 (circle of 100 km: 31,416)
+   mercator       box 1.7966 x 1.7936 degrees; radius on the ellipsoid 99.12 to 99.84 km over 33 vertices; area 30,903 km2 (circle of 100 km: 31,416)
+   utm            box 1.7978 x 1.8069 degrees; radius on the ellipsoid 99.86 to 99.94 km over 33 vertices; area 31,153 km2 (circle of 100 km: 31,416)
+   stick: LineString (95.982 3.295, 95.981 3.024); length on the ellipsoid 29.97 km
+== Lombok M6.9: us1000g3ub, x 116.4375, y -8.2581, depth 34.0, M6.9
+   UTM: EPSG:32750 | $geometry and @geometry: Point (116.4375 -8.2581) Point (116.4375 -8.2581)
+   degrees 1      box 2.0000 x 2.0000 degrees; radius on the ellipsoid 110.16 to 110.60 km over 33 vertices; area 38,033 km2 (circle of 100 km: 31,416)
+   degrees 100000 box 200000.0000 x 200000.0000 degrees; radius on the ellipsoid 8795.55 to 8795.55 km over 33 vertices; area nan km2 (circle of 100 km: 31,416)
+   mercator       box 1.7966 x 1.7779 degrees; radius on the ellipsoid 98.21 to 98.97 km over 33 vertices; area 30,373 km2 (circle of 100 km: 31,416)
+   utm            box 1.8159 x 1.8090 degrees; radius on the ellipsoid 100.02 to 100.04 km over 33 vertices; area 31,235 km2 (circle of 100 km: 31,416)
+   stick: LineString (116.438 -8.258, 116.437 -8.566); length on the ellipsoid 34.01 km
+UTM rings for the 221 M7+: largest error 0.143 km at cent19000105190000000 (99.857 to 99.939 km, EPSG:32748)
+UTM zones of the M7+: {'EPSG:32646': 10, 'EPSG:32647': 8, 'EPSG:32650': 2, 'EPSG:32651': 31, 'EPSG:32652': 41, 'EPSG:32653': 2, 'EPSG:32654': 1, 'EPSG:32746': 1, 'EPSG:32747': 12, 'EPSG:32748': 13, 'EPSG:32749': 6, 'EPSG:32750': 7, 'EPSG:32751': 16, 'EPSG:32752': 33, 'EPSG:32753': 22, 'EPSG:32754': 16}
+EPSG:32646: 'WGS 84 / UTM zone 46N', units Meters, area of use 90 to 96 E, 0 to 84 N
+EPSG:32654: 'WGS 84 / UTM zone 54N', units Meters, area of use 138 to 144 E, 0 to 84 N
+EPSG:32750: 'WGS 84 / UTM zone 50S', units Meters, area of use 114 to 120 E, -80 to 0 N
+EPSG:32754: 'WGS 84 / UTM zone 54S', units Meters, area of use 138 to 144 E, -80 to 0 N
+EPSG:3857: 'WGS 84 / Pseudo-Mercator', units Meters, area of use -180 to 180 E, -85.06 to 85.06 N
+deepest M6+: iscgem17294667 depth 661.5 km at -4.813; stick length 660.88 km, ends at latitude -10.789
+M6+ with depth: 1729

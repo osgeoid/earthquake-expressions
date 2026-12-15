@@ -1,0 +1,18 @@
+extent after adding the catalogue to an empty project: -127.4 to 149.6 E, -80.7 to 103.3 N; layer extent -120.8,-13.0 : 143.0,35.5
+zoom action text: 'Zoom to &Layer(s)'; select by expression: 'Select Features by Expression…'
+select dialog 'earthquakes — Select by Expression': Preview: | 0 | Feature; buttons: &Close | '\n' | ( | ) | * | + | - | -- | / | = | Clear | Edit | Export | Help | Import | Remove | Save | Select Features | Show Help | Zoom to Features | ^ | ||
+selected 38315; status text: ''
+calculator types: Integer (32 bit) | Decimal (double) | Text (string) | Date | Time | Date & Time | Text, unlimited length (text) | Boolean | Binary Object (BLOB)
+Output field length after choosing Text (string): value 0, enabled False
+calculator CASE preview: 'unknown'
+default length with Text: 0
+field calculator with default length: length 0, values {'unknown': 5, 'shallow': 32717, 'intermediate': 12276, 'deep': 1807}; filter = 'intermediate' keeps 12276
+legend rows: shallow [32717] | intermediate [12276] | deep [1807] | unknown [5]
+mActionSelectByExpression 'Select Features by Expression…': menus ['Edit > Select'], toolbars [], shortcut 'Ctrl+F3'
+mActionDeselectAll 'Deselect Features from All Layers': menus ['Edit > Select'], toolbars [], shortcut 'Ctrl+Alt+A'
+mActionDeselectActiveLayer 'Deselect Features from the Current Active Layer': menus ['Edit > Select'], toolbars [], shortcut 'Ctrl+Shift+A'
+mActionOpenFieldCalculator 'None': not found
+  action mActionSelectByExpression 'Select Features by Expression…'
+  action ActionMeshSelectByExpression 'Select Mesh Elements by Expression'
+display expression of earthquakes: '"magType"'
+categorized widget buttons (text, x, y) in 600x500: [('Classify', 0, 476), ('Delete All', 166, 476), ('Delete Unused', 252, 476), ('Advanced', 520, 476)]

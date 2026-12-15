@@ -1,0 +1,290 @@
+---
+title: "Bab 1: Katalog gempa dan dialog ekspresi"
+glance:
+  build: "proyek `gempa.qgz` dengan 46.805 gempa di atas peta Indonesia, dan field pertama yang dibuat dengan ekspresi"
+  needs: "QGIS 4.4, serta `earthquakes.csv` dan `indonesia.gpkg` dari `sample-data/`"
+  time: "sekitar 45 menit"
+  level: "pemula; Anda sudah mengenal jendela QGIS, tanpa pemrograman"
+translated-from: b8e18ec8ae81
+---
+
+# Bab 1: Katalog gempa dan dialog ekspresi
+
+**Ekspresi** adalah rumus pendek yang dihitung QGIS sekali untuk setiap fitur dalam sebuah layer. `"mag" + 1`
+mengambil magnitudo sebuah gempa lalu menambahkan satu; QGIS mengerjakannya untuk gempa pertama, lalu yang kedua, dan
+seterusnya sampai seluruh layer. Ekspresi memilih fitur, mengatur ukuran dan warna simbol, menulis label, mengisi
+formulir, dan menaruh teks di halaman cetak. Di mana pun QGIS menampilkan tombol kecil ε di samping sebuah pengaturan,
+ekspresi dapat menentukan nilainya.
+
+Tutorial ini mengajarkan bahasa ekspresi dari operator pertama sampai fungsi buatan Anda sendiri, dengan satu
+dataset: katalog gempa di sekitar Indonesia sejak 1900 dari U.S. Geological Survey (USGS). Setiap bab menjawab
+sebagian dari satu pertanyaan: **di mana, seberapa dalam, dan seberapa kuat tanah di bawah Indonesia bergerak, dan
+pukul berapa saat itu menurut jam orang yang merasakannya?** Di akhir tutorial Anda memiliki penjelajah gempa, proyek
+QGIS yang setiap gaya, label, filter, formulir, dan halamannya adalah ekspresi.
+
+Bab ini menaruh katalog di peta dan membuka tempat Anda menulis ekspresi. Di sepanjang jalan Anda bertemu nilai yang
+menjebak setiap pemula: `NULL`, nilai yang tidak ada.
+
+**Tujuan pembelajaran.** Setelah menyelesaikan bab ini, Anda akan dapat:
+
+- memuat file CSV berisi koordinat sebagai layer titik, dengan tipe field yang benar;
+- membaca field-field katalog dan menyebutkan arti masing-masing;
+- menyebutkan bagian-bagian dialog ekspresi, dan memakai bantuan fungsi serta pratinjaunya;
+- membedakan nama field dari sepotong teks dalam ekspresi;
+- melihat daftar nilai sebuah field tanpa meninggalkan dialog;
+- menjelaskan apa itu `NULL`, menemukannya dengan `IS NULL`, dan menggantinya dengan `coalesce`;
+- membuat virtual field.
+
+**Sebelum menjalankan** bab ini, pasang QGIS 4.4. Jika Anda belum pernah memakai QGIS, Bab 1 dan 2 dari
+[Dasar QGIS: Memetakan Kabupaten](https://osgeo.id/basic-atlas/id/) menunjukkan cara memasangnya dan cara kerja
+jendelanya.
+
+## 1. Folder dan proyek
+
+Simpan tutorial ini dalam satu folder, agar proyek tetap dapat menemukan datanya ke mana pun folder itu dipindahkan.
+
+1. Buat folder `gempa`, dan di dalamnya folder `data`.
+2. Dari `sample-data/` tutorial ini, salin `earthquakes.csv` dan `indonesia.gpkg` ke `gempa/data`.
+3. Jalankan QGIS dan pilih **Project > New**.
+4. Pilih **Project > Save As…**, buka folder `gempa`, dan simpan proyek sebagai `gempa.qgz`.
+
+| File | Isinya |
+|---|---|
+| `earthquakes.csv` | setiap gempa bermagnitudo 4,5 atau lebih dari 1900 sampai 2025 dalam kotak dari 92° sampai 143° BT dan dari 13° LS sampai 8° LU: 46.805 kejadian, apa adanya seperti yang diberikan USGS (ledger L1) |
+| `indonesia.gpkg` | tiga layer: 38 provinsi Indonesia (ledger L8, L9), serta lempeng tektonik dan batas-batasnya (ledger L10) |
+
+Katalog ini adalah data terbuka berstatus domain publik; kreditnya "U.S. Geological Survey" (ledger L2).
+
+## 2. Katalog di peta
+
+File CSV adalah tabel biasa: satu baris per gempa, nilai-nilainya dipisahkan koma. File ini tidak memiliki bentuk,
+tetapi dua kolomnya berisi koordinat, sehingga QGIS dapat membuat satu titik dari setiap baris.
+
+1. Pilih **Layer > Add Layer > Add Delimited Text Layer…**.
+2. **File name**: klik tiga titik dan pilih `gempa/data/earthquakes.csv`.
+3. **File Format**: **CSV (comma separated values)**.
+4. **Record and Fields Options**: centang **First record has field names** dan **Detect field types**.
+5. **Geometry Definition**: **Point coordinates**. **X field**: `longitude`. **Y field**: `latitude`.
+6. **Geometry CRS**: jika kotaknya bertuliskan *invalid projection*, klik tombol di ujung kanannya, cari `4326`, dan
+   pilih **WGS 84** (EPSG:4326). Tombol **Add** tetap abu-abu sampai CRS ditetapkan (ledger L15).
+7. Lihat **Sample Data** di bagian bawah, lalu klik **Add**, dan **Close**.
+
+![Delimited Text: file CSV dengan nama field di baris pertama, tipe dideteksi, titik dari longitude dan latitude dalam WGS 84.](images/01-delimited.png){fig-alt="Halaman Delimited Text di Data Source Manager. File name berakhir dengan gempa\data\earthquakes.csv, encoding UTF-8. File Format: CSV (comma separated values) terpilih. Record and Fields Options: First record has field names dan Detect field types dicentang. Geometry Definition: Point coordinates, X field longitude, Y field latitude, Geometry CRS EPSG:4326 - WGS 84. Sample Data menampilkan kolom time, latitude, longitude, dan depth dengan tipe Date & Time dan Decimal (double); baris-baris pertama diawali 1900-01-05T19:00:00.000Z, -3, 102, dengan depth kosong."}
+
+**Sample Data** di bagian bawah sudah menunjukkan hasil yang paling penting: di bawah setiap nama kolom tertulis tipe
+yang dipilih QGIS. `time` adalah **Date & Time**, sedangkan `latitude`, `longitude`, dan `depth` adalah angka desimal.
+
+Sekarang tambahkan provinsi, di bawah gempa. Di panel **Browser**, temukan `gempa/data/indonesia.gpkg` dan klik panah
+di depannya: isinya tiga layer. Seret `provinces` ke panel **Layers**, di bawah `earthquakes`. (Jika Anda menyeret
+GeoPackage-nya sendiri, QGIS menanyakan layer mana yang ditambahkan.)
+
+Peta masih menampilkan seluruh katalog, dan peta itu menjangkau jauh di sebelah kiri Indonesia: satu titik terletak
+sendirian, jauh dari yang lain. Bab 2 menemukannya. Untuk sekarang, klik kanan `provinces` di panel **Layers** dan
+pilih **Zoom to Layer(s)** (ledger L21).
+
+Klik kanan `earthquakes` dan centang **Show Feature Count**.
+
+![Katalog di peta: 46.805 gempa di atas 38 provinsi. Tepi lurus di atas dan di kiri adalah tepi kotak unduhan, bukan tepi Bumi.](images/01-map.png){fig-alt="Jendela QGIS. Di panel Layers, earthquakes [46805] di atas provinces. Peta menampilkan provinsi-provinsi Indonesia berwarna krem pucat dan puluhan ribu titik merah kecil. Titik-titik itu berkumpul di sepanjang lengkung dari Sumatra bagian utara, selatan Jawa dan Kepulauan Sunda Kecil, mengitari Laut Banda, dan dalam kumpulan padat di timur Sulawesi sampai Filipina; Kalimantan hampir kosong. Awan merah itu berakhir di sepanjang garis lurus di atas dan di kiri."}
+
+QGIS memilih warna layer baru secara acak, jadi warna Anda berbeda. Gambar ini sudah mengatakan sesuatu tentang
+pertanyaan kita: gempa-gempa mengikuti lengkung dari Sumatra di sepanjang Jawa sampai Laut Banda, berkumpul di antara
+Sulawesi dan Filipina, dan hampir tidak menyentuh Kalimantan. Bagian III tutorial ini menjelaskan sebabnya, dengan
+batas lempeng.
+
+Proyek sekarang memakai derajat bujur dan lintang, CRS katalog (EPSG:4326). Itu tidak masalah untuk saat ini; Bab 8
+menunjukkan di mana derajat menyesatkan. Simpan proyek (Ctrl+S).
+
+## 3. Isi tabelnya
+
+Pilih `earthquakes` dan pilih **Layer > Open Attribute Table** (F6).
+
+![Tabel atribut katalog: satu baris per gempa, yang tertua lebih dahulu.](images/01-table.png){fig-alt="Tabel atribut earthquakes dengan kolom time, latitude, longitude, depth, mag, dan magType. Baris-baris pertama: 1/5/00 19:00:00, -3, 102, NULL, 7, ms; 11/25/01 01:51, 3, 127, NULL, 7, ms; 1/12/02 22:18, 3, 122, NULL, 7, ms; 2/27/03 00:43, -8, 106, NULL, 7.3, mw. Sel depth bertuliskan NULL dalam huruf miring abu-abu."}
+
+Tabel ini memiliki 22 field (ledger L15). Inilah yang paling sering dipakai tutorial ini; definisinya adalah
+definisi USGS (ledger L14):
+
+| Field | Tipe di QGIS | Isinya |
+|---|---|---|
+| `time` | Date & Time | saat retakan dimulai, dalam UTC, waktu Greenwich; jam di Jakarta tujuh jam lebih maju (ledger L12) |
+| `latitude`, `longitude` | desimal | tempat retakan dimulai, dalam derajat |
+| `depth` | desimal | kedalaman awal retakan, dalam km di bawah permukaan |
+| `mag` | desimal | magnitudo yang dianggap resmi oleh USGS |
+| `magType` | teks | metode yang mengukur magnitudo itu (Bab 2) |
+| `place` | teks | nama tempat di dekat gempa, atau wilayah seperti "Molucca Sea" (Bab 3) |
+| `id` | teks | kode kejadian dari USGS, misalnya `us1000g3ub` |
+| `status` | teks | `reviewed` setelah seseorang memeriksa kejadian itu |
+
+Dua hal yang perlu diperhatikan di baris-baris pertama, dan disimpan untuk nanti:
+
+- **`time` menampilkan tahun dengan dua angka.** Gempa pertama tertulis `1/5/00 19:00:00 (UTC)` (lebarkan kolomnya
+  untuk melihat semuanya): apakah itu 1900 atau 2000? QGIS menampilkan tanggal dalam bentuk pendek sesuai pengaturan
+  komputer Anda; di sini, English (United States) (ledger L15). Nilainya sendiri adalah 5 Januari 1900. Bab 4 menulis
+  tanggal dalam bentuk yang tidak bisa salah dibaca.
+- **Beberapa sel bertuliskan `NULL`.** Lima gempa pertama tidak memiliki kedalaman. Bagian 6 membahasnya.
+
+Tutup tabelnya.
+
+## 4. Dialog ekspresi
+
+Ekspresi ditulis di dialog yang sama di mana pun ekspresi itu dipakai. **Field calculator** (kalkulator field)
+membuka dialog ini dengan beberapa pengaturan tambahan di atasnya, dan inilah tempat terbaik untuk mencoba ekspresi,
+karena hasilnya terlihat sebelum ada yang berubah.
+
+Pilih `earthquakes` dan klik **Open Field Calculator** di toolbar, atau tekan Ctrl+I.
+
+![Kalkulator field. 1 field baru; 2 ekspresi; 3 operator; 4 sebuah fitur dan pratinjau hasilnya; 5 pencarian dan daftar field serta fungsi; 6 bantuan.](images/01-calculator.png){fig-alt="Jendela Field Calculator. Di atas, Create a new field dengan Create virtual field dicentang dan berwarna abu-abu, Output field name, Output field type Integer (32 bit), Output field length 10. Di bawahnya, tab Expression: di kiri kotak teks berisi \"mag\", sebaris tombol = + - / * ^ || ( ) '\\n', lalu Feature: ms dengan dua tombol panah, dan Preview: 7. Di tengah kotak pencarian dan pohon grup, Fields and Values terbuka, dengan field mag tersorot. Di kanan panel bantuan berjudul group field. Di bawah: This layer does not support adding new provider fields. You can only add virtual fields. Angka merah 1 sampai 6 menandai bagian-bagiannya."}
+
+| Bagian | Fungsinya |
+|---|---|
+| 1 | Ke mana hasilnya: field baru, atau field yang sudah ada (**Update existing field**) |
+| 2 | Ekspresinya sendiri. QGIS mewarnai kata-katanya saat Anda mengetik |
+| 3 | Tombol untuk operator yang umum; mengetiknya juga bisa |
+| 4 | **Feature** memilih satu gempa; **Preview** menampilkan hasil ekspresi untuk gempa itu |
+| 5 | Setiap field, variabel, dan fungsi, dalam grup, dengan kotak pencarian di atasnya |
+| 6 | Bantuan untuk yang Anda pilih di 5; jika yang dipilih field, nilai-nilainya (bagian 5) |
+
+Pesan di bagian bawah mengatakan bahwa layer ini hanya dapat diberi **virtual field** (ledger L15). File CSV hanya
+dibaca oleh QGIS, tidak ditulis; virtual field disimpan di proyek, bukan di file, dan dihitung ulang setiap kali
+dibutuhkan. Itu cukup untuk seluruh tutorial ini.
+
+## 5. Field dan teks
+
+Di kotak ekspresi (2), ketik `"mag"`. Pratinjau menunjukkan 7: magnitudo gempa pertama (ledger L16). Klik panah
+kanan di samping **Feature** (4) beberapa kali, dan perhatikan pratinjau berubah mengikuti gempanya.
+
+Sekarang ketik `'mag'`, dengan tanda kutip tunggal. Pratinjau menunjukkan `'mag'`: sepotong teks, tiga huruf m, a, g,
+sama untuk setiap fitur (ledger L16). Inilah aturan pertama bahasa ekspresi:
+
+- **Tanda kutip ganda menyebut field**: `"mag"` adalah nilai field `mag` dari fitur ini.
+- **Tanda kutip tunggal memuat teks**: `'mag'` adalah kata itu sendiri.
+
+QGIS memaafkan nama field tanpa tanda kutip, `mag`, bahkan `"Mag"` dengan huruf kapital (ledger L16), tetapi teks
+dalam tanda kutip ganda dibaca sebagai field, dan nama field dalam tanda kutip tunggal dibaca sebagai teks. Tulislah
+nama field dalam tanda kutip ganda, selalu, maka ekspresinya mengatakan apa yang dimaksud.
+
+Ekspresi dapat menghitung. Ketik `"mag" + 1`: pratinjau menunjukkan 8. `"mag" * 2` menunjukkan 14. Hasilnya adalah
+nilai baru; field-nya sendiri tidak berubah.
+
+### Lihat nilai-nilai sebuah field
+
+Anda tidak memerlukan tabel atribut untuk melihat isi sebuah field. Di daftar (5), buka **Fields and Values** dan klik
+`magType`. Di kanan, di bawah **Values**, klik **All Unique**.
+
+![Fields and Values: sebelas nilai magType, ditampilkan dengan All Unique.](images/01-values.png){fig-alt="Field Calculator dengan \"magType\" di kotak ekspresi dan Preview: 'ms'. Di pohon tengah, Fields and Values terbuka dan magType tersorot; di atasnya field time, latitude, longitude, depth, dan mag dengan ikon tipenya. Di kanan, tombol All Unique dan 10 Samples, dan di bawahnya sebuah daftar: mb, mB, Mb, md, ml, ms, mw."}
+
+Katalog ini memakai 11 tipe magnitudo (ledger L16). Tiga di antaranya adalah `mb`, `mB`, dan `Mb`, yang hanya
+berbeda di huruf kapital; Bab 2 menanyakan apakah ketiganya sama. **10 Samples** menampilkan sepuluh nilai, bukan
+semuanya, yang lebih cepat pada layer besar.
+
+## 6. NULL: nilai yang tidak ada
+
+Ketik `"depth" * 1000`, untuk mendapatkan kedalaman dalam meter. Kembali ke fitur pertama dengan panah kiri. Pratinjau
+menunjukkan *NULL*.
+
+![Kedalaman gempa pertama dalam meter adalah NULL: gempa itu tidak punya kedalaman, dan apa pun yang dihitung dari ketiadaan adalah ketiadaan.](images/01-null-preview.png){fig-alt="Field Calculator dengan \"depth\" * 1000 di kotak ekspresi, Feature: ms, dan Preview: NULL dalam huruf miring."}
+
+`NULL` berarti *tidak ada nilai*. Bukan nol, bukan teks kosong, dan bukan kata NULL: ini adalah sel yang tidak pernah
+diisi. Lima gempa pertama katalog, semuanya dari 1900 sampai 1903, tidak memiliki kedalaman (ledger L3). Masing-masing
+tentu dimulai di suatu kedalaman, tetapi katalog tidak mengatakan di mana.
+
+QGIS memperlakukan `NULL` sebagai "tidak diketahui", dan mengikuti gagasan itu dengan ketat:
+
+- **Apa pun yang dihitung dengan `NULL` adalah `NULL`.** Kedalaman yang tidak diketahui dikali 1000 adalah kedalaman
+  dalam meter yang tidak diketahui.
+- **Setiap perbandingan dengan `NULL` adalah `NULL`**, bukan benar dan bukan salah. Apakah kedalaman yang tidak
+  diketahui lebih dalam dari 300 km? Tidak diketahui.
+
+### Kesalahan: `= NULL`
+
+Hitung gempa yang tidak memiliki kedalaman. Tutup kalkulator field (**Cancel**), buka tabel atribut, dan klik
+**Show All Features** di kiri bawah. Pilih **Advanced Filter (Expression)**, ketik `"depth" = NULL`, dan klik **OK**.
+
+Tabelnya kosong. Tidak satu gempa pun yang tersisa (ledger L16). Filter itu bertanya, untuk setiap gempa, "apakah
+kedalamannya sama dengan nilai yang tidak diketahui?", dan jawabannya selalu tidak diketahui, tidak pernah benar.
+**Untuk menguji `NULL`, pakai `IS NULL`**: filter lagi dengan `"depth" IS NULL`. Lima baris tersisa.
+
+![Filter "depth" IS NULL menyisakan lima gempa tanpa kedalaman, semuanya dari 1900 sampai 1903.](images/01-no-depth.png){fig-alt="Tabel atribut yang difilter menjadi lima baris: 1/5/00 19:00:00, -3, 102, NULL, 7, ms; 11/25/01 01:51, 3, 127, NULL, 7, ms; 1/12/02 22:18, 3, 122, NULL, 7, ms; 2/27/03 00:43, -8, 106, NULL, 7.3, mw; 12/28/03 02:56, 7, 127, NULL, 7.1, mw."}
+
+Lawannya adalah `IS NOT NULL`. Aturan yang sama bersembunyi di setiap filter, jadi periksalah sekali dengan angka:
+
+| Filter | Menyisakan (ledger L16) |
+|---|---|
+| `"depth" > 300` | 1.807 |
+| `"depth" <= 300` | 44.993 |
+| `NOT ("depth" > 300)` | 44.993 |
+| `"depth" IS NULL` | 5 |
+
+1.807 dan 44.993 berjumlah 46.800, bukan 46.805. "Lebih dalam dari 300 km" dan "tidak lebih dalam dari 300 km"
+bersama-sama melewatkan lima gempa, karena bagi kelimanya kedua pertanyaan itu tidak diketahui jawabannya. Jika sebuah
+field bisa `NULL`, sebuah filter dan lawannya tidak mencakup seluruh layer.
+
+Tampilkan lagi semua fitur.
+
+### Ganti NULL dengan coalesce
+
+Sering Anda menginginkan sebuah nilai sebagai pengganti `NULL`: sebuah kata di label, misalnya. `coalesce` menerima
+daftar nilai dan mengembalikan yang pertama yang bukan `NULL`. Buka kalkulator field, ketik `coalesce` di kotak
+pencarian (5) dan klik fungsinya, untuk membaca bantuannya (6). Lalu ketik:
+
+```
+coalesce("depth" || ' km', 'depth unknown')
+```
+
+`||` menyambung dua potong teks: kedalaman 35 menjadi `35 km`. Untuk gempa pertama, kedalamannya `NULL`, jadi
+`"depth" || ' km'` juga `NULL`, dan `coalesce` beralih ke nilai keduanya. Pratinjau menunjukkan `'depth unknown'`
+(ledger L16).
+
+![coalesce mengembalikan nilai pertamanya yang bukan NULL. Bantuannya menjelaskan fungsi itu, dengan contoh.](images/01-coalesce.png){fig-alt="Field Calculator dengan coalesce(\"depth\" || ' km', 'depth unknown') di kotak ekspresi dan Preview: 'depth unknown'. Di pohon tengah, Conditionals terbuka dengan CASE, coalesce, if, nullif, regexp_match, dan try; coalesce tersorot. Panel bantuan bertuliskan: function coalesce. Returns the first non-NULL value from the expression list. This function can take any number of arguments, diikuti sintaksis, argumen, dan contoh seperti coalesce(NULL, 2) menghasilkan 2."}
+
+Ada dua jebakan di dekat ekspresi ini:
+
+- `concat("depth", ' km')` tampak sama tetapi memperlakukan `NULL` sebagai teks kosong: untuk gempa pertama hasilnya
+  `' km'`, satuan tanpa angka (ledger L16). `||` mempertahankan `NULL`, sehingga `coalesce` bisa menangkapnya.
+- `coalesce("depth", 0)` akan memberi lima gempa lama itu kedalaman 0 km, nilai yang tidak pernah diukur siapa pun.
+  Di peta kedalaman, kelimanya akan tampak di antara gempa yang paling dangkal. Gantilah `NULL` dengan kata, bukan
+  dengan angka yang tampak nyata.
+
+### Jadikan field
+
+Pertahankan ekspresi di atas, dan isi bagian atas kalkulator field (1):
+
+1. **Create virtual field** sudah dicentang.
+2. **Output field name**: `depth_text`.
+3. **Output field type**: **Text (string)**. **Output field length** menjadi abu-abu: virtual field teks tidak memiliki
+   panjang tetap (ledger L21).
+4. Klik **OK**.
+
+Buka tabel atribut: kolom terakhir adalah `depth_text`, dengan `depth unknown` di lima baris pertama dan `35 km`,
+`90 km`, dan seterusnya di bawahnya. File CSV-nya tidak berubah. Simpan proyek: virtual field itu disimpan di
+`gempa.qgz`.
+
+**Lihat dulu sebelum lanjut.** Sebelum Anda memercayai sebuah hitungan, filter, atau jumlah, cari `NULL` di field
+yang dipakainya: **All Unique** di dialog ekspresi menampilkannya, dan `"field" IS NULL` menghitungnya.
+
+## Checkpoint
+
+Anda siap untuk Bab 2 bila semua hal ini benar:
+
+1. `gempa.qgz` terbuka dengan `earthquakes` (46.805 fitur) di atas `provinces` (38).
+2. Di kalkulator field, `"mag"` menampilkan pratinjau 7 untuk gempa pertama, dan `'mag'` menampilkan teks `'mag'`.
+3. **All Unique** untuk `magType` menampilkan 11 nilai.
+4. Filter `"depth" IS NULL` menyisakan 5 gempa, dan `"depth" = NULL` tidak menyisakan satu pun.
+5. `earthquakes` memiliki virtual field `depth_text`, yang bertuliskan `depth unknown` di lima baris pertama.
+
+## Pemecahan masalah
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| **Add** berwarna abu-abu di halaman Delimited Text | Belum ada CRS yang dipilih untuk koordinat | **Geometry CRS**: WGS 84 (EPSG:4326) |
+| Gempa muncul di dekat Afrika, atau tidak muncul sama sekali | X dan Y tertukar | **X field** `longitude`, **Y field** `latitude` |
+| `time` berupa teks, atau `depth` tidak bisa dihitung | **Detect field types** tidak dicentang | Hapus layer dan tambahkan lagi dengan kotak itu dicentang |
+| Pratinjau menampilkan nama field sebagai teks | Field ditulis dalam tanda kutip tunggal | Nama field dalam tanda kutip ganda: `"mag"` |
+| Filter dengan `= NULL` tidak menemukan apa pun | `=` tidak bisa membandingkan dengan nilai yang tidak diketahui | Pakai `IS NULL` atau `IS NOT NULL` |
+| `depth_text` menampilkan satuan tanpa angka untuk gempa lama | Ekspresinya memakai `concat` | Pakai `||` di dalam `coalesce` |
+| QGIS bertanya "Select Items to Add" | Seluruh GeoPackage yang diseret | Pilih `provinces`, atau buka GeoPackage di Browser dan seret satu layer |
+
+## Selanjutnya
+
+Katalog sudah di peta, dan Anda dapat membaca field, sepotong teks, dan `NULL` dalam ekspresi. Bab 2 mengajukan
+pertanyaan kepadanya: gempa mana yang dangkal, menengah, atau dalam, tipe magnitudo mana yang sama, dan gempa mana
+yang terhitung kuat. Bab itu memperkenalkan perbandingan, `AND` dan `OR`, `IN`, `LIKE`, dan `CASE`.

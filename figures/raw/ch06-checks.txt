@@ -1,0 +1,29 @@
+symbology buttons: Classify [btnAddCategories QPushButton] | Delete All [btnDeleteAllCategories QPushButton] | Delete Unused [btnDeleteUnusedCategories QPushButton] | Advanced [btnAdvanced QPushButton] | Change… [btnChangeCategorizedSymbol QgsSymbolButton] | OK [ QPushButton] | Cancel [ QPushButton] | Help [ QPushButton] | Apply [ QPushButton] | Style [ QPushButton]
+symbology labels: Symbol | Color ramp | Value
+symbology group boxes: Layer Rendering [mLayerRenderingGroupBox, checkable False]
+Advanced menu: Match to Saved Symbols | Match to Symbols from File… | Symbol Levels… | Data-defined Size Legend…
+order widgets: 
+Layer Rendering contents: Control feature rendering order [checkboxEnableOrderBy] | … [btnOrderBy] | Draw effects []
+after changing the Symbol button (grey, size "mag"): shallow #f2b134 size "mag" | intermediate #d1495b size "mag" | deep #3d2c8d size "mag" | unknown #9a9a9a size "mag"
+override buttons in the symbol dialog: mRotationDDBtn tip '<b><u>Rotation angle</b></u><br><b>Data defined override</b>' | mMarkerOpacityDDBtn tip '<b><u>Opacity</b></u><br><b>Data defined override</b><br><b>' | mSizeDDBtn tip '<b><u>Symbol size</b></u><br><b>Data defined override</b><br'
+symbol dialog labels: Rotation | Opacity | Color | Size
+data-defined size menu: Data defined override (expression) | Deactivate | Description… | Store Data in the Project | Attribute Field | Field type: int, double, string | Expression | Variable | Current: "mag" | Edit… | Copy | Paste | Clear | Assistant…
+assistant combos: scaleMethodComboBox: ['Flannery', 'Surface', 'Radius', 'Exponential'] current 'Flannery' | : ['latitude', 'longitude', 'depth', 'mag', 'nst', 'gap', 'dmin', 'rms', 'horizontalError', 'depthError', 'magError', 'magNst'] current 'mag'
+assistant spin boxes before fetch: [('maxSizeSpinBox', 10.0), ('nullSizeSpinBox', 0.0), ('exponentSpinBox', 0.57), ('minSizeSpinBox', 1.0), ('minValueSpinBox', 0.0), ('maxValueSpinBox', 0.0)]
+assistant labels: Size from | Size when NULL | Exponent | to | Scale method | to | Source | Values from
+assistant tool buttons:  '' | collapseButton 'Ctrl (or Alt)-click to toggle all
+Shift-click to expand, then collapse others'
+assistant buttons: QPushButton computeValuesButton tip 'Fetch value range from layer' at 341,84 | QToolButton  tip '' at 341,42 | QgsGroupBoxCollapseButton collapseButton tip 'Ctrl (or Alt)-click to toggle all
+Shift-click to expand, then collapse others' at 11,140
+after the unnamed button: values 4.5 to 9.1
+method Flannery: exponent box visible True value 0.57 -> coalesce(scale_polynomial("mag", 4.5, 9.1, 1, 8, 0.57), 0)
+method Surface: exponent box visible True value 0.57 -> coalesce(scale_polynomial("mag", 4.5, 9.1, 1, 8, 0.5), 0)
+method Radius: exponent box visible True value 0.57 -> coalesce(scale_linear("mag", 4.5, 9.1, 1, 8), 0)
+method Exponential: exponent box visible True value 0.57 -> coalesce(scale_polynomial("mag", 4.5, 9.1, 1, 8, 0.57), 0)
+assistant spin boxes after fetch, Area, 1 to 8: [('maxSizeSpinBox', 8.0), ('nullSizeSpinBox', 0.0), ('exponentSpinBox', 2.0), ('minSizeSpinBox', 1.0), ('minValueSpinBox', 4.5), ('maxValueSpinBox', 9.1)]
+assistant writes: coalesce(scale_polynomial("mag", 4.5, 9.1, 1, 8, 2), 0)
+style size expression: coalesce(scale_polynomial("mag", 4.5, 9.1, 1, 8, 2), 0)
+legend after style: Magnitude [0] | None | shallow [32716] | intermediate [12276] | deep [1807] | unknown [5]
+order dialog title 'Define Order'; header: Expression | Asc / Desc | NULLs handling
+size legend widget: radio/check Legend not enabled checked False | Separated legend items checked False | Collapsed legend checked True | Legend Symbol… checked False | … checked False | … checked False | Change… checked False; labels Title | Align symbols | Line symbol
+legend with the colour override: Magnitude [0] | None | shallow [32716] | intermediate [12276] | deep [1807] | unknown [5]

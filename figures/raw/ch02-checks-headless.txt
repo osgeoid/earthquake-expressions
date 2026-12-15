@@ -1,0 +1,94 @@
+largest: 2004-12-26 00:58 UTC, mag 9.1 mw, depth 30.0, 2004 Great Sumatra-Andaman Islands Earthquake
+  "mag" + 1                          -> 10.1
+  "mag" - 4.5                        -> 4.6
+  "mag" * 2                          -> 18.2
+  "mag" / 2                          -> 4.55
+  "mag" ^ 2                          -> 82.80999999999999
+  "depth" / 10                       -> 3.0
+  "depth" // 10                      -> 3
+  "depth" % 10                       -> 0.0
+  "mag" - 4.5 * 2                    -> 0.09999999999999964
+  ("mag" - 4.5) * 2                  -> 9.2
+  "mag" >= 8                         -> 1
+  "mag" = 9.1                        -> 1
+  "mag" <> 9.1                       -> 0
+  "magType" = 'mw'                   -> 1
+  "magType" = 'MW'                   -> 0
+  "magType" ILIKE 'MW'               -> 1
+  "mag" >= 8 AND "depth" > 300       -> 0
+  if("mag" >= 7, 'M7 or more', 'below M7') -> 'M7 or more'
+  "depth" BETWEEN 0 AND 70           -> True
+  TRUE                               -> True
+  1 = 1                              -> 1
+  'a' < 'b'                          -> 1
+  '9' < '10'                         -> 0
+  9 < 10                             -> 1
+  "mag" > '8'                        -> 1
+filters over all 46,805:
+  "mag" >= 8                                                 keeps 16
+  "mag" >= 7                                                 keeps 221
+  "mag" < 5                                                  keeps 30992
+  "mag" = 7                                                  keeps 35
+  "mag" <> 7                                                 keeps 46770
+  "magType" = 'mb'                                           keeps 38305
+  "magType" = 'mB'                                           keeps 9
+  "magType" = 'Mb'                                           keeps 1
+  "magType" ILIKE 'mb'                                       keeps 38315
+  lower("magType") = 'mb'                                    keeps 38315
+  "magType" LIKE 'mw%'                                       keeps 8151
+  "magType" LIKE 'mw_'                                       keeps 5409
+  "magType" LIKE 'MW%'                                       keeps 0
+  "magType" ILIKE 'mw%'                                      keeps 8151
+  "magType" IN ('mw', 'mww', 'mwc', 'mwb', 'mwr')            keeps 8151
+  "magType" NOT IN ('mw', 'mww', 'mwc', 'mwb', 'mwr')        keeps 38654
+  "mag" >= 7 AND "depth" > 300                               keeps 20
+  "mag" >= 7 OR "depth" > 300                                keeps 2008
+  NOT "depth" > 300                                          keeps 44993
+  "magType" = 'mw' OR "magType" = 'mww' AND "mag" >= 8       keeps 2745
+  ("magType" = 'mw' OR "magType" = 'mww') AND "mag" >= 8     keeps 15
+  "magType" = 'mw' OR ("magType" = 'mww' AND "mag" >= 8)     keeps 2745
+  "depth" BETWEEN 0 AND 70                                   keeps 32717
+  "depth" BETWEEN 70 AND 300                                 keeps 12318
+  "depth" BETWEEN 300 AND 700                                keeps 1824
+  "depth" = 70                                               keeps 42
+  "depth" = 300                                              keeps 17
+  "depth" > 700                                              keeps 0
+  "depth" = 10                                               keeps 5116
+  "depth" = 33                                               keeps 8132
+  "depth" = 35                                               keeps 2655
+  "place" LIKE '%Lombok%'                                    keeps 130
+  "place" LIKE '%lombok%'                                    keeps 0
+  "place" ILIKE '%lombok%'                                   keeps 130
+  "place" LIKE '%Indonesia'                                  keeps 34839
+  "place" LIKE '%Indonesia%'                                 keeps 34841
+  "place" LIKE '%Sea'                                        keeps 1376
+  "mag" BETWEEN 7 AND 7.9                                    keeps 205
+  "mag" >= 7 AND "mag" < 8                                   keeps 205
+  magType mB: [('1905-01-22', 7.8, 'iscgemsup', 'official'), ('1907-03-29', 7.2, 'iscgemsup', 'official'), ('1907-06-25', 7.5, 'iscgemsup', 'official'), ('1911-07-05', 7.0, 'iscgemsup', 'official'), ('1912-08-18', 6.5, 'iscgemsup', 'official'), ('1914-07-04', 7.1, 'iscgemsup', 'official'), ('1914-08-06', 7.0, 'iscgemsup', 'official'), ('1915-09-11', 6.75, 'iscgemsup', 'official'), ('1917-08-30', 7.3, 'iscgemsup', 'official')]
+  magType Mb: [('2013-08-28', 4.5, 'us', 'us')]
+magnitudes between 7.9 and 8: 0 | distinct mag values with two decimals: 1308
+depth_class: {'shallow': 32717, 'intermediate': 12276, 'deep': 1807, 'unknown': 5}
+depth_class without the NULL line: {'shallow': 32717, 'intermediate': 12276, 'deep': 1812}
+depth_class with the lines in the wrong order: {'intermediate': 44993, 'deep': 1807, 'unknown': 5}
+mag_class: {'below 5': 30992, '5 to 5.9': 14079, '6 to 6.9': 1513, '7 to 7.9': 205, '8 or more': 16}
+filter on the virtual field "depth_class" = 'deep': 1807
+more filters:
+  "magType" = 'mw'                                           keeps 2742
+  "magType" = 'mww'                                          keeps 1659
+  "depth" < 0                                                keeps 0
+  "longitude" < 90                                           keeps 1
+  "longitude" < 92                                           keeps 1
+  "longitude" < 92 OR "longitude" > 143 OR "latitude" < -13 OR "latitude" > 8 keeps 1
+  NOT ("longitude" BETWEEN 92 AND 143 AND "latitude" BETWEEN -13 AND 8) keeps 1
+  "depth" = 33 AND "depthError" IS NULL                      keeps 8114
+  "depth" = 33 AND "depthError" = 0                          keeps 0
+  "depth" = 10 AND "depthError" IS NULL                      keeps 1937
+  "depth" = 10 AND "depthError" = 0                          keeps 99
+  "depth" <> 33 AND "depth" <> 10 AND "depthError" IS NULL   keeps 10092
+  "depth" = 33 AND year("time") < 1970                       keeps 2
+  "depth" = 33 AND year("time") >= 1970                      keeps 8130
+  nullif("depth", 33) IS NULL                                keeps 8137
+  far away: nc21364840 2004-05-17 mag 3.38 ml at -120.8448333, 35.5446667: 12 km NNE of Cayucos, California
+2000-2021: box M8+ 5 of world 27 (18.5 %); box M7-7.9 60 of world 303 (19.8 %); M7+ 65 of 330 (19.7 %)
+  "mag" >= 7 AND year("time") BETWEEN 2000 AND 2021 keeps 65
+years with more M8+ in the box than in the world table: none

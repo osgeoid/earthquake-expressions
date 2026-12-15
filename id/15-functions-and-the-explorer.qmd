@@ -1,0 +1,210 @@
+---
+title: "Bab 15: Fungsi sendiri dan penjelajah gempa"
+glance:
+  build: "fungsi buatan Anda sendiri, `compass_degrees`, yang ditulis dengan Python di Function Editor; dengan fungsi itu, garis dari setiap kejadian Lombok 2018 ke kota yang disebut teks tempat USGS-nya; dan satu tinjauan terakhir atas seluruh proyek, dengan kartu rujukan setiap fungsi yang dipakai tutorial ini"
+  needs: "proyek `gempa.qgz` dari Bab 14"
+  time: "sekitar 50 menit"
+  level: "menengah; Bab 1 sampai 14 sudah selesai; tidak perlu pengalaman Python sebelumnya"
+translated-from: a24c74dadd11
+---
+
+# Bab 15: Fungsi sendiri dan penjelajah gempa
+
+QGIS 4.4 memiliki 402 fungsi ekspresi, dan tutorial ini memakai 89 nama di antaranya (bagian 6). Bila tidak ada yang
+mengerjakan apa yang Anda perlukan, Anda dapat menulisnya sendiri. Bab terakhir ini menulis sebuah fungsi kecil
+dengan Python, memakainya untuk membaca teks `place` USGS secara terbalik, lalu meninjau seluruh penjelajah gempa yang
+dibangun dalam lima belas bab.
+
+**Tujuan pembelajaran.** Setelah menyelesaikan bab ini, Anda akan dapat:
+
+- menulis fungsi ekspresi dengan Python di **Function Editor**, lengkap dengan grup dan teks bantuan;
+- memakai fungsi Anda seperti fungsi lain, di dialog ekspresi dan di geometry generator;
+- menyebutkan di mana fungsi itu disimpan, dan apa yang diperlukan proyek yang memakainya di komputer lain;
+- menemukan setiap fungsi yang dipakai tutorial ini, dan bab yang memperkenalkannya.
+
+**Sebelum menjalankan** bab ini, buka `gempa.qgz` dari Bab 14. Centang `lombok_2018` dan `provinces`, hilangkan
+centang layer lainnya, dan perbesar ke Lombok.
+
+## 1. Teks tempat, dibaca terbalik
+
+Setiap kejadian dalam katalog USGS memiliki `place`, seperti *36 km NW of Labuan Lombok, Indonesia* untuk gempa M6,9
+tanggal 5 Agustus (Bab 3). Teks itu mengatakan di mana kejadian itu berada *dilihat dari sebuah kota*. Jika dibalik,
+teks itu mengatakan di mana kota itu berada *dilihat dari kejadiannya*: 36 km ke arah SE. Dengan jarak dan arahnya,
+fungsi `project` dapat menemukan kota itu: fungsi ini memindahkan sebuah titik sejauh suatu jarak ke suatu arah.
+
+Jaraknya mudah: `regexp_substr("place", '^([0-9.]+) km')` memberi `36`. Arahnya berupa titik mata angin, `NW`,
+sedangkan `project` memerlukan derajat. Ada enam belas titik mata angin, dari `N` melalui `NNE`, `NE`, `ENE` sampai
+`NNW`, masing-masing berjarak 22,5 derajat dari yang berikutnya. `CASE` dengan enam belas cabang bisa dipakai;
+sebuah **fungsi** mengerjakannya sekali, dengan sebuah nama, dan dapat dipakai di setiap ekspresi sejak saat itu.
+
+## 2. Function Editor
+
+1. Buka **Properties** dari `lombok_2018`, halaman **Fields**, dan klik tombol ekspresi di field mana pun; atau buka
+   **Field Calculator**. Setiap dialog ekspresi memiliki editor ini.
+2. Klik tab **Function Editor**. Di kiri ada daftar file fungsi, dengan satu file, `default`; di kanan, kode Python
+   dari file yang dipilih (ledger L55).
+3. Klik tombol di bawah daftar yang tooltip-nya bertuliskan *Create a new function file based on the template file*,
+   dan beri nama file baru itu `earthquakes`. QGIS mengisinya dengan contoh fungsi, `my_sum`.
+4. Ganti seluruh kode file baru itu dengan kode ini:
+
+```python
+from qgis.core import qgsfunction
+
+POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
+          'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
+
+
+@qgsfunction(group='Earthquakes')
+def compass_degrees(point):
+    """
+    Turns a compass point, such as NW, into degrees clockwise from north.
+    <h4>Example</h4>
+    <ul><li>compass_degrees('NW') &rarr; 315</li></ul>
+    """
+    if str(point).upper() not in POINTS:
+        return None
+    return POINTS.index(str(point).upper()) * 22.5
+```
+
+5. Klik **Load or update functions**.
+
+![Function Editor dengan file `earthquakes`.](images/15-function-editor.png){fig-alt="Dialog ekspresi pada tab Function Editor. Di kiri, daftar file: earthquakes (terpilih) dan default, dengan tombol plus hijau dan minus merah di bawahnya. Di kanan, kode Python compass_degrees di editor dengan nomor baris 1 sampai 17, tombol Load or update functions, dan di bawahnya bagian Help yang diawali: Define a new function using the @qgsfunction decorator."}
+
+**Help** di bawah editor menjelaskan decorator `@qgsfunction` secara lengkap (ledger L55).
+
+Baca kodenya dari atas:
+
+- `POINTS` adalah list Python berisi enam belas titik mata angin, berurutan mulai dari utara. List mulai menghitung
+  dari 0, seperti array dalam ekspresi (Bab 11): `N` adalah 0, `NW` adalah 14.
+- `@qgsfunction(group='Earthquakes')` memberi tahu QGIS bahwa fungsi berikutnya adalah fungsi ekspresi, dan
+  menaruhnya di grup `Earthquakes` dalam daftar fungsi.
+- `def compass_degrees(point):` memberi nama fungsi itu dan satu argumennya.
+- Teks di antara tanda kutip tiga adalah **bantuan** yang ditampilkan dialog ekspresi, dalam HTML.
+- `upper()` membuat `sse` berlaku sama seperti `SSE`. Apa pun yang bukan salah satu dari enam belas titik itu memberi
+  `None`, yang dilihat ekspresi sebagai NULL.
+- Untuk titik yang dikenal, posisinya dalam list dikali 22,5: `NW` memberi 14 × 22,5 = 315.
+
+## 3. Pakai fungsinya
+
+Klik tab **Expression**. Ketik `compass` di kotak pencarian: grup **Earthquakes** memuat fungsi Anda, dengan
+bantuannya di kanan.
+
+![Grup baru Earthquakes dan bantuan `compass_degrees`, yang ditulis di docstring fungsi itu.](images/15-function-help.png){fig-alt="Dialog ekspresi pada tab Expression. Ekspresinya compass_degrees(regexp_substr(\"place\", ' km ([NSEW]+) of ')). Feature: M 4.1 - 14 km E of Mataram, Indonesia; Preview: 90. Di tengah, pencarian compass menemukan grup Earthquakes dengan compass_degrees terpilih, dan grup Magnetic Models. Di kanan, bantuannya: function compass_degrees, Turns a compass point, such as NW, into degrees clockwise from north, dan sebuah Example: compass_degrees('NW') → 315."}
+
+Ekspresi di gambar mengambil arah dari teks tempat, seperti di bagian 1. Untuk kejadian pertama di layer,
+*14 km E of Mataram*, pratinjau menunjukkan 90 (ledger L55).
+
+`compass_degrees('NW')` memberi 315, `compass_degrees('sse')` 157,5, dan `compass_degrees('NORTH')` NULL (ledger L54).
+Beri jumlah argumen yang salah, `compass_degrees('N', 'S')`, dan ekspresinya tidak mengalami galat parser, tetapi
+evaluasinya gagal dengan pesan Python *compass_degrees() takes 1 positional argument but 2 were given* (ledger
+L54).
+
+## 4. Setiap kejadian menunjuk ke kotanya
+
+Sekarang kotanya. Di `lombok_2018`, halaman **Symbology**, tambahkan symbol layer bertipe **Geometry Generator**,
+tipe geometri **LineString / MultiLineString** (Bab 8), dengan ekspresi ini:
+
+```
+make_line($geometry,
+  with_variable('utm', 'EPSG:' || (if($y < 0, 32700, 32600) + floor(($x + 180) / 6) + 1),
+  with_variable('km', to_real(regexp_substr("place", '^([0-9.]+) km')),
+  with_variable('dir', regexp_substr("place", ' km ([NSEW]+) of '),
+    transform(project(transform($geometry, 'EPSG:4326', @utm),
+                      @km * 1000, radians(compass_degrees(@dir) + 180)),
+              @utm, 'EPSG:4326')))))
+```
+
+Bacalah dari dalam: ambil arah dari teks, ubah menjadi derajat dengan fungsi Anda, tambahkan 180 untuk melihat balik
+dari kejadian ke kota, lalu `project` kejadian itu sejauh itu dalam meter, di zona UTM kejadian itu (Bab 8).
+`radians` mengubah derajat menjadi satuan yang diperlukan `project`. Beri garis itu garis tepi merah yang tipis.
+
+![Setiap kejadian Lombok 2018 dengan garis ke kota yang disebut teks tempatnya.](images/15-towns.png){fig-alt="Peta Lombok dengan kejadian-kejadian lombok_2018 sebagai titik hitam. Dari setiap titik, sebuah garis merah tipis menuju sebuah kota: sebagian besar garis bertemu dalam satu simpul di pantai timur, di Labuan Lombok; yang lain dalam satu simpul di pantai barat laut, di Gili Air dan Pemenang; beberapa menuju pantai barat lebih ke selatan."}
+
+Garis-garis itu bertemu. Ke-161 kejadian dengan teks tempat berbentuk ini menyebut tujuh kota; 104 di antaranya
+menyebut Labuan Lombok, dan jarak median ujung-ujung garisnya ke titik tengahnya 2,8 km, di
+116,671° BT, 8,495° LS; ujung terjauh berjarak 9,4 km (ledger L54). Satu kejadian, yang pertama dalam file, tidak
+memiliki garis: teks tempatnya tidak berbentuk *N km DIR of TOWN*.
+
+Mengapa tidak satu titik? Teksnya dibulatkan. Jarak di dalamnya berupa kilometer bulat, dan satu titik mata angin
+mencakup 22,5 derajat, sehingga arah sebenarnya bisa meleset sampai 11,25 derajat ke kiri atau ke kanan. Teks tempat
+yang menyebut Labuan Lombok mencapai 49 km, dan pada 49 km, 11,25 derajat sama dengan 9,6 km ke samping (ledger L54):
+sebesar sebarannya.
+
+## 5. Tempat fungsi Anda disimpan
+
+**Load or update functions** menyimpan file itu sebagai `earthquakes.py` di folder `python/expressions` dalam profil
+pengguna QGIS Anda (ledger L55). Tooltip-nya mengatakannya: *Saved scripts are auto loaded on QGIS startup*. Jadi
+fungsi itu tersedia di setiap proyek yang Anda buka di komputer ini.
+
+Fungsi itu tidak ada di proyek. Buka `gempa.qgz` di komputer yang tidak memiliki file itu, dan ekspresi garis-garis
+tadi gagal dengan *Function compass_degrees is not known* (ledger L54). Sertakan file `earthquakes.py` bersama
+proyeknya, untuk ditaruh di folder yang sama di sana, atau cukup pakai fungsi bawaan bila sebuah proyek akan berpindah
+komputer.
+
+## 6. Penjelajah gempa
+
+Lima belas bab telah membangun satu proyek. Buka setiap bagiannya sekali lagi dan periksa apakah masih berjalan:
+
+| Bagian | Bab | Di `gempa.qgz` |
+|---|---|---|
+| I. Bahasanya | 1 sampai 5 | `earthquakes` dari CSV, dengan filter dari Bab 5; ekspresi yang disimpan |
+| II. Gaya dengan ekspresi | 6 sampai 9 | kelas kedalaman dan ukuran magnitudo; label gempa M7+; cincin dan bayangan dari geometry generator; **Temporal Controller** di atas Lombok 2018 |
+| III. Fitur yang saling mengenal | 10 sampai 12 | overlay dengan `provinces`, `plates`, dan raster Slab2; virtual field `main`, layer `main shocks`, dan relasi `main_shock`; variabel `strong`, `rule`, dan `province_zones` |
+| IV. Ekspresi di mana-mana | 13 sampai 15 | layer `reports` dengan formulirnya; map tip dan action dari `lombok_2018`; garis-garis `aftershocks` dan atlas `Main shocks`; fungsi `compass_degrees` |
+
+Setiap angka dalam bab-bab ini memiliki baris di ledger, dengan skrip yang mengukurnya.
+
+### Setiap fungsi dalam tutorial ini
+
+Tabel ini mendaftar setiap fungsi QGIS yang ditulis dengan tanda kurungnya dalam ekspresi Bab 1 sampai 15, per grup
+dalam daftar fungsi, dengan bab yang pertama kali memakainya. QGIS 4.4 memiliki 402 fungsi; tutorial ini memakai 89
+nama (ledger L54). Tabel ini dibuat oleh `qgis/check_ch15.py`, yang membaca bab-babnya.
+
+| Grup | Fungsi (bab pertama) |
+|---|---|
+| Aggregates | `aggregate` (10), `count` (10), `relation_aggregate` (11) |
+| Arrays | `array` (11), `array_contains` (11), `array_filter` (11), `array_find` (11), `array_first` (10), `array_foreach` (11), `array_last` (11), `array_length` (10), `array_max` (10), `array_min` (11), `array_slice` (11), `array_sort` (11), `array_to_string` (11), `generate_series` (11), `string_to_array` (11) |
+| Color | `ramp_color` (6), `set_color_part` (9) |
+| Conditionals | `coalesce` (1), `if` (2), `nullif` (2), `regexp_match` (3) |
+| Conversions | `to_datetime` (4), `to_dms` (3), `to_int` (3), `to_interval` (4), `to_real` (3) |
+| Date and Time | `age` (4), `convert_timezone` (4), `datetime_from_epoch` (4), `day` (4), `day_of_week` (4), `epoch` (4), `hour` (4), `make_datetime` (4), `minute` (4), `month` (4), `now` (4), `timezone_from_id` (4), `year` (2) |
+| General | `eval` (12), `with_variable` (8) |
+| Geometry | `buffer` (8), `distance` (10), `geometry` (10), `make_line` (8), `overlay_contains` (10), `overlay_nearest` (10), `overlay_within` (10), `project` (15), `shortest_line` (10), `transform` (8), `translate` (8), `within` (10), `z` (11) |
+| Maps | `json_to_map` (12), `map` (12), `map_get` (12) |
+| Math | `abs` (11), `ceil` (3), `floor` (3), `log` (3), `log10` (3), `radians` (15), `round` (3), `scale_exponential` (6), `scale_linear` (6), `scale_polynomial` (6) |
+| Rasters | `raster_value` (10) |
+| Record and Attributes | `attribute` (11), `get_feature` (14), `num_selected` (5) |
+| String | `concat` (1), `format` (3), `format_date` (4), `format_number` (3), `left` (3), `length` (3), `lower` (2), `regexp_replace` (3), `regexp_substr` (3), `replace` (3), `right` (3), `strpos` (3), `substr` (3), `upper` (3), `wordwrap` (7) |
+
+## Lihat dulu sebelum lanjut
+
+Ekspresi yang sama berlaku untuk seluruh katalog: 43.030 dari 46.805 kejadian memiliki teks tempat berbentuk *N km DIR
+of TOWN*, dan semuanya menyebut 617 kota (ledger L54). Sisanya, 3.775 kejadian, menyebut sebuah wilayah, seperti
+*Banda Sea* (1.201 kejadian). Di seluruh katalog, ujung-ujung garis jauh lebih menyebar: untuk Tobelo, dengan 3.379
+kejadian, jarak median ujung-ujungnya ke titik tengahnya 11,5 km, paling jauh 55,9 km (ledger L54).
+Tutorial ini tidak menjelaskan sebabnya. Sebuah pertanyaan untuk direnungkan: apa yang dapat membuat teks tempat
+kejadian-kejadian lama kurang tepat menunjuk ke kotanya dibandingkan teks tempat tahun 2018?
+
+## Checkpoint
+
+Anda telah menyelesaikan tutorial ini bila semua hal ini benar:
+
+1. Daftar fungsi memiliki grup **Earthquakes** dengan `compass_degrees`, dan bantuannya menampilkan contohnya.
+2. `compass_degrees('NW')` memberi 315, dan `compass_degrees('NORTH')` NULL.
+3. Di Lombok, garis-garis merah dari kejadian-kejadian bertemu di dekat Labuan Lombok, Gili Air, dan Pemenang.
+4. Anda dapat menyebutkan folder tempat fungsi itu disimpan, dan apa yang diperlukan komputer lain untuk memakainya.
+
+## Pemecahan masalah
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| *Function compass_degrees is not known* | Fungsi itu belum dimuat di komputer ini | Buka Function Editor, pilih `earthquakes`, dan klik **Load or update functions** |
+| Evaluasi gagal dengan pesan Python | Fungsi itu menerima jumlah argumen yang salah, atau kodenya mengandung galat | Baca baris terakhir pesannya; baris itu menyebutkan masalahnya |
+| Fungsi itu memberi NULL di semua tempat | Teks yang diberikan kepadanya bukan titik mata angin, misalnya `' NW'` dengan spasi | Periksa dulu `regexp_substr` sendiri di pratinjau |
+
+## Selanjutnya
+
+Inilah akhir tutorial ini, dan akhir Bagian IV. Ekspresi telah hadir di tabel atribut, di filter, simbol, label,
+**Temporal Controller**, virtual field, relasi, variabel, formulir, map tip, action, Processing, layout cetak, dan kini
+di fungsi buatan Anda sendiri. Manual QGIS mendaftar setiap fungsi beserta bantuannya; dialog ekspresi menampilkan
+bantuan yang sama, selalu untuk versi yang Anda jalankan.

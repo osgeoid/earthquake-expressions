@@ -1,0 +1,49 @@
+--- 0. before the function is loaded: True '\nFunction compass_degrees is not known'
+--- 1. compass_degrees
+   compass_degrees('NW') -> 315.0 
+   compass_degrees('sse') -> 157.5 
+   compass_degrees('N') -> 0.0 
+   compass_degrees('NORTH') -> None 
+   compass_degrees(NULL) -> None 
+   compass_degrees(315) -> None 
+   compass_degrees('N', 'S'): parser error False ''; eval None 'compass_degrees() takes 1 positional argument but 2 were given'
+   compass_degrees(): parser error False ''; eval None "compass_degrees() missing 1 required positional argument: 'point'"
+   group: ['Earthquakes'] | parameters: -1
+--- 2. the place text, read back
+   us1000g3ub: 36 km NW of Labuan Lombok, Indonesia | dir 'NW'
+   lombok_2018: 162 features, 161 with a town position, 1 without, 7 towns
+      Labuan Lombok, Indonesia: n 104, median position 116.671 E, 8.495 S; km from it: median 2.8, max 9.4
+      Gili Air, Indonesia: n 37, median position 116.086 E, 8.359 S; km from it: median 1.3, max 8.1
+      Pemenang, Indonesia: n 12, median position 116.107 E, 8.401 S; km from it: median 1.4, max 3.9
+      Mataram, Indonesia: n 3, median position 116.117 E, 8.572 S; km from it: median 1.3, max 1.6
+      Senggigi, Indonesia: n 2, median position 116.038 E, 8.493 S; km from it: median 0.9, max 0.9
+      Praya, Indonesia: n 2, median position 116.251 E, 8.726 S; km from it: median 3.1, max 3.1
+      Lembar, Indonesia: n 1, median position 116.012 E, 8.695 S; km from it: median 0.0, max 0.0
+   earthquakes: 46805 features, 43030 with a town position, 3775 without, 617 towns
+      Tobelo, Indonesia: n 3379, median position 128.009 E, 1.730 N; km from it: median 11.5, max 55.9
+      Lospalos, Timor Leste: n 1911, median position 127.017 E, 8.531 S; km from it: median 22.0, max 59.7
+      Sarangani, Philippines: n 1885, median position 125.458 E, 5.389 N; km from it: median 14.0, max 47.6
+      Ternate, Indonesia: n 1807, median position 127.381 E, 0.794 N; km from it: median 10.1, max 39.5
+      Tual, Indonesia: n 1781, median position 132.749 E, 5.612 S; km from it: median 19.8, max 58.1
+      Abepura, Indonesia: n 1449, median position 140.630 E, 2.614 S; km from it: median 13.9, max 52.6
+      Gorontalo, Indonesia: n 1428, median position 123.060 E, 0.537 N; km from it: median 9.0, max 56.2
+   Labuan Lombok distances in the text: 2.0 to 49.0 km, all whole: True
+   half a compass sector (11.25 deg) at 49 km: 9.6 km sideways; rounding to whole km: 0.5 km
+   earthquakes without 'N km DIR of': 3775; most common: [('Banda Sea', 1201), ('Kepulauan Babar, Indonesia', 351), ('off the west coast of northern Sumatra', 289), ('south of Java, Indonesia', 170), ('Pulau Pulau Tanimbar, Indonesia', 169)]
+--- 3. reference card
+   89 names used in chapters 1 to 15; QGIS 4.4 has 402 functions (429 names with aliases)
+| Group | Functions (first chapter) |
+|---|---|
+| Aggregates | `aggregate` (10), `count` (10), `relation_aggregate` (11) |
+| Arrays | `array` (11), `array_contains` (11), `array_filter` (11), `array_find` (11), `array_first` (10), `array_foreach` (11), `array_last` (11), `array_length` (10), `array_max` (10), `array_min` (11), `array_slice` (11), `array_sort` (11), `array_to_string` (11), `generate_series` (11), `string_to_array` (11) |
+| Color | `ramp_color` (6), `set_color_part` (9) |
+| Conditionals | `coalesce` (1), `if` (2), `nullif` (2), `regexp_match` (3) |
+| Conversions | `to_datetime` (4), `to_dms` (3), `to_int` (3), `to_interval` (4), `to_real` (3) |
+| Date and Time | `age` (4), `convert_timezone` (4), `datetime_from_epoch` (4), `day` (4), `day_of_week` (4), `epoch` (4), `hour` (4), `make_datetime` (4), `minute` (4), `month` (4), `now` (4), `timezone_from_id` (4), `year` (2) |
+| General | `eval` (12), `with_variable` (8) |
+| Geometry | `buffer` (8), `distance` (10), `geometry` (10), `make_line` (8), `overlay_contains` (10), `overlay_nearest` (10), `overlay_within` (10), `project` (15), `shortest_line` (10), `transform` (8), `translate` (8), `within` (10), `z` (11) |
+| Maps | `json_to_map` (12), `map` (12), `map_get` (12) |
+| Math | `abs` (11), `ceil` (3), `floor` (3), `log` (3), `log10` (3), `radians` (15), `round` (3), `scale_exponential` (6), `scale_linear` (6), `scale_polynomial` (6) |
+| Rasters | `raster_value` (10) |
+| Record and Attributes | `attribute` (11), `get_feature` (14), `num_selected` (5) |
+| String | `concat` (1), `format` (3), `format_date` (4), `format_number` (3), `left` (3), `length` (3), `lower` (2), `regexp_replace` (3), `regexp_substr` (3), `replace` (3), `right` (3), `strpos` (3), `substr` (3), `upper` (3), `wordwrap` (7) |

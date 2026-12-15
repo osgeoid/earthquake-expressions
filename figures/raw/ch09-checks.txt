@@ -1,0 +1,28 @@
+style size expression: coalesce(scale_polynomial("mag", 4.5, 9.1, 1, 8, 2), 0)
+legend after style: Magnitude [0] | None | shallow [32716] | intermediate [12276] | deep [1807] | unknown [5]
+property pages: Information | Source | Symbology | Labels | Masks | 3D View | Diagrams | Fields | Attributes Form | Joins | Auxiliary Storage | Actions | Display | Rendering | Temporal | Variables | Elevation | Metadata | Dependencies | Legend | QGIS Server | Digitizing
+temporal groups: 'Dynamic Temporal Control' checkable True [mTemporalGroupBox]
+temporal combos: mModeComboBox: ['Fixed Time Range', 'Single Field with Date/Time', 'Separate Fields for Start and End Date/Time', 'Separate Fields for Start and Event Duration', 'Start and End Date/Time from Expressions', 'Redraw Layer Only'] current 'Fixed Time Range' | mLimitsComboBox: ['Include Start, Exclude End (default)', 'Include Start, Include End'] current 'Include Start, Exclude End (default)'
+temporal single field labels: Configuration | Event duration | Field | Limits
+temporal single field combos: mModeComboBox: ['Fixed Time Range', 'Single Field with Date/Time', 'Separate Fields for Start and End Date/Time', 'Separate Fields for Start and Event Duration', 'Start and End Date/Time from Expressions', 'Redraw Layer Only'] current 'Single Field with Date/Time' | mFixedDurationUnitsComboBox: ['Milliseconds', 'Seconds', 'Minutes', 'Hours', 'Days', 'Weeks', 'Months', 'Years', 'Decades', 'Centuries'] current 'Minutes' | mSingleFieldComboBox: ['time', 'updated'] current '' | mLimitsComboBox: ['Include Start, Exclude End (default)', 'Include Start, Include End'] current 'Include Start, Exclude End (default)'
+temporal checkboxes: QCheckBox 'Accumulate features over time' tip 'If checked, then features will be shown whenever their defin' [mAccumulateCheckBox]
+expression widgets: QgsFieldExpressionWidget [mStartExpressionWidget] | QgsFieldExpressionWidget [mEndExpressionWidget]
+temporal expressions labels: Configuration | End expression | Start expression | Limits
+action mActionTemporalController 'Temporal Controller' shortcut '' tip '<b>Temporal Controller Panel</b>'
+action  'Temporal Controller' shortcut '' tip 'Temporal Controller'
+dock 'Temporal Controller' [Temporal Controller]
+controller buttons: QToolButton '' tip 'Turn off temporal navigation' [mNavigationOff] | QToolButton '' tip 'Fixed range temporal navigation' [mNavigationFixedRange] | QToolButton '' tip 'Animated temporal navigation' [mNavigationAnimated] | QToolButton '' tip 'Animated movie' [mNavigationMovie]
+animated labels: Animation range | to | Step
+animated combos: mTimeStepsComboBox: ['milliseconds', 'seconds', 'minutes', 'hours', 'days', 'weeks', 'months', 'years', 'decades', 'centuries', 'source timestamps'] current 'hours'
+animated buttons: QToolButton '' tip 'Turn off temporal navigation' [mNavigationOff] | QToolButton '' tip 'Fixed range temporal navigation' [mNavigationFixedRange] | QToolButton '' tip 'Animated temporal navigation' [mNavigationAnimated] | QToolButton '' tip 'Animated movie' [mNavigationMovie] | QPushButton '' tip 'Go to next frame' [mNextButton] | QPushButton '' tip 'Play' [mForwardButton] | QPushButton '' tip 'Rewind to start' [mRewindButton] | QPushButton '' tip 'Go to previous frame' [mPreviousButton] | QPushButton '' tip 'Pause' [mPauseButton] | QPushButton '' tip 'Reverse' [mBackButton] | QPushButton '' tip 'Fast forward to end' [mFastForwardButton] | QCheckBox 'Loop' tip 'Automatically reset and repeat the animation endlessly' [mAnimationLoopingCheckBox] | QToolButton 'Set to Full Range' tip 'Set to Full Range' [mSetRangeButton] | QToolButton '' tip 'Export Animation' [mExportAnimationButton]
+date edits: [mStartDateTime] '2026-12-14 16:00:00' | [mEndDateTime] '2026-12-15 16:00:00'
+date edit spec before: TimeSpec.UTC '2026-12-14 16:00:00'
+date edits after: '2018-07-01 00:00:00' to '2018-10-01 00:00:00'
+spin boxes: [mStepSpinBox] 1.0
+frames 92, duration <QgsInterval: 1 days>, extents 2018-07-01T00:00:00Z to 2018-10-01T00:00:00Z, spec TimeSpec.UTC
+frame 49: 2018-08-19T00:00:00Z to 2018-08-20T00:00:00Z, spec TimeSpec.UTC, includes end False; canvas range 2018-08-19T00:00:00Z
+frame labels: Animation range | to | Step
+title action '&Title Label…' in menu path View > Decorations
+title dialog labels: Title label text | Horizontal | Vertical | &Placement | Margin from edge | Background bar color | Font
+title dialog buttons: QPushButton 'OK' tip '' [] | QPushButton 'Cancel' tip '' [] | QPushButton 'Help' tip '' [] | QPushButton 'Apply' tip '' [] | QPushButton 'Insert or Edit an Expression…' tip '' [mInsertExpressionButton] | QgsFontButton 'Font' tip '' [mButtonFontStyle]
+apply buttons 1

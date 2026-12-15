@@ -1,0 +1,10 @@
+style size expression: coalesce(scale_polynomial("mag", 4.5, 9.1, 1, 8, 2), 0)
+legend after style: Magnitude [0] | None | shallow [32716] | intermediate [12276] | deep [1807] | unknown [5]
+layers: ['earthquakes', 'plate_steps', 'provinces', 'slab2_depth']; slab bands 6
+10-within: picker on '36 km NW of Labuan Lombok, Indonesia'
+10-within: expression 'overlay_within(\'provinces\', "wadmpr")'; labels: Output field name | Output field length | Output field type | Precision | Preview: | [ 'Nusa Tenggara Barat' ] | Feature | This layer does not support adding new provider fields. You can only add virtual fields.
+10-first: picker on '36 km NW of Labuan Lombok, Indonesia'
+10-first: expression 'array_first(overlay_within(\'provinces\', "wadmpr", cache:=true))'; labels: Output field name | Output field length | Output field type | Precision | Preview: | 'Nusa Tenggara Barat' | Feature | This layer does not support adding new provider fields. You can only add virtual fields.
+selected M6+ in a province: 304 in 2.2 s
+province table after 106 s: 1 / Aceh / 11 / 440 / 8.6 / None || 2 / Sumatera Utara / 12 / 435 / 6.4 / None || 3 / Sumatera Barat / 13 / 174 / 7.73 / None || 4 / Riau / 14 / 17 / 6.58 / None || 5 / Jambi / 15 / 56 / 6.8 / None || 6 / Sumatera Selatan / 16 / 63 / 7.38 / None
+slab legend: above the slab [4592] | at the slab surface [10737] | below the slab surface [8267]

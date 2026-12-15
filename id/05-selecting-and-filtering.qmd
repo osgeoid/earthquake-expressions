@@ -1,0 +1,238 @@
+---
+title: "Bab 5: Memilih dan menyaring"
+glance:
+  build: "filter layer yang membuang secara tetap gempa di luar kotak unduhan, sebuah ekspresi tersimpan, dan hitungan katalog per dekade yang menunjukkan di mana katalog itu berubah"
+  needs: "proyek `gempa.qgz` dari Bab 4"
+  time: "sekitar 45 menit"
+  level: "pemula; Bab 1 sampai 4 sudah selesai"
+translated-from: cd466d3d83b0
+---
+
+# Bab 5: Memilih dan menyaring
+
+Setiap bab sejauh ini memakai kondisi untuk melihat sebagian katalog: seleksi di sini, filter pada tabel atribut di
+sana, dan masing-masing hilang begitu Anda menghapusnya. Bab ini membahas alat-alat yang menentukan fitur mana yang
+disertakan untuk jangka waktu lebih lama: filter pada layer itu sendiri, empat cara memilih, dan ekspresi yang Anda
+simpan untuk dipakai lagi.
+
+Bab ini menutup Bagian I dengan pertanyaan yang harus diajukan lebih dahulu oleh setiap hitungan dari waktu ke waktu:
+apakah katalognya sama dari awal sampai akhir? Ternyata tidak, dan satu ekspresi menunjukkan tahun ketika katalog itu
+berubah.
+
+**Tujuan pembelajaran.** Setelah menyelesaikan bab ini, Anda akan dapat:
+
+- memfilter layer dengan ekspresi, dan menjelaskan perbedaan filter dengan seleksi;
+- menambah, mengurangi, dan mempersempit seleksi dengan ekspresi;
+- menghitung fitur yang terpilih dengan `num_selected`;
+- menyimpan ekspresi di profil pengguna Anda dan memakainya di proyek mana pun;
+- mengelompokkan katalog per dekade dengan pembagian bilangan bulat, dan menghitung setiap kelompok di panel
+  **Layers**;
+- menemukan di mana sebuah katalog berubah, dan hanya membandingkan yang memang sebanding.
+
+**Sebelum menjalankan** bab ini, buka `gempa.qgz` dari Bab 4.
+
+## 1. Filter pada layer
+
+Bab 2 menemukan satu gempa yang jauh di luar kotak unduhan: magnitudo 3,38, di dekat Cayucos, California (ledger L20).
+Sudah waktunya mengeluarkannya dari proyek untuk selamanya.
+
+1. Pilih `earthquakes` di panel **Layers**.
+2. Pilih **Layer > Filter…** (Ctrl+F). **Query Builder** terbuka.
+3. Di kotak di bawah "Enter a QGIS expression to filter the layer", ketik `"longitude" >= 92`.
+4. Klik **Test**. QGIS menjawab "The where clause returned 46804 rows." (ledger L32)
+5. Klik **OK**.
+
+![Query Builder. Filter di bagian bawah menyisakan gempa mulai 92° BT.](images/05-filter.png){fig-alt="Query Builder: Set provider filter on earthquakes (provider: delimitedtext). Di kiri daftar field time, latitude, longitude, depth, mag, magType, nst; di kanan daftar Values yang kosong dengan tombol Sample dan All. Di bawahnya, tombol operator = < > LIKE % IN NOT IN <= >= != ILIKE AND OR NOT. Di bagian bawah, di bawah Provider Specific Filter Expression: Enter a QGIS expression to filter the layer, dan kotak berisi \"longitude\" >= 92. Tombol OK, Test, Clear, Save…, Load…, Cancel, Help."}
+
+Panel **Layers** sekarang menampilkan `earthquakes [46804]`, dengan ikon filter di sebelah kanan (ledger L32). Untuk
+mengubah filter, buka lagi **Layer > Filter…**; **Clear** menghapusnya.
+
+Filter layer lebih kuat daripada seleksi. Fitur yang tidak disertakannya hilang dari peta, tabel atribut, kalkulator
+field, dan setiap hitungan, seolah-olah file tidak memuatnya, sampai Anda mengubah filternya. Filter disimpan di
+proyek, dan file CSV tidak disentuh.
+
+Dua hal yang diterima filter, dan satu yang tidak:
+
+- `$x >= 92` juga bisa: `$x` adalah koordinat x titik, jadi filter dapat memakai geometri sebagai pengganti field
+  (ledger L31).
+- `"longitude" BETWEEN 92 AND 143` memberi 46.804 yang sama (ledger L31).
+- Filter pada virtual field, seperti `"country" = 'Indonesia'`, ditolak (ledger L31). Filter diserahkan kepada sumber
+  data, di sini pembaca CSV, yang hanya mengenal field-field di dalam file.
+
+Mulai sekarang hitungan memakai 46.804 gempa. Dari angka-angka di Bab 1 sampai 4, hanya yang menyertakan gempa dari
+California yang berubah. `"mag" < 5`, misalnya, dulu menyisakan 30.992 gempa: 30.991 gempa dari 4,5 sampai 5
+(ledger L5) dan M3,38 dari California (ledger L20). Sekarang hasilnya 30.991.
+
+## 2. Empat cara memilih
+
+**Select Features by Expression** (Ctrl+F3) memiliki lebih dari satu tombol. Panah di samping **Select Features**
+menawarkan empat pilihan (ledger L32):
+
+| Pilihan | Fungsinya |
+|---|---|
+| **Select Features** | mengganti seleksi dengan fitur yang disisakan ekspresi |
+| **Add to Current Selection** | menambahkannya ke seleksi |
+| **Remove from Current Selection** | mengeluarkannya dari seleksi |
+| **Filter Current Selection** | hanya mempertahankan fitur terpilih yang juga disisakan ekspresi |
+
+Cobalah berurutan:
+
+1. Pilih dengan `"mag" >= 7`: 221 gempa.
+2. **Filter Current Selection** dengan `"depth" > 300`: tersisa 20, gempa kuat dan dalam dari Bab 2.
+3. **Add to Current Selection** dengan `"mag" >= 8`: 36 (ledger L31).
+
+Seleksi yang disusun bertahap seperti ini sama dengan satu ekspresi yang lebih panjang. Langkah-langkahnya lebih mudah
+diperiksa: bilah status memberi hitungannya setelah setiap langkah.
+
+### Menghitung seleksi dalam ekspresi
+
+Pilih dengan `"mag" >= 8`, lalu buka kalkulator field. Di bagian atas, ditawarkan **Only update 16 selected features**
+(ledger L32), dan ekspresi `num_selected()` menampilkan pratinjau 16. `num_selected` menghitung fitur terpilih di
+layer, sehingga sebuah label atau judul dapat menyebutkan berapa yang terpilih.
+
+Hapus seleksi (Ctrl+Alt+A).
+
+## 3. Ekspresi untuk disimpan
+
+Ada ekspresi yang akan Anda ketik berulang-ulang. Waktu menurut jam di Jakarta dari Bab 4 adalah salah satunya.
+Simpanlah:
+
+1. Buka kalkulator field dan ketik ekspresi `wib_text`:
+
+   ```
+   format_date(convert_timezone("time", timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd HH:mm') || ' WIB'
+   ```
+
+2. Klik **Add current expression to user expressions** (1), tombol kedua di atas kotak ekspresi.
+3. Dialog **Store Expression** meminta **Label**: ketik `WIB time`. **Help text** dapat menjelaskannya bagi orang lain.
+4. Klik **Save**.
+
+![Store Expression: label, ekspresi, dan teks bantuan.](images/05-store.png){fig-alt="Dialog kecil Store Expression: Label WIB time; Expression format_date(convert_timezone(\"time\", ti… terpotong; kotak Help text yang kosong; tombol Save dan Cancel."}
+
+Ekspresi itu sekarang ada di grup **User expressions** di bagian bawah daftar (2). Klik untuk melihatnya; klik dua kali
+untuk memasukkannya ke kotak ekspresi.
+
+![Ekspresi tersimpan di grup User expressions (2), dan tombol untuk menyimpannya (1). Pratinjau menampilkan num_selected() dengan 16 gempa terpilih.](images/05-user-expression.png){fig-alt="Field Calculator dengan Only update 16 selected features di bagian atas, berwarna abu-abu. Kotak ekspresi berisi num_selected() dan pratinjau menunjukkan 16. Di atas kotak, tombol kedua toolbar kecil dilingkari dan ditandai 1. Di daftar tengah, grup User expressions terbuka di bagian bawah dengan WIB time tersorot, ditandai 2. Panel bantuan menampilkan expression WIB time dan awal format_date(convert_timezone(\"time\", time."}
+
+Ekspresi pengguna disimpan di profil pengguna QGIS Anda, bukan di proyek, sehingga tersedia di setiap proyek yang Anda
+buka (ledger L30). Di komputer yang dipakai membuat tutorial ini, file profilnya adalah `QGIS/QGIS4.ini` (ledger L32).
+Tombol-tombol di samping **Save** mengedit dan menghapusnya, serta mengekspornya ke file dan mengimpornya, untuk
+dibagikan kepada rekan kerja (ledger L30).
+
+## 4. Katalog per dekade
+
+Berapa banyak gempa yang dimuat katalog untuk setiap dekade? Dekade adalah tahun tanpa angka terakhirnya:
+
+```
+year("time") // 10 * 10
+```
+
+`//` membagi dan menyisakan bilangan bulatnya (Bab 2): 2018 // 10 adalah 201, dikali 10 menjadi 2010. Untuk gempa
+pertama, ekspresi ini memberi 1900 (ledger L31).
+
+1. Di kalkulator field, buat virtual field `decade`, **Output field type** **Integer (32 bit)**, dengan ekspresi itu.
+2. Di properti layer, **Symbology**, pilih **Categorized**, **Value** `decade`, lalu klik **Classify**.
+3. Klik **OK**. Dengan **Show Feature Count** aktif, panel **Layers** menghitung setiap dekade.
+
+![Katalog per dekade, dengan filter layer aktif. Mulai tahun 1970-an, hitungannya melonjak.](images/05-decades.png){fig-alt="Panel Layers: earthquakes [46804] dengan ikon filter, dan tiga belas kelas dengan hitungannya: 1900 [31], 1910 [85], 1920 [182], 1930 [241], 1940 [126], 1950 [157], 1960 [420], 1970 [3190], 1980 [5908], 1990 [7437], 2000 [12994], 2010 [10132], 2020 [5901]."}
+
+| Dekade | Gempa (ledger L31) |
+|---|---|
+| 1900-an | 31 |
+| 1910-an | 85 |
+| 1920-an | 182 |
+| 1930-an | 241 |
+| 1940-an | 126 |
+| 1950-an | 157 |
+| 1960-an | 420 |
+| 1970-an | 3.190 |
+| 1980-an | 5.908 |
+| 1990-an | 7.437 |
+| 2000-an | 12.994 |
+| 2010-an | 10.132 |
+| 2020 sampai 2025 | 5.901 |
+
+Dari 420 pada 1960-an menjadi 3.190 pada 1970-an. Apakah tanah di bawah Indonesia bergerak tujuh kali lebih sering?
+Tanyakan kepada katalog, satu tahun demi satu tahun.
+
+### Di mana katalog berubah
+
+Pilih dengan ekspresi `year("time") = 1972`, lalu `year("time") = 1973`, dan setiap kali buka tabel atribut dengan
+fitur yang terpilih. Perhatikan kolom `mag` dan `net`:
+
+| Tahun | Gempa | Magnitudo terkecil | `net` (ledger L31) |
+|---|---|---|---|
+| 1971 | 83 | 5,25 | `iscgem`, `iscgemsup` |
+| 1972 | 116 | 5,14 | `iscgem`, `iscgemsup` |
+| 1973 | 287 | 4,5 | `us` |
+| 1974 | 335 | 4,5 | `us` |
+
+`net` menyebut sumber setiap gempa. Sampai 1972 semuanya berasal dari `iscgem` dan `iscgemsup`: katalog ISC-GEM, yang
+dibuat untuk gempa besar, magnitudo 5,5 ke atas (ledger L28, L29). Sejak hari-hari pertama 1973 gempa-gempa itu
+berasal dari `us`, buletin USGS National Earthquake Information Center (ledger L29); gempa `us` pertama di file ini
+terjadi pada 2 Januari 1973 (ledger L31). Gempanya tidak berubah. Katalognya yang berubah: sebelum 1973 katalog ini
+tidak memuat satu pun gempa di bawah magnitudo 5, dan hanya 37 di bawah 5,5; sejak 1973 katalog ini menjangkau sampai
+4,5, batas unduhan (ledger L31).
+
+### Bandingkan yang sebanding
+
+Untuk membandingkan dekade, hitung hanya yang dimuat oleh kedua katalog. Ubah filter layer (**Layer > Filter…**,
+Ctrl+F) menjadi
+
+```
+"longitude" >= 92 AND "mag" >= 6
+```
+
+Layer menyisakan 1.734 gempa (ledger L31), dan panel **Layers** menghitungnya per dekade:
+
+| Dekade | M6 atau lebih (ledger L31) |
+|---|---|
+| 1900-an | 30 |
+| 1910-an | 81 |
+| 1920-an | 116 |
+| 1930-an | 118 |
+| 1940-an | 93 |
+| 1950-an | 99 |
+| 1960-an | 134 |
+| 1970-an | 130 |
+| 1980-an | 156 |
+| 1990-an | 199 |
+| 2000-an | 289 |
+| 2010-an | 181 |
+| 2020 sampai 2025 | 108 |
+
+Lonjakan pada 1970-an hilang: 134 pada 1960-an, 130 pada 1970-an. Hitungannya masih bervariasi, dan dekade pertama
+rendah, tetapi bukan lagi karena batas bawah katalog. Baris terakhir mencakup enam tahun, bukan sepuluh.
+
+**Lihat dulu sebelum lanjut.** Sebelum menghitung gempa dari waktu ke waktu, temukan di mana katalog berubah:
+sumbernya (`net`) dan magnitudo terkecilnya di setiap periode. Sebuah hitungan hanya selengkap periodenya yang paling
+tidak lengkap. Untuk katalog ini, M6 atau lebih dapat dibandingkan sepanjang abad; M4,5 hanya sejak 1973.
+
+Kembalikan filter ke `"longitude" >= 92` dan simpan proyek. Bagian II memakai semua 46.804 gempa.
+
+## Checkpoint
+
+Anda siap untuk Bagian II bila semua hal ini benar:
+
+1. `earthquakes` memiliki filter `"longitude" >= 92`, dan panel **Layers** menampilkan `[46804]`.
+2. Memilih `"mag" >= 7`, lalu **Filter Current Selection** dengan `"depth" > 300`, menyisakan 20 yang terpilih.
+3. Grup **User expressions** memuat `WIB time`.
+4. `earthquakes` memiliki virtual field `decade`, dan dekade 1970-an berjumlah 3.190.
+5. `year("time") = 1973` memilih 287 gempa, semuanya dengan `net` `us`.
+
+## Pemecahan masalah
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| Filter ditolak, atau **Test** melaporkan galat | Filter memakai virtual field seperti `country` | Filter pada field-field file, atau pada `$x`, `$y` |
+| Hasil hitungan lebih banyak satu daripada di bab ini | Filter layer tidak aktif | **Layer > Filter…**: `"longitude" >= 92` |
+| Gempa hilang dari tabel dan peta | Masih ada filter, misalnya `"mag" >= 6` | Kembalikan filternya |
+| `decade` memberi tahunnya sendiri, seperti 2018 | Yang dipakai `/`, bukan `//` | `year("time") // 10 * 10` |
+| Legenda tidak menampilkan hitungan | **Show Feature Count** tidak aktif | Klik kanan layer, centang **Show Feature Count** |
+| `WIB time` tidak ada di komputer lain | Ekspresi pengguna tersimpan di profil pengguna | **Export** di sini dan **Import** di sana |
+
+## Selanjutnya
+
+Bagian I selesai: Anda dapat membaca, menghitung, mengurai, mengonversi, memilih, dan menyaring. Bagian II memakai
+ekspresi di peta itu sendiri. Bab 6 membiarkan ekspresi menentukan ukuran setiap gempa, dan memeriksa bahwa legenda
+masih mengatakan yang sebenarnya.

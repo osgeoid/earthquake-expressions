@@ -1,0 +1,213 @@
+---
+title: "Bab 7: Label"
+glance:
+  build: "label untuk 221 gempa bermagnitudo 7 atau lebih: magnitudo dan tanggal dicetak tebal di baris pertama, nama tempat dipecah ke baris di bawahnya, yang terkuat lebih besar dan ditempatkan lebih dahulu"
+  needs: "proyek `gempa.qgz` dari Bab 6"
+  time: "sekitar 45 menit"
+  level: "pemula; Bab 1 sampai 6 sudah selesai"
+translated-from: 231b9e2ca2f7
+---
+
+# Bab 7: Label
+
+Peta Bab 6 menunjukkan di mana, seberapa dalam, dan seberapa kuat. Peta itu tidak mengatakan gempa mana yang
+digambarkan sebuah lingkaran. Label mengatakannya, tetapi 46.804 label akan menutupi Indonesia dua kali. Dalam bab ini
+sebuah ekspresi menentukan gempa mana yang mendapat label dan apa isinya, dan dua ekspresi lagi menentukan seberapa
+besar label itu dan label mana yang ditempatkan QGIS lebih dahulu ketika tempatnya tidak cukup untuk semuanya.
+
+**Tujuan pembelajaran.** Setelah menyelesaikan bab ini, Anda akan dapat:
+
+- memberi label pada layer dengan ekspresi, dan membiarkan fitur tanpa label dengan mengembalikan NULL;
+- menulis label dalam beberapa baris dengan `'\n'`, dan memecah teks panjang dengan `wordwrap`;
+- memformat label dengan HTML, dan mengenali dua jebakan label HTML;
+- mengatur ukuran dan prioritas setiap label dari sebuah ekspresi;
+- membedakan label yang tidak ditempatkan dari fitur yang memang tidak ada.
+
+**Sebelum menjalankan** bab ini, buka `gempa.qgz` dari Bab 6.
+
+## 1. Hanya yang kuat
+
+1. Klik dua kali `earthquakes` di panel **Layers** dan buka **Labels**.
+2. Di bagian atas, pilih **Single Labels**.
+3. Klik tombol ekspresi di ujung **Value** (1) dan ketik:
+
+   ```
+   CASE WHEN "mag" >= 7 THEN "place" END
+   ```
+
+4. Klik **OK**, lalu **Apply**.
+
+![Halaman Labels: Single Labels, dengan ekspresi sebagai Value (1). Allow HTML formatting (2) dipakai di bagian 4.](images/07-labels-page.png){fig-alt="Halaman Labels di properti layer: Single Labels di bagian atas, dan Value berisi awal sebuah ekspresi CASE, dengan tombol ε di ujungnya yang ditandai 1. Di bawahnya, kotak Text Sample berisi Lorem Ipsum. Di kiri daftar tab: Text, Formatting, Buffer, Mask, Background, Shadow, Callouts, Placement, Rendering. Tab Text terbuka: Font Arial, Style Regular, Size 8.0000 Points, Color hitam, Opacity 100.0 %, dan kotak Allow HTML formatting yang tidak dicentang, ditandai 2."}
+
+`CASE` tanpa `ELSE` mengembalikan NULL untuk setiap gempa di bawah M7 (Bab 2), dan QGIS tidak menggambar label
+ketika ekspresi mengembalikan NULL. Tersisa 221 gempa yang diberi label (ledger L35).
+
+Ambang batas adalah sebuah pilihan, dan pilihan itu terlihat. Gempa Lombok M6,9 tanggal 5 Agustus 2018, gempa dari
+Bab 3 dan 4, tidak mendapat label (ledger L35). Dengan `"mag" >= 6.9` gempa itu mendapatkannya, bersama 54 gempa
+lain: 276 gempa, bukan 221 + 36, karena 19 magnitudo terletak di antara 6,9 dan 7 (ledger L35). Ambang mana pun yang
+Anda pilih, sebutkan di legenda atau keterangan peta.
+
+Halaman **Labels** memiliki tab **Text**, **Formatting**, **Buffer**, **Mask**, **Background**, **Shadow**,
+**Callouts**, **Placement**, dan **Rendering** (ledger L36). Dua pengaturan membuat label mudah dibaca di peta yang
+padat: di **Text**, **Size** 8; di **Buffer**, aktifkan buffer, putih, sekitar 0,8 mm.
+
+## 2. Dua baris
+
+Sebuah label bisa mengatakan lebih dari nama tempat. Di dalam string ekspresi, `\n` adalah satu karakter: baris baru
+(`length('a\nb')` bernilai 3, ledger L35). Ubah ekspresinya:
+
+```
+CASE WHEN "mag" >= 7 THEN
+  'M' || format_number("mag", 1) || '  ' || format_date("time", 'd MMM yyyy')
+  || '\n' || "place"
+END
+```
+
+Untuk gempa 2004 hasilnya `M9.1  26 Dec 2004` di baris pertama dan
+`2004 Great Sumatra-Andaman Islands Earthquake` di baris kedua (ledger L35). Tanggalnya adalah tanggal UTC dari Bab 4.
+
+`format_number("mag", 1)` ada di sana untuk gempa yang magnitudonya tepat 7: `'M' || 7` menghasilkan `M7`, sedangkan
+`format_number(7, 1)` menghasilkan `7.0`. Fungsi ini juga membulatkan magnitudo yang diberikan ISC-GEM dengan dua
+desimal: 7,73 menjadi `7.7` (ledger L35).
+
+![Gempa M7 ke atas diberi label dua baris. Di jendela ini, QGIS menemukan tempat untuk 56 dari 221.](images/07-strong.png){fig-alt="Peta kawasan dengan lingkaran kecil berwarna dan label hitam dua baris, seperti M9.1 26 Dec 2004 di atas 2004 Great Sumatra-Andaman Islands Earthquake di lepas pantai Sumatra bagian utara, M8.3 19 Aug 1977 di atas 1977 Sumba, Indonesia Earthquake di selatan Sumba, dan banyak di utara sekitar Laut Maluku dan Mindanao. Label-labelnya tidak bertumpuk; banyak gempa kuat tidak punya label."}
+
+Label-labelnya tidak bertumpuk. Agar tetap begitu, QGIS melewatkan label yang tidak dapat ditempatkannya: pada
+kanvas 1.100 kali 731 piksel yang menampilkan seluruh kawasan, QGIS menempatkan 56 dari 221 (ledger L36). Di
+**Placement**, kotak yang bertuliskan **Never Overlap** juga menawarkan **Allow Overlaps if Required** dan
+**Allow Overlaps without Penalty**: dengan salah satunya, ke-221 label digambar, saling bertumpuk (ledger L36).
+Biarkan pada **Never Overlap**; bagian 3 dan 5 menyediakan tempat dengan cara lain.
+
+## 3. Memecah nama tempat yang panjang
+
+Nama tempat gempa M7 ke atas panjangnya sampai 52 karakter, mediannya 31, dan 208 dari 221 lebih panjang dari 22
+karakter (ledger L35). `wordwrap` memecah teks menjadi baris-baris dengan panjang kira-kira tertentu, di spasi:
+
+```
+wordwrap("place", 22)
+```
+
+`'128 km ESE of Laikit, Laikit II (Dimembe), Indonesia'`, yang terpanjang, menjadi tiga baris, dipecah setelah
+`Laikit,` dan setelah `(Dimembe),` (ledger L35). Masukkan ke label:
+
+```
+CASE WHEN "mag" >= 7 THEN
+  'M' || format_number("mag", 1) || '  ' || format_date("time", 'd MMM yyyy')
+  || '\n' || wordwrap("place", 22)
+END
+```
+
+![Lepas pantai Aceh dan Nias: nama tempat dalam satu baris (1) dan dipecah (2).](images/07-wrap.png){fig-alt="Dua tampilan peta pantai Aceh dan Nias berdampingan, ditandai 1 dan 2. Di 1 setiap label terdiri dari dua baris panjang, seperti M9.1 26 Dec 2004 di atas 2004 Great Sumatra-Andaman Islands Earthquake. Di 2 label yang sama menjadi blok sempit berisi tiga atau empat baris pendek; label 2004 hilang, dan label lain mengambil tempatnya."}
+
+Label menjadi lebih sempit dan lebih tinggi. Pada tampilan Aceh sampai Nias ini, QGIS menempatkan 20 label dengan
+baris panjang dan 17 yang dipecah (ledger L36), dan lihat panel 2: label gempa 2004, gempa terkuat di peta, hilang.
+Bagian 5 memastikan yang terkuat didahulukan.
+
+## 4. Label HTML
+
+Magnitudonya akan lebih menonjol jika dicetak tebal. QGIS dapat membaca beberapa tag HTML di label:
+
+1. Di tab **Text**, centang **Allow HTML formatting** (2 di gambar pertama).
+2. Ubah ekspresinya menjadi:
+
+   ```
+   CASE WHEN "mag" >= 7 THEN
+     '<b>M' || format_number("mag", 1) || '</b>  ' || format_date("time", 'd MMM yyyy')
+     || '\n' || wordwrap("place", 22)
+   END
+   ```
+
+3. Klik **Apply**.
+
+Semuanya berada di satu baris (panel 1 di bawah, ledger L36). Dalam HTML, baris baru di dalam teks hanyalah sebuah
+spasi; pemisah baris adalah tag `<br>`. `wordwrap` menulis `\n`, jadi gantilah:
+
+```
+'<b>M' || format_number("mag", 1) || '</b>  ' || format_date("time", 'd MMM yyyy')
+|| '<br>' || replace(wordwrap("place", 22), '\n', '<br>')
+```
+
+Sekarang barisnya terpecah, tetapi nama tempatnya ikut tebal (panel 2). Di QGIS 4.4, cetak tebal baris pertama
+terbawa melewati `<br>` (ledger L36). Hentikan dengan menaruh nama tempat di dalam `<span>` yang mengembalikan
+ketebalan huruf:
+
+```
+CASE WHEN "mag" >= 7 THEN
+  '<b>M' || format_number("mag", 1) || '</b>  ' || format_date("time", 'd MMM yyyy')
+  || '<br><span style="font-weight:normal">'
+  || replace(wordwrap("place", 22), '\n', '<br>')
+  || '</span>'
+END
+```
+
+![Label HTML: '\n' diabaikan (1), cetak tebal terbawa (2), dan span yang menghentikannya (3).](images/07-html.png){fig-alt="Tiga tampilan peta Aceh dan Nias bersusun, ditandai 1, 2, dan 3. Di 1 setiap label berupa satu baris panjang yang diawali magnitudo tebal, seperti M9.1 26 Dec 2004 2004 Great Sumatra-Andaman Islands Earthquake. Di 2 label memiliki beberapa baris, dan baris nama tempat juga tebal. Di 3 hanya magnitudo yang tebal; tanggal dan baris nama tempat berhuruf biasa."}
+
+Dua jebakan, keduanya tanpa peringatan: `\n` yang tidak berbuat apa-apa, dan tag yang menjangkau lebih jauh dari
+seharusnya. Lihat peta setelah setiap perubahan pada label HTML.
+
+## 5. Yang terkuat lebih dahulu
+
+Sejauh ini setiap label memiliki ukuran yang sama dan peluang yang sama untuk mendapat tempat. Biarkan magnitudo yang
+menentukan keduanya:
+
+1. Di tab **Text**, klik tombol override di samping **Size**, pilih **Edit…**, dan ketik
+
+   ```
+   scale_linear("mag", 7, 9.1, 8, 14)
+   ```
+
+   Gempa M7 mendapat 8 poin, M9,1 mendapat 14 (ledger L35).
+
+2. Di tab **Placement**, klik tombol override untuk prioritas, pilih **Edit…**, dan ketik
+
+   ```
+   scale_linear("mag", 7, 9.1, 5, 10)
+   ```
+
+   Prioritas berkisar dari 0 sampai 10, dan 5 adalah nilainya tanpa override (ledger L35); makin tinggi, makin cepat
+   QGIS menempatkan labelnya. Gempa M7 tetap 5, M9,1 mendapat 10 (ledger L35).
+
+3. Klik **OK** dan simpan proyek.
+
+![Lepas pantai Aceh dan Nias tanpa (1) dan dengan (2) ukuran dan prioritas dari magnitudo.](images/07-priority.png){fig-alt="Dua tampilan peta Aceh dan Nias berdampingan, ditandai 1 dan 2. Di 1 label-labelnya kecil dan berukuran sama, dan M9.1 tahun 2004 tidak punya label. Di 2 label M9.1 26 Dec 2004, 2004 Great Sumatra-Andaman Islands Earthquake, besar di bagian atas, M8.6 28 Mar 2005 2005 Nias-Simeulue Earthquake dan M8.2 4 Jan 1907 The 1907 Sumatra Earthquake and Tsunami lebih besar dari yang lain, dan label kecil yang tersisa lebih sedikit."}
+
+![Label yang sudah jadi: magnitudo tebal, nama tempat di bawahnya, gempa terkuat lebih besar dan ditempatkan lebih dahulu.](images/07-final.png){fig-alt="Jendela QGIS. Label di seluruh kawasan, lebih besar untuk gempa terkuat: M9.1 26 Dec 2004 2004 Great Sumatra-Andaman Islands Earthquake di lepas pantai Aceh, M8.4 12 Sep 2007 2007 Bengkulu Earthquake, M8.5 1 Feb 1938 1938 Banda Sea Earthquake, M8.3 19 Aug 1977 1977 Sumba, Indonesia Earthquake, M8.1 21 Dec 1939 1939 Sulawesi Earthquake, dan label lebih kecil untuk gempa M7 di antaranya. Setiap magnitudo tebal. Panel Layers menampilkan legenda ukuran dan kelas kedalaman dari Bab 6."}
+
+Label yang lebih besar memerlukan tempat lebih luas, sehingga yang muat lebih sedikit: untuk seluruh kawasan QGIS
+menempatkan 44 sampai 49 label tanpa ukuran dan prioritas, dan 32 sampai 34 dengan keduanya, dalam tiga kali
+percobaan (ledger L36). Tetapi yang muat adalah yang tepat: dari 16 gempa M8 ke atas, 5 sampai 7 mendapat label tanpa
+prioritas, 11 dengan prioritas.
+
+**Lihat dulu sebelum lanjut.** Berapa banyak gempa M7 ke atas di peta ini? Bukan 33. Pilih dengan ekspresi
+`"mag" >= 7`: 221 (ledger L35). Label yang tidak digambar bukan berarti gempanya hilang. Jumlah label bergantung pada
+ukuran jendela dan skala: perbesar peta, dan lebih banyak label mendapat tempat. Hitunglah dengan ekspresi, bukan
+dengan label.
+
+## Checkpoint
+
+Anda siap untuk Bab 8 bila semua hal ini benar:
+
+1. Hanya gempa M7 ke atas yang memiliki label; gempa Lombok M6,9 tidak punya.
+2. Setiap label memuat magnitudo dengan satu desimal yang dicetak tebal, tanggal, dan nama tempat dalam baris-baris
+   sepanjang sekitar 22 karakter.
+3. **Allow HTML formatting** dicentang, dan nama tempatnya tidak tebal.
+4. Label gempa 2004 dan 2005 lebih besar daripada yang lain dan tergambar pada tampilan seluruh kawasan.
+5. `"mag" >= 7` masih memilih 221.
+
+## Pemecahan masalah
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| Setiap gempa memiliki label | CASE memiliki `ELSE`, atau Value hanya `"place"` | `CASE WHEN "mag" >= 7 THEN … END`, tanpa `ELSE` |
+| Label menampilkan `\n` sebagai teks | Backslash-nya ganda: `'\\n'` adalah backslash dan huruf n (ledger L35) | Tepat `'\n'`, satu backslash |
+| `M7` tanpa desimal | Magnitudo disambung apa adanya | `format_number("mag", 1)` |
+| Tag HTML muncul sebagai teks, `<b>M9.1</b>` | **Allow HTML formatting** tidak aktif | Centang di tab **Text** |
+| Label HTML berupa satu baris panjang | `'\n'` diabaikan dalam HTML | `<br>`, dan `replace(wordwrap(…), '\n', '<br>')` |
+| Seluruh label tebal | Cetak tebal terbawa melewati `<br>` | Taruh sisanya di `<span style="font-weight:normal">…</span>` |
+| Gempa terkuat tidak punya label | Tanpa prioritas; label lain mengambil tempatnya | Prioritas `scale_linear("mag", 7, 9.1, 5, 10)` |
+
+## Selanjutnya
+
+Label menyebut nama gempa; label tidak dapat menunjukkan seberapa jauh jangkauan sebuah gempa. Bab 8 menggambar
+bentuk-bentuk baru dari titik-titik: cincin di sekitar gempa kuat, berukuran dalam kilometer, dan kesalahan yang
+harus dihindari ketika peta mengukur dalam derajat.

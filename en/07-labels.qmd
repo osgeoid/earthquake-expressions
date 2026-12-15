@@ -1,0 +1,207 @@
+---
+title: "Chapter 7: Labels"
+glance:
+  build: "labels for the 221 earthquakes of magnitude 7 or more: magnitude and date in bold on the first line, the place wrapped below, the strongest larger and placed first"
+  needs: "the project `gempa.qgz` of Chapter 6"
+  time: "about 45 minutes"
+  level: "beginner; Chapters 1 to 6 done"
+---
+
+# Chapter 7: Labels
+
+The map of Chapter 6 shows where, how deep and how strong. It does not say which earthquake a circle is. Labels do,
+but 46,804 labels would cover Indonesia twice over. In this chapter an expression decides which earthquakes get a
+label and what it says, and two more decide how large it is and which labels QGIS places first when there is no
+room for all.
+
+**Learning objectives.** By the end of this chapter you will be able to:
+
+- label a layer with an expression, and leave features unlabelled by returning NULL;
+- write labels on several lines with `'\n'`, and wrap long text with `wordwrap`;
+- format labels with HTML, and know two traps of HTML labels;
+- set the size and the priority of each label from an expression;
+- tell a label that was not placed from a feature that is not there.
+
+**Before running** this chapter, open `gempa.qgz` from Chapter 6.
+
+## 1. Only the strong ones
+
+1. Double-click `earthquakes` in the **Layers** panel and go to **Labels**.
+2. At the top, choose **Single Labels**.
+3. Click the expression button at the end of **Value** (1) and type:
+
+   ```
+   CASE WHEN "mag" >= 7 THEN "place" END
+   ```
+
+4. Click **OK**, then **Apply**.
+
+![The Labels page: Single Labels, with an expression as Value (1). Allow HTML formatting (2) is used in section 4.](images/07-labels-page.png){fig-alt="The Labels page of the layer properties: Single Labels at the top, and Value holding the start of a CASE expression, with an ε button at its end marked 1. Below, a Text Sample box with Lorem Ipsum. On the left a list of tabs: Text, Formatting, Buffer, Mask, Background, Shadow, Callouts, Placement, Rendering. The Text tab is open: Font Arial, Style Regular, Size 8.0000 Points, Color black, Opacity 100.0 %, and an unticked box Allow HTML formatting, marked 2."}
+
+`CASE` without `ELSE` returns NULL for every earthquake below M7 (Chapter 2), and QGIS draws no label where the
+expression returns NULL. 221 earthquakes are left to label (ledger L35).
+
+The threshold is a choice, and it shows. The M6.9 Lombok earthquake of 5 August 2018, the one of Chapters 3 and 4,
+gets no label (ledger L35). With `"mag" >= 6.9` it would, along with 54 others: 276 earthquakes, not 221 + 36, because
+19 magnitudes lie between 6.9 and 7 (ledger L35). Whatever threshold you choose, say it in the legend or the caption.
+
+The **Labels** page has the tabs **Text**, **Formatting**, **Buffer**, **Mask**, **Background**, **Shadow**,
+**Callouts**, **Placement** and **Rendering** (ledger L36). Two settings make the labels readable on the busy map:
+on **Text**, **Size** 8; on **Buffer**, turn the buffer on, white, about 0.8 mm.
+
+## 2. Two lines
+
+A label can say more than the place. In an expression string, `\n` is one character: a new line (`length('a\nb')`
+is 3, ledger L35). Change the expression:
+
+```
+CASE WHEN "mag" >= 7 THEN
+  'M' || format_number("mag", 1) || '  ' || format_date("time", 'd MMM yyyy')
+  || '\n' || "place"
+END
+```
+
+For the earthquake of 2004 it gives `M9.1  26 Dec 2004` on the first line and
+`2004 Great Sumatra-Andaman Islands Earthquake` on the second (ledger L35). The date is the UTC date of Chapter 4.
+
+`format_number("mag", 1)` is there for the earthquakes of magnitude 7 exactly: `'M' || 7` gives `M7`, while
+`format_number(7, 1)` gives `7.0`. It also rounds the magnitudes that ISC-GEM gives with two decimals: 7.73 becomes
+`7.7` (ledger L35).
+
+![The M7+ labelled on two lines. On this window, QGIS finds room for 56 of the 221.](images/07-strong.png){fig-alt="A map of the region with small coloured circles and black labels on two lines, such as M9.1 26 Dec 2004 above 2004 Great Sumatra-Andaman Islands Earthquake off northern Sumatra, M8.3 19 Aug 1977 above 1977 Sumba, Indonesia Earthquake south of Sumba, and many in the north around the Molucca Sea and Mindanao. The labels do not overlap; many strong earthquakes have none."}
+
+The labels do not overlap. To keep it that way, QGIS leaves out the labels it cannot place: on a canvas of 1100 by
+731 pixels showing the whole region, it placed 56 of the 221 (ledger L36). On **Placement**, the box that reads
+**Never Overlap** also offers **Allow Overlaps if Required** and **Allow Overlaps without Penalty**: with either, all
+221 are drawn, on top of one another (ledger L36). Leave it at **Never Overlap**; sections 3 and 5 make room instead.
+
+## 3. Wrapping long places
+
+The place of an earthquake of M7 or more is up to 52 characters long, 31 for the median, and 208 of the 221 are longer
+than 22 (ledger L35). `wordwrap` breaks a text into lines of about a given length, at spaces:
+
+```
+wordwrap("place", 22)
+```
+
+`'128 km ESE of Laikit, Laikit II (Dimembe), Indonesia'`, the longest, becomes three lines, broken after `Laikit,`
+and after `(Dimembe),` (ledger L35). Put it in the label:
+
+```
+CASE WHEN "mag" >= 7 THEN
+  'M' || format_number("mag", 1) || '  ' || format_date("time", 'd MMM yyyy')
+  || '\n' || wordwrap("place", 22)
+END
+```
+
+![Off Aceh and Nias: the places on one line (1) and wrapped (2).](images/07-wrap.png){fig-alt="Two map views of the coast of Aceh and Nias side by side, marked 1 and 2. In 1 the labels are two long lines each, such as M9.1 26 Dec 2004 above 2004 Great Sumatra-Andaman Islands Earthquake. In 2 the same labels are narrow blocks of three or four short lines; the label of 2004 is missing, and others have taken its place."}
+
+The labels are narrower and taller. On this view of Aceh to Nias QGIS places 20 labels with long lines and 17 wrapped
+(ledger L36), and look at panel 2: the label of 2004, the strongest earthquake on the map, is gone. Section 5 makes
+sure the strongest come first.
+
+## 4. HTML labels
+
+The magnitude would stand out in bold. QGIS can read a few HTML tags in labels:
+
+1. On the **Text** tab, tick **Allow HTML formatting** (2 in the first picture).
+2. Change the expression to:
+
+   ```
+   CASE WHEN "mag" >= 7 THEN
+     '<b>M' || format_number("mag", 1) || '</b>  ' || format_date("time", 'd MMM yyyy')
+     || '\n' || wordwrap("place", 22)
+   END
+   ```
+
+3. Click **Apply**.
+
+Everything is on one line (panel 1 below, ledger L36). In HTML, a new line in the text is just a space; a line
+break is the tag `<br>`. `wordwrap` writes `\n`, so replace them:
+
+```
+'<b>M' || format_number("mag", 1) || '</b>  ' || format_date("time", 'd MMM yyyy')
+|| '<br>' || replace(wordwrap("place", 22), '\n', '<br>')
+```
+
+Now the lines break, but the place is bold too (panel 2). In QGIS 4.4 the bold of the first line carries over the
+`<br>` (ledger L36). Close it off by putting the place in a `<span>` that sets the weight back:
+
+```
+CASE WHEN "mag" >= 7 THEN
+  '<b>M' || format_number("mag", 1) || '</b>  ' || format_date("time", 'd MMM yyyy')
+  || '<br><span style="font-weight:normal">'
+  || replace(wordwrap("place", 22), '\n', '<br>')
+  || '</span>'
+END
+```
+
+![HTML labels: '\n' ignored (1), the bold carried over (2), and the span that stops it (3).](images/07-html.png){fig-alt="Three map views of Aceh and Nias one above the other, marked 1, 2 and 3. In 1 each label is one long line starting with a bold magnitude, such as M9.1 26 Dec 2004 2004 Great Sumatra-Andaman Islands Earthquake. In 2 the labels have several lines, and the place lines are bold as well. In 3 only the magnitude is bold; the date and the place lines are regular."}
+
+Two traps, both silent: a `\n` that does nothing, and a tag that reaches further than it should. Look at the map
+after every change to an HTML label.
+
+## 5. The strongest first
+
+Every label so far has had the same size and the same chance of a place. Let magnitude decide both:
+
+1. On the **Text** tab, click the override button next to **Size**, choose **Edit…**, and type
+
+   ```
+   scale_linear("mag", 7, 9.1, 8, 14)
+   ```
+
+   An M7 gets 8 points, the M9.1 14 (ledger L35).
+
+2. On the **Placement** tab, click the override button of the priority, choose **Edit…**, and type
+
+   ```
+   scale_linear("mag", 7, 9.1, 5, 10)
+   ```
+
+   Priority runs from 0 to 10, and 5 is where it stands without an override (ledger L35); the higher, the sooner
+   QGIS places the label. An M7 keeps 5, the
+   M9.1 gets 10 (ledger L35).
+
+3. Click **OK** and save the project.
+
+![Off Aceh and Nias without (1) and with (2) size and priority from magnitude.](images/07-priority.png){fig-alt="Two map views of Aceh and Nias side by side, marked 1 and 2. In 1 the labels are small and the same size, and the M9.1 of 2004 has none. In 2 the label M9.1 26 Dec 2004, 2004 Great Sumatra-Andaman Islands Earthquake, is large at the top, M8.6 28 Mar 2005 2005 Nias-Simeulue Earthquake and M8.2 4 Jan 1907 The 1907 Sumatra Earthquake and Tsunami are larger than the rest, and fewer small labels remain."}
+
+![The finished labels: magnitude in bold, the place below, the strongest earthquakes larger and placed first.](images/07-final.png){fig-alt="The QGIS window. Labels across the region, larger for the strongest earthquakes: M9.1 26 Dec 2004 2004 Great Sumatra-Andaman Islands Earthquake off Aceh, M8.4 12 Sep 2007 2007 Bengkulu Earthquake, M8.5 1 Feb 1938 1938 Banda Sea Earthquake, M8.3 19 Aug 1977 1977 Sumba, Indonesia Earthquake, M8.1 21 Dec 1939 1939 Sulawesi Earthquake, and smaller ones for M7 earthquakes in between. Each magnitude is bold. The Layers panel shows the size legend and the depth classes of Chapter 6."}
+
+Larger labels need more room, so fewer fit: on the whole region QGIS placed 44 to 49 labels without size and
+priority, and 32 to 34 with them, in three runs (ledger L36). But the right ones: of the 16 earthquakes of M8 or more,
+5 to 7 had a label without priority, 11 with it.
+
+**Look before moving on.** How many earthquakes of M7 or more are on this map? Not 33. Select by expression
+`"mag" >= 7`: 221 (ledger L35). A label that is not drawn is not an earthquake that is missing. The number of labels
+depends on the size of the window and the scale: zoom in, and more labels find room. Count with expressions, not with
+labels.
+
+## Checkpoint
+
+You are ready for Chapter 8 when all of these are true:
+
+1. Only earthquakes of M7 or more have labels; the M6.9 Lombok earthquake has none.
+2. Each label has the magnitude with one decimal in bold, the date, and the place on lines of about 22 characters.
+3. **Allow HTML formatting** is ticked, and the place is not bold.
+4. The labels of the 2004 and 2005 earthquakes are larger than the others and are drawn at the whole-region view.
+5. `"mag" >= 7` still selects 221.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Every earthquake has a label | The CASE has an `ELSE`, or the Value is `"place"` alone | `CASE WHEN "mag" >= 7 THEN … END`, no `ELSE` |
+| The label shows `\n` as text | The backslash is doubled: `'\\n'` is a backslash and an n (ledger L35) | Exactly `'\n'`, one backslash |
+| `M7` without a decimal | The magnitude is joined as it is | `format_number("mag", 1)` |
+| HTML tags appear as text, `<b>M9.1</b>` | **Allow HTML formatting** is off | Tick it on the **Text** tab |
+| An HTML label is one long line | `'\n'` is ignored in HTML | `<br>`, and `replace(wordwrap(…), '\n', '<br>')` |
+| The whole label is bold | The bold carries over `<br>` | Put the rest in `<span style="font-weight:normal">…</span>` |
+| The strongest earthquake has no label | No priority; other labels took its place | Priority `scale_linear("mag", 7, 9.1, 5, 10)` |
+
+## What comes next
+
+Labels name the earthquakes; they cannot show how far an earthquake reached. Chapter 8 draws new shapes from the
+points: rings around the strong earthquakes, sized in kilometres, and the mistake to avoid when a map measures in
+degrees.

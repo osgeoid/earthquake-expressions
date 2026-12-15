@@ -1,0 +1,195 @@
+---
+title: "Bab 13: Formulir, map tip, dan action"
+glance:
+  build: "layer laporan guncangan yang formulirnya mengisi sendiri waktu, provinsi, gempa kuat terdekat, dan jaraknya, serta menolak laporan yang tidak masuk akal; map tip untuk setiap gempa Lombok; dan action yang membuka halaman USGS-nya"
+  needs: "proyek `gempa.qgz` dari Bab 12"
+  time: "sekitar 50 menit"
+  level: "menengah; Bab 1 sampai 12 sudah selesai"
+translated-from: 378b94948f08
+---
+
+# Bab 13: Formulir, map tip, dan action
+
+Bagian IV meninggalkan peta menuju bagian lain QGIS, tempat ekspresi sama betahnya. Bab ini membangun bagian pertama
+**penjelajah gempa**: seseorang di Lombok melaporkan bahwa ia merasakan tanah bergetar, dan proyek mengerjakan
+sisanya. Formulir laporan mengisi apa yang dapat dihitung, dan menolak apa yang tidak mungkin benar. Arahkan tetikus
+ke sebuah gempa, dan sebuah **map tip** menceritakan kisahnya; satu klik pada sebuah **action** membuka halamannya di
+USGS.
+
+**Tujuan pembelajaran.** Setelah menyelesaikan bab ini, Anda akan dapat:
+
+- membuat layer GeoPackage untuk data baru;
+- mengisi field fitur baru dengan ekspresi **nilai bawaan** (default value), dari waktu, geometri, dan layer lain;
+- memeriksa apa yang diketik dengan **constraint** (batasan), dan memberi pengguna pesan yang menjelaskan sebabnya;
+- menulis **map tip** HTML dengan ekspresi di dalam `[% %]`;
+- menambahkan **action** yang membuka halaman web yang disusun dari field-field fitur.
+
+**Sebelum menjalankan** bab ini, buka `gempa.qgz` dari Bab 12. Centang `lombok_2018` dan `provinces`, hilangkan
+centang layer lainnya, dan perbesar ke Lombok.
+
+## 1. Layer untuk laporan guncangan
+
+Gempa berasal dari USGS; laporan berasal dari orang, jadi laporan memerlukan layer yang dapat diedit.
+**Layer** ▸ **Create Layer** ▸ **New GeoPackage Layer…** (ledger L51):
+
+1. **File name**: klik **…** dan simpan `reports.gpkg` di `gempa/data`.
+2. **Table name**: `reports`. **Geometry type**: **Point**. CRS-nya: **EPSG:4326 - WGS 84**.
+3. Di bawah **New Field**, tambahkan lima field, satu per satu: ketik **Name**, pilih **Type**, lalu klik **Add to
+   Fields List**.
+
+| Nama | Tipe |
+|---|---|
+| `reported` | Date & Time |
+| `shaking` | Text (string) |
+| `province` | Text (string) |
+| `quake` | Text (string) |
+| `km` | Decimal (double) |
+
+![New GeoPackage Layer: layer titik `reports` dengan lima field.](images/13-new-layer.png){fig-alt="Dialog New GeoPackage Layer. File name kosong dengan tombol ...; Table name reports; Geometry type Point; EPSG:4326 - WGS 84. New Field dengan Name, Type Decimal (double), Maximum length, dan tombol Add to Fields List. Fields List: reported datetime, shaking text, province text, quake text, km real. Advanced Options tertutup di bagian bawah."}
+
+Klik **OK**. `reports` muncul di panel **Layers**, masih kosong. GeoPackage menambahkan field keenam, `fid`, nomor
+fitur (ledger L50).
+
+## 2. Nilai yang terisi sendiri
+
+**Nilai bawaan** adalah ekspresi yang dihitung QGIS saat sebuah fitur dibuat. Buka **Properties** layer `reports`,
+halaman **Attributes Form**. Klik sebuah field di daftar sebelah kiri, lalu di sebelah kanan buka **Defaults**.
+
+![Halaman Attributes Form: field `province` dengan nilai bawaan dan constraint-nya.](images/13-form-page.png){fig-alt="Halaman Attributes Form di properti layer reports. Di kiri, Available Widgets dengan field fid, reported, shaking, province (terpilih), quake, dan km. Di kanan, bagian General, Widget Type (Text Edit), Constraints dengan Expression \"province\" IS NOT NULL, Expression description Reports must be on land, in a province, dan Enforce expression constraint dicentang, serta Defaults dengan Default value array_first(overlay_within('provinces', \"wadmpr\")), Preview NULL, sebuah peringatan tentang Apply default value on update, dan kotak Apply default value on update tidak dicentang."}
+
+Beri empat field sebuah **Default value**:
+
+| Field | Default value |
+|---|---|
+| `reported` | `now()` |
+| `province` | `array_first(overlay_within('provinces', "wadmpr"))` |
+| `quake` | `overlay_nearest('lombok_2018', "title", filter:="mag" >= 6)[0]` |
+| `km` | jarak ke gempa itu, di bawah ini |
+
+Untuk `km`, jarak UTM dari Bab 8, ke gempa yang sama, dibulatkan:
+
+```
+round(with_variable('utm', 'EPSG:' || (if($y < 0, 32700, 32600) + floor(($x + 180) / 6) + 1),
+  length(transform(shortest_line($geometry,
+                                 overlay_nearest('lombok_2018', $geometry, filter:="mag" >= 6)[0]),
+                   'EPSG:4326', @utm)) / 1000), 1)
+```
+
+Ekspresi-ekspresi ini memakai geometri titik baru dan dua layer lain. **Preview** di bawah nilai bawaan menunjukkan
+NULL, karena titiknya belum ada. Peringatan kuning mengatakan bahwa nilai bawaan yang memakai *field* memerlukan
+**Apply default value on update**; ekspresi ini memakai geometri, dan terisi saat titik ditambahkan (ledger L50,
+L51).
+
+`quake` adalah yang terdekat dari empat gempa utama Bab 11 **dalam ruang**, bukan yang terakhir terjadi: pilihan
+sederhana untuk bab ini, dan field-nya dapat diubah di formulir.
+
+## 3. Constraint
+
+**Constraint** adalah ekspresi yang harus bernilai benar sebelum QGIS menerima fitur itu. Di bagian **Constraints**
+yang sama pada setiap field:
+
+| Field | Expression | Expression description |
+|---|---|---|
+| `reported` | `"reported" <= now()` | `A report cannot come from the future` |
+| `shaking` | `"shaking" IN ('weak', 'strong', 'damage')` | `weak, strong or damage` |
+| `province` | `"province" IS NOT NULL` | `Reports must be on land, in a province` |
+
+Untuk `shaking`, centang juga **Not null**. Biarkan **Enforce expression constraint** tercentang: dengan begitu
+formulir tidak dapat disimpan selama constraint-nya tidak terpenuhi (ledger L51).
+
+Constraint provinsi juga sebuah overlay: laporan dari titik di laut tidak memiliki provinsi, dan ditolak (ledger
+L50).
+
+## 4. Sebuah laporan
+
+Klik **Toggle Editing** untuk `reports`, pilih **Add Point Feature**, dan klik di Lombok, dekat pantai baratnya.
+Formulir terbuka dengan sebagian besar field-nya sudah terisi:
+
+![Formulir laporan baru: waktu, provinsi, gempa kuat terdekat, dan jarak sudah terisi; shaking masih harus diisi.](images/13-new-report.png){fig-alt="Formulir atribut fitur baru layer reports. fid Autogenerate; reported 2026-12-15 18:54:53; shaking NULL dengan latar oranye dan tanda silang oranye; province Nusa Tenggara Barat dengan centang hijau; quake M 6.9 - 36 km NW of Labuan Lombok, Indonesia; km 51.5. Tombol OK berwarna abu-abu."}
+
+Untuk titik yang dipakai di sini, di 116,10° BT, 8,58° LS, formulir menunjukkan waktu saat ini, Nusa Tenggara Barat,
+gempa M6,9 tanggal 5 Agustus, dan 51,5 km (ledger L50, L51). `shaking` bernilai NULL, ditandai silang oranye, dan
+**OK** berwarna abu-abu. Arahkan tetikus ke tanda silang itu untuk membaca keterangan constraint-nya. Ketik `strong`,
+dan constraint-nya terpenuhi; `very strong` akan gagal, dan titik di laut akan gagal pada `province` (ledger L50).
+Klik **OK**, lalu **Save Layer Edits**.
+
+## 5. Map tip
+
+Map tip adalah jendela kecil yang ditampilkan QGIS saat tetikus berhenti di atas sebuah fitur. Teksnya berupa HTML,
+dengan ekspresi di dalam `[% %]` seperti pada label Bab 7. Buka **Properties** layer `lombok_2018`, halaman
+**Display**. Di bawah **Enable Map Tips**, masukkan teks ini ke kotak teks:
+
+```
+<b>[% "title" %]</b><br>
+[% format_date(convert_timezone(datetime_from_epoch("time"), timezone_from_id('Asia/Makassar')),
+               'd MMMM yyyy HH:mm t', 'id') %]<br>
+Depth [% format_number(z($geometry), 0) %] km, [% coalesce("felt", 0) %] Did You Feel It? reports
+```
+
+![Halaman Display dengan map tip dan pratinjaunya pada kejadian pertama layer itu.](images/13-display-page.png){fig-alt="Halaman Display di properti layer lombok_2018. Display Name title. Enable Map Tips dicentang, dengan catatan bahwa map tip ditampilkan untuk layer yang sedang dipilih ketika aksi Show Map Tips aktif. Sebuah kotak teks berisi HTML map tip, dan di kanan Map Tips Preview: M 4.1 - 14 km E of Mataram, Indonesia dalam huruf tebal, 1 Juli 2018 14:00 WITA, Depth 122 km, 0 Did You Feel It? reports. Tombol Insert/Edit Expression di bawahnya."}
+
+**Map Tips Preview** di sebelah kanan menampilkan map tip untuk kejadian pertama layer itu, dan catatan di atas kotak
+mengatakan kapan map tip muncul: untuk layer yang dipilih di panel **Layers**, saat **Show Map Tips** aktif (ledger
+L51). Klik **OK**, pilih `lombok_2018` di panel **Layers**, aktifkan **View** ▸ **Show Map Tips**, dan diamkan
+tetikus di atas gempa M6,9 tanggal 5 Agustus.
+
+![Map tip gempa M6,9 tanggal 5 Agustus 2018.](images/13-maptip.png){fig-alt="Jendela QGIS di atas Lombok dengan gempa-gempa lombok_2018 sebagai titik merah dan satu titik laporan biru di pantai barat. Di samping sebuah titik merah di utara, sebuah map tip: M 6.9 - 36 km NW of Labuan Lombok, Indonesia dalam huruf tebal, lalu 5 Agustus 2018 19:46 WITA, lalu Depth 34 km, 802 Did You Feel It? reports."}
+
+Map tip itu memuat judul, waktu setempat dari Bab 11 dan 12, kedalaman dari koordinat ketiga, dan 802: jumlah laporan
+guncangan yang dikirim ke sistem "Did You Feel It?" USGS (ledger L49, L50). 107 dari 162 kejadian tidak memiliki
+laporan guncangan, dan `felt` bernilai NULL; `coalesce` menuliskan 0 sebagai gantinya (ledger L50).
+
+## 6. Action
+
+Action melakukan sesuatu dengan sebuah fitur. `lombok_2018` memiliki field `url`, tautan ke halaman kejadian USGS
+(ledger L49).
+
+1. Buka **Properties** layer `lombok_2018`, halaman **Actions**, dan klik tanda tambah hijau.
+2. **Type**: **Open URL**. **Description**: `USGS event page`.
+3. Di bawah **Action Scopes**, **Canvas** dan **Feature** tercentang: action itu muncul di peta dan untuk setiap
+   fitur (ledger L51).
+4. **Action Text**: `[% "url" %]`. Klik **OK**, lalu **OK** lagi.
+
+![Dialog action baru.](images/13-add-action.png){fig-alt="Dialog untuk menambahkan action. Type Generic dan Capture output; Description dengan petunjuk Mandatory description; Short Name; Icon. Action Scopes: Form, Field, Canvas dicentang, Feature dicentang, Layer. Action Text: sebuah penjelasan, editor kosong, daftar field dengan tombol ekspresi dan Insert. Execute if notification matches. Enable only when editable."}
+
+Teks action adalah string ekspresi, seperti map tip: untuk gempa M6,9 tanggal 5 Agustus hasilnya
+`https://earthquake.usgs.gov/earthquakes/eventpage/us1000g3ub` (ledger L50). Buka tabel atribut `lombok_2018`: kolom
+**Actions** memiliki tombol untuk setiap gempa.
+
+![Empat gempa utama, masing-masing dengan tombol action-nya.](images/13-action.png){fig-alt="Tabel atribut lombok_2018 yang difilter dengan \"mag\" >= 6, menampilkan mag, felt, title, dan Actions. Empat baris: 6.4, 404, M 6.4 - 33 km NNW of Labuan Lombok; 6.9, 802, M 6.9 - 36 km NW of Labuan Lombok; 6.3, 137, M 6.3 - 19 km NNW of Labuan Lombok; 6.9, 539, M 6.9 - 20 km NNW of Labuan Lombok. Setiap baris memiliki tombol USGS event page."}
+
+Klik tombol gempa M6,9 tanggal 5 Agustus, dan QGIS meneruskan alamat itu ke peramban web Anda. (Pengujian tutorial
+ini memeriksa alamatnya, bukan perambannya.)
+**Open URL** adalah satu dari delapan tipe; tipe lain menjalankan Python atau sebuah program di komputer (ledger L50,
+L51).
+
+**Lihat dulu sebelum lanjut.** Nilai bawaan dihitung sekali, saat fitur dibuat. Pindahkan titik laporan ke Bali, dan
+`province` tetap bertuliskan Nusa Tenggara Barat (ledger L50): sekarang itu nilai yang tersimpan, bukan virtual field.
+Tentukan untuk setiap field mana yang Anda inginkan: nilai yang mengikuti geometri (virtual field, atau **Apply
+default value on update**), atau nilai yang tetap sejak laporan dibuat.
+
+## Checkpoint
+
+Anda siap untuk Bab 14 bila semua hal ini benar:
+
+1. `reports` adalah layer di `gempa/data/reports.gpkg` dengan field reported, shaking, province, quake, dan km.
+2. Titik baru di Lombok membuka formulir yang sudah berisi waktu, Nusa Tenggara Barat, sebuah gempa utama, dan jarak.
+3. Formulir menolak `very strong`, dan menolak titik di laut.
+4. Map tip gempa M6,9 tanggal 5 Agustus bertuliskan `5 Agustus 2018 19:46 WITA` dan 802 laporan.
+5. Action **USGS event page** membuka halaman gempa itu.
+
+## Pemecahan masalah
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| Formulir tidak terbuka saat titik ditambahkan | Formulir dimatikan untuk penambahan fitur | Di **Attributes Form**, pilih **Show Form on Add Feature** |
+| Nilai bawaan tetap kosong | Ekspresinya mengandung galat, atau layer yang disebutnya tidak ada di proyek | Periksa di dialog ekspresi dengan sebuah fitur `reports` |
+| `province` kosong untuk titik di darat | Titiknya terletak tepat di luar garis pantai poligon provinsi | Klik lebih ke darat; garis pantainya disederhanakan (ledger L8) |
+| **OK** tetap abu-abu | Sebuah constraint diberlakukan dan tidak terpenuhi | Arahkan tetikus ke tanda silang oranye untuk membaca pesannya |
+| Tidak ada map tip | **Show Map Tips** tidak aktif, atau layer lain yang dipilih | **View** ▸ **Show Map Tips**, dan pilih `lombok_2018` di panel **Layers** |
+| Action tidak ada di tabel atribut | Cakupannya tidak meliputi fitur | Centang cakupan fitur di dialog action |
+
+## Selanjutnya
+
+Formulir, map tip, dan action membawa ekspresi kepada orang-orang yang memakai proyek. Bab 14 membawanya ke
+Processing dan ke halaman cetak.

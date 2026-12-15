@@ -1,0 +1,238 @@
+---
+title: "Chapter 6: Data-defined styling"
+glance:
+  build: "the depth map of Chapter 2 with circles sized by magnitude, a size legend that matches the map, and the strong earthquakes drawn under the weak ones"
+  needs: "the project `gempa.qgz` of Chapter 5"
+  time: "about 50 minutes"
+  level: "beginner; Part I done"
+---
+
+# Chapter 6: Data-defined styling
+
+Part I asked what is in the catalogue. Part II asks what the map shows, and starts with the circles themselves.
+So far every earthquake has been a dot of the same size: the M9.1 of 2004 looks like any of the 30,991 earthquakes
+between M4.5 and M5 (ledger L5). This chapter lets an expression set the size of each circle, and then asks the
+question every such map must answer: does the legend still tell the truth?
+
+**Learning objectives.** By the end of this chapter you will be able to:
+
+- set a symbol property from an expression with the **data-defined override** button;
+- scale a value into a size with `scale_linear`, and choose a curve with `scale_polynomial` and `scale_exponential`;
+- let the **Size Assistant** write the scaling, so that QGIS can draw a size legend;
+- control which features are drawn on top with an ordering expression;
+- pick colours with `ramp_color`, and see why a colour override needs a legend of its own.
+
+**Before running** this chapter, open `gempa.qgz` from Chapter 5. The layer filter `"longitude" >= 92` is on, and
+`earthquakes` has the virtual field `depth_class` from Chapter 2.
+
+## 1. Back to the depth map
+
+Chapter 5 coloured the earthquakes by decade. Go back to depth, as in Chapter 2:
+
+1. Double-click `earthquakes` in the **Layers** panel and go to **Symbology**.
+2. Choose **Categorized**, **Value** `depth_class`.
+3. Click the **Symbol** button (1), the large square with the symbol. Set **Color** to grey and **Size** to 1 mm,
+   without a stroke, as in Chapter 2. Click **OK**.
+4. Click **Classify**. Give the four classes the colours of Chapter 2: yellow for `shallow`, red for `intermediate`,
+   dark purple for `deep`, grey for `unknown`.
+5. Click **Apply**, and keep the dialog open.
+
+![The Symbology page with Categorized. The Symbol button (1) sets what all the classes share; Advanced (2) holds the size legend.](images/06-symbology.png){fig-alt="The Symbology page of the layer properties, Categorized, Value depth_class. Below it the Symbol button, a large square with a small grey dot, marked 1, and Color ramp Random colors. The list shows the classes shallow, intermediate, deep and unknown with small coloured dots. At the bottom the buttons Classify, plus, minus, Delete All, Delete Unused, and Advanced on the right, marked 2; below them a closed group Layer Rendering."}
+
+The **Symbol** button holds what the classes share. Change it, and every class takes the change but keeps its own
+colour (ledger L34). That is where the size goes.
+
+## 2. A size from a field
+
+1. Click the **Symbol** button (1) again. The symbol settings open.
+2. Next to **Size** is a small button with an arrow, the **data-defined override** button (1 in the picture
+   below). Click it and choose **Edit…**.
+3. Type `"mag"` and click **OK**. The button turns yellow with an ε: the size now comes from an expression, and the
+   **Size** box is greyed out.
+4. Click **OK**, then **Apply**.
+
+![The symbol settings. The Size box is greyed out because its override button (1) holds an expression.](images/06-selector.png){fig-alt="The symbol settings dialog. At the top a tree with Marker and Simple Marker. Below, Color with a colour bar, Opacity 100.0 %, Size 1.00000 greyed out with Millimeters, and Rotation 0.00 °. The button at the right end of the Size row is yellow with an ε, circled and marked 1; the buttons after Opacity and Rotation are plain. At the bottom a list of saved symbols: dot black, dot white, dot blue, dot green, dot red."}
+
+The override button menu (ledger L34) has **Attribute Field**, **Expression**, **Variable**, **Edit…**, **Copy**,
+**Paste**, **Clear** and **Assistant…**. It sits next to almost every property in QGIS: colour, size, rotation,
+opacity, and many more. Whatever the expression returns replaces the value in the box, feature by feature.
+
+![Size from "mag" alone: every circle is between 4.5 and 9.1 mm wide.](images/06-size-mag.png){fig-alt="The QGIS window. The map is almost covered by large overlapping circles: yellow along the outer arc from Sumatra to Papua, red bands inside it, dark purple lines north of Java and in the Banda and Molucca Seas. Kalimantan and parts of Sulawesi show through. The Layers panel lists earthquakes [46804] with shallow [32716], intermediate [12276], deep [1807] and unknown [5], each with a small dot, and provinces below."}
+
+The map is buried. The expression returned the magnitude, and QGIS read it as millimetres: the smallest circle is
+4.5 mm, the largest 9.1 mm (ledger L33). Two lessons in one picture:
+
+- An expression for a size must return the size, in the unit next to the box, not the value it stands for.
+- The **Layers** panel still shows four small dots. It knows nothing about the sizes on the map.
+
+## 3. From magnitude to millimetres
+
+`scale_linear` turns a value from one range into another:
+
+```
+scale_linear("mag", 4.5, 9.1, 1, 8)
+```
+
+Read it as: magnitudes from 4.5 to 9.1 (the **domain**) become sizes from 1 to 8 mm (the **range**). Put it in the
+override (**Edit…** again) and click **Apply**.
+
+| Magnitude | `scale_linear("mag", 4.5, 9.1, 1, 8)` (ledger L33) |
+|---|---|
+| 4.5 | 1 mm |
+| 5 | 1.76 mm |
+| 6 | 3.28 mm |
+| 7 | 4.8 mm |
+| 8 | 6.33 mm |
+| 9.1 | 8 mm |
+
+A value outside the domain is held at its end: `scale_linear(3.38, 4.5, 9.1, 1, 8)` gives 1, and 9.5 would give 8
+(ledger L33). The California earthquake of Chapter 2 would have been a 1 mm dot.
+
+Linear is fair, but the map is still crowded: 45,070 of the 46,804 earthquakes are below M6 (ledger L33), and at
+M6 a circle is already 3.28 mm wide.
+
+## 4. Choosing a curve
+
+Two more functions take the same five values and a sixth, an exponent, that bends the line:
+
+- `scale_polynomial(value, domain_min, domain_max, range_min, range_max, exponent)`
+- `scale_exponential(value, domain_min, domain_max, range_min, range_max, exponent)`
+
+Their help (Chapter 1) says the same about the exponent: large exponents make the output "ease in", starting slowly
+and accelerating towards the top of the domain; exponents below 1 make it "ease out". Try them in the expression
+dialog, with numbers in place of `"mag"`:
+
+| Magnitude | linear | `scale_polynomial`, 0.5 | `scale_polynomial`, 2 | `scale_exponential`, 2 |
+|---|---|---|---|---|
+| 4.5 | 1 | 1 | 1 | 1 |
+| 5 | 1.76 | 3.31 | 1.08 | 1.12 |
+| 6 | 3.28 | 5 | 1.74 | 1.55 |
+| 7 | 4.8 | 6.16 | 3.07 | 2.4 |
+| 8 | 6.33 | 7.11 | 5.05 | 4.11 |
+| 9.1 | 8 | 8 | 8 | 8 |
+
+Sizes in mm, all with domain 4.5 to 9.1 and range 1 to 8 (ledger L33).
+
+All four agree at both ends. In between they tell different stories. With exponent 0.5, an M5 is already 3.31 mm
+and the map fills up as in section 2. With exponent 2, the earthquakes below M6 stay under 1.75 mm, as in the depth
+map of Chapter 2, and the circles grow fast from M7. This map is about where the earthquakes are and how deep, with
+the strong ones standing out: `scale_polynomial` with exponent 2 fits it. `scale_exponential` is a different curve
+with the same arguments; do not swap one for the other by name.
+
+**Look before moving on.** No circle can show how much stronger an M9.1 is. With `scale_linear`, its circle has 64
+times the area of an M4.5 (8 × 8 against 1 × 1). The energy it released is about 7.9 million times as much:
+10^(1.5 × 4.6), the "about 32 times per unit" of Chapter 3 (ledger L22, L33). The sizes put the earthquakes in order;
+they do not measure them. Say so in the legend title or the caption when the map is for others.
+
+## 5. A legend that matches
+
+The **Layers** panel still shows four dots of one size. A typed expression is a black box to the legend: QGIS cannot
+tell which magnitude gives which size, so it draws no size classes (ledger L33). The **Size Assistant** writes the
+same kind of expression in a form QGIS can read back.
+
+1. Open the symbol settings again (the **Symbol** button), click the override button of **Size**, and choose
+   **Assistant…**.
+2. **Source**: `mag`. Click the button with the two blue arrows, "Fetch value range from layer": **Values from**
+   4.5 **to** 9.1 (ledger L34).
+3. **Size from** 1, **to** 8.
+4. **Scale method**: **Exponential**, **Exponent** 2. Leave **Size when NULL** at 0.
+5. Close the assistant to go back to the symbol settings, and click **OK** there.
+
+![The Size Assistant: magnitudes 4.5 to 9.1 become 1 to 8 mm on an exponential curve, previewed on the right.](images/06-assistant.png){fig-alt="The Size Assistant. Input: Source 1.2 mag, Values from 4.500000 to 9.100000, with a button of two blue arrows. A closed option Apply transform curve. Output: Size from 1.000000 to 8.000000, Scale method Exponential, Exponent 2.00, Size when NULL 0.000000. On the right a preview list of grey circles labelled 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9 and 9.1, tiny at first and growing quickly towards the bottom."}
+
+The methods of the assistant are expressions too (ledger L34): **Radius** writes `scale_linear`; **Surface** writes
+`scale_polynomial` with exponent 0.5; **Flannery**, the default, exponent 0.57; **Exponential** writes
+`scale_polynomial` with the exponent you type. Your choice is stored as
+
+```
+coalesce(scale_polynomial("mag", 4.5, 9.1, 1, 8, 2), 0)
+```
+
+`coalesce` gives 0 when the magnitude is NULL: that is **Size when NULL** (ledger L33).
+
+Now the legend:
+
+1. On the **Symbology** page, click **Advanced** (2) and choose **Data-defined Size Legend…**.
+2. Choose **Collapsed legend**, **Title** `Magnitude`.
+3. Tick **Manual size classes** and add the values 5, 6, 7, 8 and 9 with the **+** button.
+4. Click **OK**, then **OK** in the layer properties.
+
+![The size legend: collapsed, with five classes.](images/06-size-legend.png){fig-alt="The Data-defined Size Legend dialog. Collapsed legend is chosen, above it Legend not enabled and Separated legend items. Title Magnitude. Manual size classes ticked, with a table of Value and Label: 5 5, 6 6, 7 7, 8 8, 9 9. On the right a preview: Magnitude above a grey circle with smaller circles inside it, lines leading to the labels 9, 8, 7, 6, 5."}
+
+![Sizes by magnitude, colours by depth, and a legend for both.](images/06-final.png){fig-alt="The QGIS window. The map shows small yellow, red and dark purple dots in the pattern of Chapter 2, with larger soft circles scattered among them: several along the west coast of Sumatra, some in the Banda Sea, a dark purple one north of Java. In the Layers panel, under earthquakes [46804], Magnitude [0] above a grey stack of circles labelled 9, 8, 7, 6, 5, then shallow [32716], intermediate [12276], deep [1807] and unknown [5]."}
+
+The Layers panel now draws the sizes under **Magnitude** (ignore the `[0]` after the title: it is not a count of
+earthquakes). The legend draws the circle of M5 1.08 mm wide and the one of M9 7.7 mm (ledger L33). These are the
+sizes the map uses, because the legend reads them from the same scaling.
+
+## 6. Which circle is on top
+
+Where circles overlap, the one drawn last covers the others. Without an order, nothing about the earthquakes decides
+which one that is. Let the magnitude decide:
+
+1. In the layer properties, **Symbology**, open **Layer Rendering** at the bottom.
+2. Tick **Control feature rendering order** and click **…** next to it. The dialog **Define Order** opens.
+3. **Expression**: `"mag"`, **Asc / Desc**: **Descending**. Click **OK**.
+4. In the symbol settings (the **Symbol** button), set **Opacity** to 70 %.
+5. Click **OK**.
+
+![Define Order: the largest magnitudes are drawn first, so the small ones end up on top.](images/06-order-dialog.png){fig-alt="The Define Order dialog with the columns Expression, Asc / Desc and NULLs handling. Row 1: 1.2 mag, Descending, NULLs First. Row 2 is empty: Ascending, NULLs Last."}
+
+Descending means the largest first: 9.1, then 8.6, 8.6, 8.5, 8.4 (ledger L33). Each smaller earthquake is drawn over
+the larger ones, so a strong earthquake no longer hides its aftershocks. With 70 % opacity, the big circle still
+shows through. The box takes any expression: `"depth"` would put the shallow earthquakes on top, `"time"` the most
+recent.
+
+## 7. A colour the legend does not know
+
+Size is not the only property with an override button. Colour has one too, and `ramp_color` gives a colour from a
+colour ramp: 0 is one end, 1 the other.
+
+```
+ramp_color('Viridis', scale_linear("depth", 0, 300, 0, 1))
+```
+
+`scale_linear` turns 0 to 300 km into 0 to 1, and `ramp_color` takes the colour at that point of the ramp
+`Viridis`: dark purple, '68,1,84,255', at 0 km, and yellow, '253,231,37,255', from 300 km down (ledger L33). Try it:
+
+1. Open the symbol settings (the **Symbol** button) and click **Simple Marker** in the tree at the top.
+2. Click the override button next to **Fill color**, choose **Edit…**, and type the expression above.
+3. Click **OK** twice, then **Apply**.
+
+![A fill colour from an expression. On the map, yellow means deep; in the legend, it still means shallow.](images/06-colour-override.png){fig-alt="The QGIS window. The map is now dark purple along the outer arcs, blue-green further in, and bright yellow in a line north of Java and Bali, a curve in the Banda Sea and a band towards the Philippines. In the Layers panel the classes still show yellow for shallow [32716], red for intermediate [12276], dark purple for deep [1807] and grey for unknown [5]."}
+
+The map follows the expression. The legend does not: yellow is still `shallow` there, while on the map yellow is now
+the deepest earthquakes. Every override changes the map without telling the legend, except the ones an assistant
+writes for size. Before you share a map, check that each colour in the legend means what it means on the map.
+
+The ramp names come from your style library: 35 ramps in a new installation of QGIS 4.4 (ledger L33). An unknown name
+is an error. The help of `ramp_color` warns that a project moved to another installation may not find the ramp.
+
+Remove the colour override: click its button and choose **Clear**. Click **OK**, then **OK**, and save the project.
+
+## Checkpoint
+
+You are ready for Chapter 7 when all of these are true:
+
+1. The depth classes have their colours from Chapter 2, and the circles grow with magnitude.
+2. The size override of the **Symbol** reads `coalesce(scale_polynomial("mag", 4.5, 9.1, 1, 8, 2), 0)`.
+3. The **Layers** panel shows **Magnitude** with circles for 5, 6, 7, 8 and 9.
+4. **Control feature rendering order** is on, with `"mag"` descending.
+5. The fill colour has no override.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| The map is covered with big circles | The size expression returns the magnitude itself | Use `scale_linear` or the **Size Assistant** |
+| The **Layers** panel shows no sizes | The size is a typed expression, or the size legend is not enabled | Use **Assistant…**, then **Advanced > Data-defined Size Legend…** |
+| Only one class has the new size | The override was set on one class symbol | Set it on the **Symbol** button, which every class shares |
+| All the circles have one colour | The fill colour override is still on | Click its button, **Clear** |
+| `ramp_color` gives an error | The ramp name is misspelt or not in this installation | Check the name in **Color ramp** of the Symbology page |
+| The small earthquakes vanish under the big ones | The rendering order is off, or ascending | **Layer Rendering**: `"mag"`, **Descending** |
+
+## What comes next
+
+The circles now say how strong, and the colours how deep. They cannot say which earthquake it was. Chapter 7 adds
+labels, and lets an expression decide which earthquakes get one: the 221 of magnitude 7 or more, with their name,
+date and magnitude on two lines.

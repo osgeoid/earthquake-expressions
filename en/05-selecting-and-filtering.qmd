@@ -1,0 +1,234 @@
+---
+title: "Chapter 5: Selecting and filtering"
+glance:
+  build: "a layer filter that removes the earthquake outside the box for good, a saved expression, and a count of the catalogue by decade that shows where it changes"
+  needs: "the project `gempa.qgz` of Chapter 4"
+  time: "about 45 minutes"
+  level: "beginner; Chapters 1 to 4 done"
+---
+
+# Chapter 5: Selecting and filtering
+
+Every chapter so far has used conditions to look at part of the catalogue: a selection here, a filter on the
+attribute table there, and each was gone the moment you cleared it. This chapter is about the tools that decide,
+for longer, which features take part: a filter on the layer itself, the four ways of selecting, and expressions you
+save to use again.
+
+It ends Part I with a question that every count over time must ask first: is the catalogue the same from beginning
+to end? It is not, and one expression shows the year it changes.
+
+**Learning objectives.** By the end of this chapter you will be able to:
+
+- filter a layer with an expression, and say how a filter differs from a selection;
+- add to, remove from and narrow a selection with expressions;
+- count the selected features with `num_selected`;
+- save an expression in your user profile and use it in any project;
+- group the catalogue by decade with integer division, and count each group in the **Layers** panel;
+- find where a catalogue changes, and compare only what is comparable.
+
+**Before running** this chapter, open `gempa.qgz` from Chapter 4.
+
+## 1. A filter on the layer
+
+Chapter 2 found one earthquake far outside the box of the download: magnitude 3.38, near Cayucos, California
+(ledger L20). It is time to take it out of the project for good.
+
+1. Select `earthquakes` in the **Layers** panel.
+2. Choose **Layer > Filter…** (Ctrl+F). The **Query Builder** opens.
+3. In the box under "Enter a QGIS expression to filter the layer", type `"longitude" >= 92`.
+4. Click **Test**. QGIS answers "The where clause returned 46804 rows." (ledger L32)
+5. Click **OK**.
+
+![The Query Builder. The filter at the bottom keeps the earthquakes from 92° East.](images/05-filter.png){fig-alt="The Query Builder: Set provider filter on earthquakes (provider: delimitedtext). On the left a list of the fields time, latitude, longitude, depth, mag, magType, nst; on the right an empty Values list with the buttons Sample and All. Below, operator buttons = < > LIKE % IN NOT IN <= >= != ILIKE AND OR NOT. At the bottom, under Provider Specific Filter Expression: Enter a QGIS expression to filter the layer, and the box holding \"longitude\" >= 92. Buttons OK, Test, Clear, Save…, Load…, Cancel, Help."}
+
+The **Layers** panel now shows `earthquakes [46804]`, with a filter icon at the right (ledger L32). To change the
+filter, open **Layer > Filter…** again; **Clear** removes it.
+
+A layer filter is stronger than a selection. The features it leaves out are gone from the map, the attribute table,
+the field calculator and every count, as if the file did not hold them, until you change the filter. The filter is
+saved in the project, and the CSV file is not touched.
+
+Two things the filter accepts, and one it does not:
+
+- `$x >= 92` works as well: `$x` is the x coordinate of the point, so the filter can use the geometry instead of a
+  field (ledger L31).
+- `"longitude" BETWEEN 92 AND 143` gives the same 46,804 (ledger L31).
+- A filter on a virtual field, such as `"country" = 'Indonesia'`, is refused (ledger L31). The filter is handed to the
+  data source, the CSV reader here, which knows only the fields of the file.
+
+Counts from here on are of 46,804 earthquakes. Of the numbers in Chapters 1 to 4, only those that included the
+earthquake from California change. `"mag" < 5`, for example, kept 30,992 earthquakes: the 30,991 from 4.5 to 5
+(ledger L5) and the M3.38 from California (ledger L20). It now keeps 30,991.
+
+## 2. Four ways to select
+
+**Select Features by Expression** (Ctrl+F3) has more than one button. The arrow next to **Select Features** offers
+four choices (ledger L32):
+
+| Choice | Does |
+|---|---|
+| **Select Features** | replaces the selection with the features the expression keeps |
+| **Add to Current Selection** | adds them to it |
+| **Remove from Current Selection** | takes them out of it |
+| **Filter Current Selection** | keeps only the selected features the expression also keeps |
+
+Try them in order:
+
+1. Select with `"mag" >= 7`: 221 earthquakes.
+2. **Filter Current Selection** with `"depth" > 300`: 20 remain, the strong and deep ones of Chapter 2.
+3. **Add to Current Selection** with `"mag" >= 8`: 36 (ledger L31).
+
+A selection built in steps like this is the same as one longer expression. Steps are easier to check: the status bar
+gives the count after each one.
+
+### Counting the selection in an expression
+
+Select with `"mag" >= 8`, and open the field calculator. At the top, **Only update 16 selected features** is offered
+(ledger L32), and the expression `num_selected()` previews 16. `num_selected` counts the selected features of the layer,
+so a label or a title can say how many are selected.
+
+Clear the selection (Ctrl+Alt+A).
+
+## 3. Expressions to keep
+
+Some expressions you will type again and again. The time on the clocks of Jakarta from Chapter 4 is one. Save it:
+
+1. Open the field calculator and type the expression of `wib_text`:
+
+   ```
+   format_date(convert_timezone("time", timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd HH:mm') || ' WIB'
+   ```
+
+2. Click **Add current expression to user expressions** (1), the second button above the expression box.
+3. The dialog **Store Expression** asks for a **Label**: type `WIB time`. **Help text** can explain it for others.
+4. Click **Save**.
+
+![Store Expression: a label, the expression, and a help text.](images/05-store.png){fig-alt="The small dialog Store Expression: Label WIB time; Expression format_date(convert_timezone(\"time\", ti… cut off; an empty Help text box; buttons Save and Cancel."}
+
+The expression is now in the group **User expressions** at the bottom of the list (2). Click it to see it; double-click
+it to put it into the expression box.
+
+![A saved expression in the group User expressions (2), and the button that saves one (1). The preview shows num_selected() with 16 earthquakes selected.](images/05-user-expression.png){fig-alt="The Field Calculator with Only update 16 selected features at the top, greyed. The expression box holds num_selected() and the preview says 16. Above the box, the second button of the small toolbar is circled and marked 1. In the middle list, the group User expressions is open at the bottom with WIB time highlighted, marked 2. The help panel shows expression WIB time and the start of format_date(convert_timezone(\"time\", time."}
+
+User expressions are kept in your QGIS user profile, not in the project, so they are there in every project you open
+(ledger L30). On the computer that made this tutorial, the profile file is `QGIS/QGIS4.ini` (ledger L32). The
+buttons next to **Save** edit and remove them, and export them to a file and import them, to share with colleagues
+(ledger L30).
+
+## 4. The catalogue by decade
+
+How many earthquakes does the catalogue hold for each decade? A decade is a year without its last digit:
+
+```
+year("time") // 10 * 10
+```
+
+`//` divides and keeps the whole number (Chapter 2): 2018 // 10 is 201, times 10 is 2010. For the first earthquake,
+the expression gives 1900 (ledger L31).
+
+1. In the field calculator, make a virtual field `decade`, **Output field type** **Integer (32 bit)**, with that
+   expression.
+2. In the layer properties, **Symbology**, choose **Categorized**, **Value** `decade`, and click **Classify**.
+3. Click **OK**. With **Show Feature Count** on, the **Layers** panel counts each decade.
+
+![The catalogue by decade, with the layer filter on. From the 1970s, the counts jump.](images/05-decades.png){fig-alt="The Layers panel: earthquakes [46804] with a filter icon, and thirteen classes with their counts: 1900 [31], 1910 [85], 1920 [182], 1930 [241], 1940 [126], 1950 [157], 1960 [420], 1970 [3190], 1980 [5908], 1990 [7437], 2000 [12994], 2010 [10132], 2020 [5901]."}
+
+| Decade | Earthquakes (ledger L31) |
+|---|---|
+| 1900s | 31 |
+| 1910s | 85 |
+| 1920s | 182 |
+| 1930s | 241 |
+| 1940s | 126 |
+| 1950s | 157 |
+| 1960s | 420 |
+| 1970s | 3,190 |
+| 1980s | 5,908 |
+| 1990s | 7,437 |
+| 2000s | 12,994 |
+| 2010s | 10,132 |
+| 2020 to 2025 | 5,901 |
+
+From 420 in the 1960s to 3,190 in the 1970s. Did the ground under Indonesia move seven times as often? Ask the
+catalogue, one year at a time.
+
+### Where the catalogue changes
+
+Select by expression `year("time") = 1972`, then `year("time") = 1973`, and open the attribute table with the
+selected features each time. Look at the columns `mag` and `net`:
+
+| Year | Earthquakes | Smallest magnitude | `net` (ledger L31) |
+|---|---|---|---|
+| 1971 | 83 | 5.25 | `iscgem`, `iscgemsup` |
+| 1972 | 116 | 5.14 | `iscgem`, `iscgemsup` |
+| 1973 | 287 | 4.5 | `us` |
+| 1974 | 335 | 4.5 | `us` |
+
+`net` names the source of each earthquake. Until 1972 they all come from `iscgem` and `iscgemsup`: the ISC-GEM
+catalogue, made for large earthquakes, magnitude 5.5 and above (ledger L28, L29). From the first days of 1973 they come
+from `us`, the bulletin of the USGS National Earthquake Information Center (ledger L29); the first `us` earthquake of
+the file is of 2 January 1973 (ledger L31). The earthquakes did not change. The catalogue did: before 1973 it holds no
+earthquake below magnitude 5, and only 37 below 5.5; from 1973 it reaches down to 4.5, the limit of the download
+(ledger L31).
+
+### Compare what is comparable
+
+To compare decades, count only what both catalogues hold. Change the layer filter (**Layer > Filter…**, Ctrl+F) to
+
+```
+"longitude" >= 92 AND "mag" >= 6
+```
+
+The layer keeps 1,734 earthquakes (ledger L31), and the **Layers** panel counts them by decade:
+
+| Decade | M6 or more (ledger L31) |
+|---|---|
+| 1900s | 30 |
+| 1910s | 81 |
+| 1920s | 116 |
+| 1930s | 118 |
+| 1940s | 93 |
+| 1950s | 99 |
+| 1960s | 134 |
+| 1970s | 130 |
+| 1980s | 156 |
+| 1990s | 199 |
+| 2000s | 289 |
+| 2010s | 181 |
+| 2020 to 2025 | 108 |
+
+The jump of the 1970s is gone: 134 in the 1960s, 130 in the 1970s. The counts still vary, and the first decade is low,
+but no longer because of the catalogue's lower limit. The last row covers six years, not ten.
+
+**Look before moving on.** Before you count earthquakes over time, find where the catalogue changes: its sources
+(`net`) and its smallest magnitude in each period. A count is only as complete as its least complete period. For
+this catalogue, M6 or more can be compared across the century; M4.5 only from 1973.
+
+Set the filter back to `"longitude" >= 92` and save the project. Part II uses all 46,804.
+
+## Checkpoint
+
+You are ready for Part II when all of these are true:
+
+1. `earthquakes` has the filter `"longitude" >= 92`, and the **Layers** panel shows `[46804]`.
+2. Select `"mag" >= 7`, then **Filter Current Selection** with `"depth" > 300`, leaves 20 selected.
+3. The group **User expressions** holds `WIB time`.
+4. `earthquakes` has the virtual field `decade`, and the 1970s count 3,190.
+5. `year("time") = 1973` selects 287 earthquakes, all with `net` `us`.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| The filter is refused, or **Test** reports an error | It uses a virtual field such as `country` | Filter on fields of the file, or on `$x`, `$y` |
+| A count is one higher than in this chapter | The layer filter is off | **Layer > Filter…**: `"longitude" >= 92` |
+| Earthquakes are missing from the table and the map | A filter is still set, for example `"mag" >= 6` | Set the filter back |
+| `decade` gives the year itself, such as 2018 | `/` was used, not `//` | `year("time") // 10 * 10` |
+| The legend shows no counts | **Show Feature Count** is off | Right-click the layer, tick **Show Feature Count** |
+| `WIB time` is missing on another computer | User expressions live in the user profile | **Export** them and **Import** them there |
+
+## What comes next
+
+Part I is done: you can read, calculate, take apart, convert, select and filter. Part II puts expressions to work
+on the map itself. Chapter 6 lets expressions decide the size of every earthquake, and checks that the legend still
+tells the truth.

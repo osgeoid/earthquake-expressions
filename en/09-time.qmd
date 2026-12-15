@@ -1,0 +1,183 @@
+---
+title: "Chapter 9: Time"
+glance:
+  build: "the Lombok sequence of 2018 played day by day, each earthquake staying 30 days and fading as it ages, with the date of the frame on the map"
+  needs: "the project `gempa.qgz` of Chapter 8"
+  time: "about 45 minutes"
+  level: "beginner to intermediate; Chapters 1 to 8 done"
+---
+
+# Chapter 9: Time
+
+A map of a century of earthquakes shows where, but not in which order. In July and August 2018 Lombok shook four
+times above magnitude 6: an M6.4 on 28 July, an M6.9 on 5 August, and on 19 August an M6.3 and another M6.9, all
+in UTC (ledger L7). On the map of Part II they lie on top of each other.
+
+The **Temporal Controller** of QGIS plays a layer as a film, one frame at a time. Expressions decide when each
+earthquake appears, how long it stays, and how it looks as it ages. This chapter ends Part II.
+
+**Learning objectives.** By the end of this chapter you will be able to:
+
+- give a layer a time with the **Temporal** page of its properties;
+- step through frames with the **Temporal Controller**, and say in which time zone its dates are;
+- let each feature stay visible for a while with a start and an end expression;
+- use `@map_start_time` and `@map_end_time` to fade a feature by its age, and to write the date on the map.
+
+**Before running** this chapter, open `gempa.qgz` from Chapter 8. In the **Layers** panel, untick `rings` and
+`depth lines`: this chapter is about the earthquakes alone, and those two copies have no time of their own.
+
+## 1. Give the layer a clock
+
+1. Open the properties of `earthquakes` and go to the page **Temporal**.
+2. Tick **Dynamic Temporal Control**.
+3. **Configuration**: **Single Field with Date/Time**. **Field**: `time`. Leave **Limits** at
+   **Include Start, Exclude End (default)** (ledger L40).
+4. Click **OK**.
+
+![The Temporal page: one field holds the time of each earthquake.](images/09-temporal-field.png){fig-alt="The layer properties on the page Temporal. Dynamic Temporal Control is ticked. Configuration: Single Field with Date/Time. Below it Limits, Include Start, Exclude End (default), Field, Event duration, and a check box Accumulate features over time."}
+
+A clock appears next to `earthquakes` in the **Layers** panel (ledger L40). Nothing else changes yet: the layer
+knows its time, but the map has not been given one.
+
+## 2. The Temporal Controller
+
+1. Click **Temporal Controller**, the clock button on the toolbar. Its panel opens.
+2. Click **Animated temporal navigation**, the third button at the top left of the panel.
+3. **Animation range**: `2018-07-01 00:00:00` **to** `2018-10-01 00:00:00`. **Step**: `1`, **days**.
+4. Click **Go to next frame**, or drag the slider, until the panel reads
+   **Current frame: 2018-08-19 00:00:00 ≤ t < 2018-08-20 00:00:00**.
+5. Zoom in on the north of Lombok.
+
+![The Temporal Controller on the frame of 19 August 2018.](images/09-controller.png){fig-alt="The Temporal Controller panel. Top row: four mode buttons, the third (animated) pressed, and the text Current frame: 2018-08-19 00:00:00 ≤ t < 2018-08-20 00:00:00. Second row: buttons Rewind, Previous, Reverse, Pause, Play, Next, Fast forward, a slider a little past the middle, and Loop. Third row: Animation range 2018-07-01 00:00:00 to 2018-10-01 00:00:00, Step 1.000 days."}
+
+Three months at one day a step make 92 frames, and frame 49 is 19 August (ledger L40). The map shows only the
+earthquakes of that day: 23 near Lombok, 27 in the whole layer (ledger L39).
+
+![19 August 2018, each earthquake as an instant. The M6.9 of that evening is there (2); the M6.9 of 5 August is not.](images/09-instant.png){fig-alt="The north of Lombok. A few small yellow circles in the north-east of the island and the sea to the north; one larger circle, marked 2, near the north-east coast. The rest of the island is empty."}
+
+The M6.9 of 19 August (2) is there. The M6.9 of 5 August is not: an earthquake is an instant, and on 19 August
+its instant is two weeks past.
+
+**In which time zone?** The date boxes of the **Temporal Controller** hold UTC, even on a computer set to WIB
+(ledger L40), and so does `time` (Chapter 4). A frame of "19 August" is 19 August in UTC: on the clocks of Lombok,
+from 08:00 WITA on 19 August to 08:00 WITA on 20 August. Write the range in UTC, as the catalogue does.
+
+## 3. Let each earthquake stay
+
+An aftershock sequence lasts weeks. Give each earthquake an end as well as a start.
+
+1. Open the properties of `earthquakes` again, page **Temporal**.
+2. **Configuration**: **Start and End Date/Time from Expressions**.
+3. **Start expression**:
+
+   ```
+   "time"
+   ```
+
+   **End expression**:
+
+   ```
+   "time" + to_interval('30 days')
+   ```
+
+4. Click **OK**.
+
+![Start and end from expressions: each earthquake lasts 30 days.](images/09-temporal-expressions.png){fig-alt="The Temporal page with Configuration: Start and End Date/Time from Expressions. A text says that features are rendered if the range of the Start and End expressions overlaps the map's temporal range, and that each event is considered as occurring from Start expression ≤ t < End expression. Start expression: time. End expression: \"time\" + to_interval('30 days')."}
+
+Each earthquake now lasts from its own time to 30 days later, and QGIS draws it on every frame that range
+overlaps (ledger L40). In the frame of 19 August, both M6.9 are on the map (1 and 2): 62 earthquakes near Lombok,
+146 in the whole layer (ledger L39).
+
+![19 August 2018 with 30 days per earthquake: the M6.9 of 5 August (1) and of 19 August (2).](images/09-thirty.png){fig-alt="The north of Lombok, now with many yellow circles across the north of the island and the sea north of it. A larger circle near the north coast in the middle is marked 1; another near the north-east coast is marked 2."}
+
+Behind the panel, QGIS turns these settings into a filter, as in Chapter 5. For this frame it reads (ledger L39):
+
+```
+(("time") <= make_datetime(2018,8,20,0,0,0)) AND (("time" + to_interval('30 days')) > make_datetime(2018,8,19,0,0,0))
+```
+
+The start is not after the end of the frame, and the end is after its start.
+
+## 4. Fade with age
+
+On the map of 19 August, an earthquake of that morning and one of three weeks ago look the same. Make the old
+ones paler.
+
+While QGIS draws a frame, three variables hold its time: `@map_start_time`, `@map_end_time`, and
+`@map_interval`, the length of a frame, here one day (ledger L39). An earthquake's age at the end of the frame is
+
+```
+day(@map_end_time - "time")
+```
+
+A datetime minus a datetime is an interval, and `day` gives its length in days: 14.51 for the M6.9 of 5 August
+in the frame of 19 August (ledger L39). `scale_linear` turns 0 to 30 days into an opacity of 255 down to 40, and
+`set_color_part` puts it into the colour of each class, `@symbol_color`:
+
+```
+set_color_part(@symbol_color, 'alpha', scale_linear(day(@map_end_time - "time"), 0, 30, 255, 40))
+```
+
+For the M6.9 of 5 August that is 151 out of 255 (ledger L39).
+
+1. On **Symbology**, open the symbol settings (the **Symbol** button) and click **Simple Marker** in the tree at the
+   top.
+2. Click the override button next to **Fill color**, choose **Edit…**, and type the expression above.
+3. Click **OK** twice, then **Apply**.
+
+![The same frame, with older earthquakes paler. The M6.9 of 5 August (1) has faded; the M6.9 of 19 August (2) has not.](images/09-fade.png){fig-alt="The north of Lombok as before. Most circles in the north-east are full yellow; the circle marked 1 near the middle of the north coast and many around it are pale cream. The circle marked 2 near the north-east coast is full yellow."}
+
+The yellow of `shallow` stays yellow, only thinner (ledger L40). As in Chapter 6, the legend does not follow an
+override.
+
+## 5. The date on the map
+
+A film needs a clock on screen. The title decoration can hold an expression.
+
+1. **View > Decorations > Title Label…**.
+2. Tick **Enable Title Label**.
+3. In **Title label text**, type (or build it with **Insert or Edit an Expression…**):
+
+   ```
+   [% format_date(@map_start_time, 'd MMMM yyyy') %]
+   ```
+
+4. Click **Apply**, then **OK**.
+
+![The Title Label with an expression between [% and %].](images/09-title-dialog.png){fig-alt="The Title Label dialog. Enable Title Label is ticked. The title label text is [% format_date(@map_start_time, 'd MMMM yyyy') %]. Below: a button Insert or Edit an Expression…, Font, Background bar color, Placement Top Center, Margin from edge 0 and 0 millimeters, and buttons OK, Cancel, Apply, Help."}
+
+![The frame of 19 August with its date at the top of the map.](images/09-title.png){fig-alt="A grey bar across the top of the map reads 19 August 2018. Below it, the faded map of the north of Lombok."}
+
+The text between `[%` and `%]` is evaluated as an expression. Now press **Play** in the panel and
+watch the sequence: the M6.4 of 28 July, the M6.9 of 5 August with a cloud of aftershocks, and the two shocks of
+19 August, each fading over 30 days.
+
+**Look before moving on.** A frame is a filter, and a filter can be counted. On the frame of 19 August, use
+**Select Features by Expression** (Chapter 5) with the filter of section 3. It selects 146 earthquakes, the number
+QGIS draws in the whole layer on this frame; with **Single Field** it would draw 27 (ledger L39).
+
+## Checkpoint
+
+You are ready for Chapter 10 when all of these are true:
+
+1. `earthquakes` has a clock in the **Layers** panel, with **Start and End Date/Time from Expressions** and an end of
+   `"time" + to_interval('30 days')`.
+2. The **Temporal Controller** runs from 2018-07-01 to 2018-10-01 in steps of 1 day, and the frame of 19 August
+   shows both M6.9.
+3. Older earthquakes are paler than new ones.
+4. The map shows the date of the frame at the top.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| The map is empty on every frame | The **Animation range** is not 2018, or the layer has no **Dynamic Temporal Control** | Check both |
+| Only the earthquakes of the day itself | **Configuration** is still **Single Field with Date/Time** | **Start and End Date/Time from Expressions**, with an end expression |
+| Nothing fades | The override is on another property, or the expression has an error | Open it again with **Edit…** next to **Fill color** |
+| The title shows the expression itself | `[%` or `%]` is missing | Write the expression between `[%` and `%]` |
+
+## What comes next
+
+Part II made the map show what is in the catalogue: size, colour, labels, shapes and time. Part III asks where the
+earthquakes happen, and why. Chapter 10 lets features look at each other: how many earthquakes fall in each
+province, how far each lies from a plate boundary, and how deep the slab is beneath it.

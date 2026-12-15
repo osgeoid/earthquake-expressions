@@ -1,0 +1,232 @@
+---
+title: "Chapter 10: Aggregates and overlays"
+glance:
+  build: "the province of each earthquake, a count of earthquakes per province, the distance of each to the nearest subduction boundary in km, and its place against the Slab2 surface"
+  needs: "the project `gempa.qgz` of Chapter 9, and `slab2_depth.tif` from `sample-data/`"
+  time: "about 60 minutes"
+  level: "intermediate; Chapters 1 to 9 done"
+---
+
+# Chapter 10: Aggregates and overlays
+
+Until now each expression looked at one earthquake at a time: its magnitude, its depth, its place. Part III asks
+where earthquakes happen, and why, and the answer lies in other layers. In which province is this earthquake? How
+many happened in Aceh? How far is it from the trench? Is it on the subducting plate, or in the plate above?
+
+QGIS answers with **overlay** functions, which look at the features of another layer that touch, contain or lie
+near the current one, and with **aggregates**, which sum up many features at once.
+
+**Learning objectives.** By the end of this chapter you will be able to:
+
+- find the features of another layer under a feature with `overlay_within` and `overlay_contains`, and read the
+  array they return;
+- count and summarise with `count(..., group_by:=, filter:=)`, `aggregate` and `array_max`;
+- find the nearest feature of another layer with `overlay_nearest`, and measure the distance to it in km;
+- read a raster value under each point with `raster_value`;
+- say why an overlay is slow, and keep it fast.
+
+**Before running** this chapter, open `gempa.qgz` from Chapter 9. In the **Temporal Controller**, click
+**Turn off temporal navigation**, the first button, so that every earthquake is drawn again. Copy `slab2_depth.tif`
+from `sample-data/` into `gempa/data`.
+
+## 1. Which province?
+
+1. Select `earthquakes` and open the **Field Calculator**.
+2. In the **Feature** box under the expression, type `36 km NW of Labuan Lombok` and choose the M6.9 of 5 August
+   2018 (Chapter 3 made `place` the display name).
+3. Type:
+
+   ```
+   overlay_within('provinces', "wadmpr")
+   ```
+
+![The province of the M6.9 of Lombok, as an array.](images/10-within.png){fig-alt="The expression box of the Field Calculator with overlay_within('provinces', \"wadmpr\"). Below it, Feature: 36 km NW of Labuan Lombok, Indonesia, and Preview: [ 'Nusa Tenggara Barat' ]."}
+
+`overlay_within` takes the name of another layer and an expression to evaluate there. It finds every province the
+earthquake lies within and returns the expression for each, as an **array**: `[ 'Nusa Tenggara Barat' ]`
+(ledger L41). For the M9.1 of 2004, at sea west of Aceh, it returns an empty array `[]`. Without the second
+argument, it returns only true or false.
+
+An earthquake lies in one province at most, so take the first element, and let QGIS keep the provinces in memory
+while it works through the layer:
+
+```
+array_first(overlay_within('provinces', "wadmpr", cache:=true))
+```
+
+![The first element of the array: a plain text.](images/10-first.png){fig-alt="The same Field Calculator with array_first(overlay_within('provinces', \"wadmpr\", cache:=true)). Preview: 'Nusa Tenggara Barat'."}
+
+The preview is now a plain text, `'Nusa Tenggara Barat'`; for the M9.1 of 2004 it is NULL (ledger L41). Add it as a
+virtual field `province` (**Text (string)**) and click **OK**.
+
+**Overlays are slow.** For each earthquake QGIS tests the point against the outline of every province near it, and
+the outlines are detailed. On the computer used for this tutorial, the province of all 46,804 earthquakes took
+52 seconds with `cache:=true`, and 194 seconds without (ledger L41). Opening the attribute table computes the
+virtual field for every row, so expect to wait. Two habits keep it fast:
+
+- **`cache:=true`**, as above.
+- **Cheap tests first.** `AND` stops at the first false. With **Select Features by Expression** (Chapter 5),
+
+  ```
+  "mag" >= 6 AND overlay_within('provinces', cache:=true)
+  ```
+
+  tests the provinces only for the M6+, and selects 304 earthquakes in under 3 seconds (ledger L41).
+
+![The 304 earthquakes of M6 or more that lie inside a province, selected.](images/10-selected.png){fig-alt="The QGIS window with the whole catalogue. A few hundred earthquakes on land are drawn in bright yellow as selected: along Sumatra, Java, Sulawesi, Halmahera and Papua; none at sea."}
+
+Chapter 3 found that "Indonesia" in `place` describes the nearest town, not the earthquake. Now the provinces
+answer (ledger L41):
+
+| | "Indonesia" in `place` | not in `place` |
+|---|---|---|
+| inside a province | 6,792 | 365 |
+| in no province | 28,049 | 11,598 |
+
+Only 7,157 earthquakes lie inside a province; 28,049 say "Indonesia" and lie at sea. And 88 inside Sulawesi Utara
+name a town in the Philippines.
+
+## 2. How many per province?
+
+Turn the question round: from each province, look at the earthquakes it contains.
+
+1. Open the **Field Calculator** on `provinces`.
+2. Add a virtual field `quakes` (**Integer (32 bit)**) with
+
+   ```
+   array_length(overlay_contains('earthquakes', "id", cache:=true))
+   ```
+
+3. And a virtual field `strongest` (**Decimal (double)**) with
+
+   ```
+   array_max(overlay_contains('earthquakes', "mag", cache:=true))
+   ```
+
+4. Open the attribute table of `provinces` and sort by `quakes`. Computing both takes about a minute.
+
+![Earthquakes per province, the most first.](images/10-provinces-table.png){fig-alt="The attribute table of provinces, sorted by quakes, largest first: Papua 1333 (strongest 7.9), Maluku 517 (7.08), Maluku Utara 482 (7.71), Papua Tengah 460 (7.1), Sulawesi Tengah 443 (7.5), Aceh 440 (8.6), Sumatera Utara 435 (6.4), Papua Pegunungan 390 (7.1)."}
+
+Papua has the most, 1,333; Kepulauan Riau and Jakarta have none (ledger L41). The counts add up to 7,157, the
+earthquakes inside a province. Aceh's strongest is the M8.6 of 2005 (Nias-Simeulue), not the M9.1 of 2004: that one
+lies at sea, in no province. "Within" means inside the polygon, and the polygon ends at the coast.
+
+`aggregate` does the same with any layer and any summary, and `@parent` is the province asking:
+
+```
+aggregate('earthquakes', 'max', "mag", filter:=within($geometry, geometry(@parent)))
+```
+
+For Nusa Tenggara Barat it gives 6.9, like `array_max` (ledger L41).
+
+Within one layer, `count` with `group_by` counts the features that share a value with the current one. On
+`earthquakes`, `count("id", group_by:="depth_class")` gives 1,807 on a deep earthquake and 32,716 on a shallow one,
+the counts of the legend of Chapter 6; `filter:="mag" >= 7` keeps 20 and 175 of them (ledger L41).
+
+## 3. How far from the trench?
+
+`plate_steps` holds the plate boundaries of PB2002 in short steps (ledger L10); the class `SUB` in `"STEPCLASS"`
+marks a subduction zone (ledger L43).
+Drag `plate_steps` from `indonesia.gpkg` into the **Layers** panel.
+
+```
+overlay_nearest('plate_steps', $geometry, filter:="STEPCLASS" = 'SUB')[0]
+```
+
+`overlay_nearest` returns the nearest feature (one, by default) as an array; `[0]` takes the first element, here
+its geometry. With `"PLATEBOUND"` instead of `$geometry`, it names the boundary: `SU/AU`, Sunda and Australia, for
+13,097 earthquakes (ledger L41).
+
+The distance is the trap of Chapter 8 again: `distance($geometry, …)` is in degrees, 1.4759 for the M9.1 of
+2004 (ledger L41). Use `shortest_line` to the boundary, move it into the UTM zone, and measure it there. Add a
+virtual field `subduction_km` (**Decimal (double)**):
+
+```
+with_variable('utm', 'EPSG:' || (if($y < 0, 32700, 32600) + floor(($x + 180) / 6) + 1),
+  length(transform(shortest_line($geometry,
+                                 overlay_nearest('plate_steps', $geometry, filter:="STEPCLASS" = 'SUB')[0]),
+                   'EPSG:4326', @utm)) / 1000)
+```
+
+The M9.1 of 2004 lies 163.4 km from the nearest subduction boundary, the M6.9 of Lombok 334.8 km (ledger L41).
+15,427 earthquakes lie within 100 km of one, and half lie within 161.8 km. Measured on the ellipsoid along the same
+lines, the UTM kilometres are at most 3.7 km off, for the longest lines (ledger L41).
+
+**Check it with Processing.** **Join attributes by nearest** (**Processing Toolbox**, group **Vector general**)
+does the same search as a tool.
+
+1. In `plate_steps`, select the subduction steps with **Select Features by Expression**: `"STEPCLASS" = 'SUB'`.
+2. Open **Join attributes by nearest**. **Input layer**: `earthquakes`. **Input layer 2**: `plate_steps`, with
+   **Selected features only**. **Maximum nearest neighbors**: 1. Click **Run**.
+3. In the attribute table of **Joined layer**, find the M9.1 of 2004.
+
+Its `distance` is 1.4759, in degrees, and the boundary step is the one the expression found (ledger L41). Over all
+earthquakes, `distance` matches `distance($geometry, …)` of the expression to within 1.4e-14 degrees. The joined
+layer has 53,861 rows, more than the 46,804 earthquakes: where an earthquake is equally near two steps that share
+an end, the tool keeps both (ledger L41).
+
+## 4. In the slab, or above it?
+
+`slab2_depth.tif` holds the Slab2 model: the depth of the surface of each subducting slab, in km, negative
+downwards (ledger L11, L42). Band 1 is the slab under Sumatra and Java. Drag it from `gempa/data` into the
+**Layers** panel, and untick it.
+
+```
+raster_value('slab2_depth', 1, $geometry)
+```
+
+returns the value of band 1 under each earthquake, or NULL where there is no slab: 23,596 earthquakes get a value
+(ledger L41). Under the M9.1 of 2004 the slab surface lies at -34.9 km; the earthquake was 30 km deep. Under the
+M6.9 of Lombok it lies at -144.2 km; that earthquake was 34 km deep.
+
+Compare the two, allowing 20 km either way, a margin chosen for this map:
+
+```
+CASE
+  WHEN raster_value('slab2_depth', 1, $geometry) IS NULL THEN NULL
+  WHEN "depth" < -raster_value('slab2_depth', 1, $geometry) - 20 THEN 'above the slab'
+  WHEN "depth" > -raster_value('slab2_depth', 1, $geometry) + 20 THEN 'below the slab surface'
+  ELSE 'at the slab surface'
+END
+```
+
+Duplicate `earthquakes`, call the copy `slab position`, and on **Symbology** choose **Categorized** with this
+expression as **Value** (the ε button). Click **Classify**. Untick `earthquakes`.
+
+![Sumatra, Java and the islands to the east: earthquakes at the slab surface (red), above it (blue) and below it (purple).](images/10-slab.png){fig-alt="The QGIS window over Sumatra, Java and Nusa Tenggara with the plate boundaries as thin lines. Red points fill a wide band along the west coast of Sumatra and south of Java, between the trench and the coast. Blue points run along the length of Sumatra inland and along Java, Bali and Lombok. Purple points cluster under the Java Sea and the Flores Sea, north of the islands. The legend: above the slab [4592], at the slab surface [10737], below the slab surface [8267]."}
+
+10,737 earthquakes lie at the slab surface, 4,592 above it and 8,267 below it (ledger L41). The red band between
+the trench and the coast is the plate interface, where the M9.1 of 2004 broke. The blue ones lie in the plate
+above: the Lombok shocks of 2018 among them, 110 km above a slab at 144 km. Of the earthquakes 300 km or deeper,
+1,131 of 1,197 lie below the slab surface (ledger L41): they happen inside the sinking plate, as the deep cluster
+under the Java Sea of Chapter 8 suggested.
+
+**Look before moving on.** Before you trust an overlay, ask what its NULL means. `province` is NULL at sea, not
+outside Indonesia. `raster_value` is NULL where band 1 has no slab, not where there is none: the slabs of
+Sulawesi, Halmahera and New Guinea are in bands 2 to 6, and Chapter 11 reads them all with arrays.
+
+## Checkpoint
+
+You are ready for Chapter 11 when all of these are true:
+
+1. `earthquakes` has a virtual field `province`; the M6.9 of Lombok reads Nusa Tenggara Barat, the M9.1 of 2004 NULL.
+2. Selecting `"mag" >= 6 AND overlay_within('provinces', cache:=true)` selects 304 earthquakes.
+3. `provinces` has `quakes` and `strongest`; Papua counts 1,333.
+4. `subduction_km` is 163.4 for the M9.1 of 2004.
+5. The layer `slab position` shows three classes, with 10,737 at the slab surface.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| The table freezes for a minute | A virtual field with an overlay is computed for every row | Wait, use `cache:=true`, and put a cheap test before it with `AND` |
+| `[ 'Nusa Tenggara Barat' ]` with brackets | `overlay_within` returns an array | `array_first(...)` |
+| Distances of 1 or 2 | `distance` works in degrees | The UTM expression of section 3 |
+| `raster_value` gives NULL everywhere | The raster layer is not in the project, or its name differs | Add `slab2_depth.tif`; the first argument is the layer name as the **Layers** panel shows it |
+| The map shows only some earthquakes | Temporal navigation from Chapter 9 is still on | **Turn off temporal navigation** in the **Temporal Controller** |
+
+## What comes next
+
+Overlays found the province, the plate boundary and the slab of every earthquake. Chapter 11 links earthquakes to
+each other: a main shock and its aftershocks, through relations and arrays, with all six bands of Slab2 read at
+once.

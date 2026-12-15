@@ -1,0 +1,36 @@
+field time: datetime | value of us1000g3ub : 2018-08-05T11:46:38.630Z
+Lombok box, July to September 2018: 82 earthquakes
+--- frame 19 August 2018, 00:00 to 24:00, time spec LocalTime
+single field: filter ("time" >= make_datetime(2018,8,19,0,0,0) AND "time" <= make_datetime(2018,8,20,0,0,0)) OR "time" IS NULL
+   27 in the layer, 23 in the Lombok box; M6.9 shown: ['19 August']
+expressions, 30 days: filter (("time") <= make_datetime(2018,8,20,0,0,0)) AND (("time" + to_interval('30 days')) > make_datetime(2018,8,19,0,0,0))
+   146 in the layer, 62 in the Lombok box; M6.9 shown: ['5 August', '19 August']
+   on 5 August M6.9: @map_start_time = PyQt6.QtCore.QDateTime(2018, 8, 19, 0, 0)
+   on 5 August M6.9: @map_end_time = PyQt6.QtCore.QDateTime(2018, 8, 20, 0, 0)
+   on 5 August M6.9: @map_interval = <QgsInterval: 8.64e+07 milliseconds>
+   on 5 August M6.9: format_date(@map_start_time, 'd MMMM yyyy') = 19 August 2018
+   on 5 August M6.9: @map_end_time - "time" = <QgsInterval: 1.2284e+09 milliseconds>
+   on 5 August M6.9: day(@map_end_time - "time") = 14.217608449074076
+   on 5 August M6.9: scale_linear(day(@map_end_time - "time"), 0, 30, 255, 40) = 153.10713944830246
+   us1000gdkn (19 August 23:29:55 UTC) drawn in the single-field frame: True
+--- frame 19 August 2018, 00:00 to 24:00, time spec UTC
+single field: filter ("time" >= make_datetime(2018,8,19,0,0,0) AND "time" <= make_datetime(2018,8,20,0,0,0)) OR "time" IS NULL
+   27 in the layer, 23 in the Lombok box; M6.9 shown: ['19 August']
+expressions, 30 days: filter (("time") <= make_datetime(2018,8,20,0,0,0)) AND (("time" + to_interval('30 days')) > make_datetime(2018,8,19,0,0,0))
+   146 in the layer, 62 in the Lombok box; M6.9 shown: ['5 August', '19 August']
+   on 5 August M6.9: @map_start_time = PyQt6.QtCore.QDateTime(2018, 8, 19, 0, 0, 0, 0, PyQt6.QtCore.Qt.TimeSpec(1))
+   on 5 August M6.9: @map_end_time = PyQt6.QtCore.QDateTime(2018, 8, 20, 0, 0, 0, 0, PyQt6.QtCore.Qt.TimeSpec(1))
+   on 5 August M6.9: @map_interval = <QgsInterval: 8.64e+07 milliseconds>
+   on 5 August M6.9: format_date(@map_start_time, 'd MMMM yyyy') = 19 August 2018
+   on 5 August M6.9: @map_end_time - "time" = <QgsInterval: 1.2536e+09 milliseconds>
+   on 5 August M6.9: day(@map_end_time - "time") = 14.509275115740742
+   on 5 August M6.9: scale_linear(day(@map_end_time - "time"), 0, 30, 255, 40) = 151.0168616705247
+   us1000gdkn (19 August 23:29:55 UTC) drawn in the single-field frame: True
+on us1000gdkn: make_datetime(2018,8,20,0,0,0) = PyQt6.QtCore.QDateTime(2018, 8, 20, 0, 0)
+on us1000gdkn: "time" <= make_datetime(2018,8,20,0,0,0) = 1
+on us1000gdkn: "time" <= to_datetime('2018-08-20T00:00:00+07:00') = 1
+scale_linear(45, 0, 30, 255, 40) = 40.0
+scale_linear(-1, 0, 30, 255, 40) = 255.0
+to_interval('30 days') = <QgsInterval: 2.592e+06 seconds>
+day(to_interval('30 days')) = 30.0
+set_color_part('255,0,0,255', 'alpha', 100) = 255,0,0,100

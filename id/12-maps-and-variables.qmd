@@ -1,0 +1,184 @@
+---
+title: "Bab 12: Map dan variabel"
+glance:
+  build: "label yang dikendalikan satu variabel proyek dan skala peta, aturan yang disimpan dalam variabel, dan waktu setempat setiap gempa di darat dari map zona waktu per provinsi"
+  needs: "proyek `gempa.qgz` dari Bab 11"
+  time: "sekitar 50 menit"
+  level: "menengah; Bab 1 sampai 11 sudah selesai"
+translated-from: 5df6ab873709
+---
+
+# Bab 12: Map dan variabel
+
+Angka 7 tertulis di dalam label Bab 7: `"mag" >= 7`. Untuk memberi label mulai dari M8, Anda mengedit ekspresinya.
+Jika ambang yang sama juga ada di sebuah filter dan sebuah gaya, Anda mengedit tiga ekspresi, dan satu terlewat.
+**Variabel** menyimpan nilai seperti itu di satu tempat. Sebagian variabel diisi QGIS sendiri: nama layer, skala
+peta. Variabel juga dapat memuat sebuah **map** (pasangan kunci dan nilai): bukan gambar, melainkan daftar kunci dan
+nilai, seperti zona waktu setiap provinsi.
+
+**Tujuan pembelajaran.** Setelah menyelesaikan bab ini, Anda akan dapat:
+
+- menemukan variabel dari cakupan global, proyek, dan layer, dan menyebutkan mana yang berlaku;
+- menetapkan variabel proyek dan variabel layer, dan memakainya dalam ekspresi;
+- membuat label bergantung pada skala peta dengan `@map_scale`;
+- menyimpan ekspresi dalam variabel dan menjalankannya dengan `eval`;
+- membuat map dari JSON dengan `json_to_map` dan mencari sebuah nilai dengan `map_get`.
+
+**Sebelum menjalankan** bab ini, buka `gempa.qgz` dari Bab 11. Di panel **Layers**, centang `earthquakes` dan hapus
+centang layer-layer Bab 10 dan 11, sehingga peta menampilkan gempa dan labelnya dari Bab 7.
+
+## 1. Variabel yang sudah Anda temui
+
+Setiap nama dengan `@` adalah variabel: `@element` dan `@parent` (Bab 10 dan 11), `@map_start_time` (Bab 9), `@utm`
+dari `with_variable` (Bab 8). Buka dialog ekspresi pada `earthquakes` dan buka grup **Variables** di daftar tengah:
+grup itu menampilkan variabel-variabel di tempat ini, beserta nilainya.
+
+Nilainya bergantung pada tempat ekspresi dijalankan (ledger L47):
+
+- `@layer_name` adalah `earthquakes`; `@qgis_version` adalah `4.4.0-Auckland`.
+- `@map_scale` adalah skala peta yang sedang digambar. Di **Field Calculator** tidak ada peta yang digambar, jadi
+  nilainya NULL.
+
+Variabel berada dalam **cakupan** (scope). **Project** ▸ **Properties** ▸ **Variables** menampilkan dua: **Global**
+(QGIS di komputer ini) dan **Project**. Halaman **Variables** di properti sebuah layer menambahkan yang ketiga,
+**Layer**. Jika dua cakupan memiliki variabel dengan nama yang sama, cakupan yang lebih sempit yang berlaku: layer
+mengalahkan proyek, proyek mengalahkan global.
+
+## 2. Variabel proyek
+
+1. **Project** ▸ **Properties** ▸ **Variables**. Klik tanda tambah hijau di kanan bawah, beri nama variabel baru itu
+   `strong`, beri nilai `7`, dan klik **OK**.
+2. Buka halaman **Labels** dari `earthquakes`. Di ekspresi label Bab 7, ganti `"mag" >= 7` dengan
+   `"mag" >= @strong`.
+
+Tidak ada yang berubah di peta, dan justru itulah ujiannya: `"mag" >= @strong` bernilai benar untuk 221 gempa, sama
+dengan `"mag" >= 7` (ledger L47). Nilainya disimpan sebagai teks `'7'`; perbandingan dengan angka tetap berjalan.
+
+Sekarang ubah `strong` menjadi `8` di **Project Properties**. Peta hanya mempertahankan label 16 gempa M8 ke atas; di
+jendela ini QGIS menempatkan 11 di antaranya (ledger L48). Kembalikan ke `7`.
+
+![Dengan `strong` bernilai 8, hanya gempa M8 ke atas yang diberi label.](images/12-whole-8.png){fig-alt="Jendela QGIS dengan seluruh kawasan. Label besar hanya untuk gempa terkuat: M9.1 26 Dec 2004 2004 Great Sumatra-Andaman Islands Earthquake, M8.4 12 Sep 2007 2007 Bengkulu Earthquake, M8.3 19 Aug 1977 1977 Sumba, Indonesia Earthquake, M8.5 1 Feb 1938 1938 Banda Sea Earthquake, M8.1 21 Dec 1939 1939 Sulawesi Earthquake, M8.2 24 Jan 1965 1965 Ceram Sea Earthquake, M8.2 26 May 1914 1914 Biak Earthquake, tiga gempa Mindanao, dan satu yang terpotong di tepi kiri."}
+
+![Project Properties, Variables: variabel proyek dari bab ini di bagian bawah cakupan Project.](images/12-project-variables.png){fig-alt="Halaman Variables di Project Properties. Tabel dengan kolom Variable dan Value. Global tertutup. Di bawah Project, variabel bawaan dalam huruf miring seperti project_title, project_units 'degrees' dan project_vertical_crs, dan di bagian bawah tiga variabel dalam huruf biasa: province_zones dengan teks JSON yang diawali {\"1\": \"Asia/Jakarta\", rule '\"mag\" >= @strong AND \"depth\" > 300', dan strong '7'. Tombol tanda tambah hijau di kanan bawah."}
+
+Variabel dalam huruf miring adalah milik QGIS sendiri; milik Anda dalam huruf biasa (ledger L48).
+
+## 3. Variabel layer yang berlaku
+
+Buka **Properties** dari `earthquakes`, halaman **Variables**, dan tambahkan `strong` dengan nilai `8` di bawah
+**Layer**.
+
+![Variabel layer strong = 8 pada earthquakes.](images/12-layer-variables.png){fig-alt="Halaman Variables di properti layer earthquakes. Global dan Project tertutup; di bawah Layer, variabel bawaan layer, layer_crs 'EPSG:4326', layer_crs_ellipsoid, layer_id dan layer_name 'earthquakes' dalam huruf miring, dan strong '8' dalam huruf biasa."}
+
+Sekarang `earthquakes` melihat 8 dan hanya memberi label M8+, sementara layer lain tetap melihat 7 dari proyek
+(ledger L47, L48). Variabel layer adalah cara memberi satu layer nilainya sendiri tanpa menyentuh layer lain. Hapus
+lagi variabel layer itu dengan tombol tanda kurang, sehingga variabel proyek yang berlaku.
+
+## 4. Label yang mengikuti skala
+
+Pada skala seluruh kawasan, label gempa M6 akan mengubur peta. Setelah diperbesar ke Lombok, tempatnya cukup.
+`@map_scale` memuat penyebut skala peta yang sedang digambar: sekitar 19,6 juta untuk seluruh kawasan di jendela yang
+dipakai di sini, sekitar 541.000 untuk Lombok bagian utara (ledger L48). Ubah kondisi label menjadi:
+
+```
+CASE WHEN "mag" >= @strong OR ("mag" >= 6 AND @map_scale < 3000000) THEN …
+```
+
+dengan `…` adalah sisa label dari Bab 7. Pada seluruh kawasan tidak ada yang berubah: 221 gempa memenuhi syarat.
+Perbesar ke Lombok, di bawah 1:3.000.000, dan setiap gempa M6 memenuhi syarat (ledger L47).
+
+![Lombok bagian utara pada 1:541.067: gempa M6 kini memiliki label.](images/12-lombok.png){fig-alt="Jendela QGIS yang diperbesar ke Lombok. Label untuk M6.1 30 May 1979 22 km NW of Gili Air, M6.2 20 Oct 1979 28 km WNW of Gili Air, M6.3 17 Dec 1979 20 km WNW of Senggigi, M6.4 28 Jul 2018 33 km NNW of Labuan Lombok, M6.9 5 Aug 2018 36 km NW of Labuan Lombok dan M6.3 19 Aug 2018 19 km NNW of Labuan Lombok. Scale 1:541067 di bilah status."}
+
+Tujuh gempa dalam tampilan ini memenuhi syarat, dan QGIS menempatkan 6 label: gempa M6,9 tanggal 19 Agustus terlalu
+dekat dengan yang lain (ledger L47, L48).
+
+## 5. Ekspresi dalam variabel
+
+Variabel dapat memuat teks sebuah ekspresi. Tambahkan variabel proyek `rule` dengan nilai
+
+```
+"mag" >= @strong AND "depth" > 300
+```
+
+`@rule` saja mengembalikan teks itu. `eval` menjalankannya sebagai ekspresi: **Select Features by Expression**
+dengan `eval(@rule)` memilih 20 gempa kuat dan dalam (ledger L47). Ubah `strong` atau edit `rule`, maka setiap
+ekspresi yang memakai `eval(@rule)` ikut berubah.
+
+## 6. Map zona waktu
+
+Bab 4 mengubah waktu ke WIB, WITA, dan WIT, tetapi belum dapat mengatakan menurut jam mana sebuah gempa dirasakan:
+itu bergantung pada provinsinya (ledger L12), dan Bab 10 sudah menemukan provinsinya. **Map** dalam ekspresi QGIS
+adalah daftar kunci yang masing-masing memiliki satu nilai, ditulis `map('key', 'value', …)`. Map yang panjang lebih
+mudah disimpan sebagai JSON dalam variabel proyek.
+
+Kode provinsi di `kdppum` diawali dengan kelompok pulau: `1` Sumatra, `2` Kepulauan Riau, `3` Jawa, `5` Bali dan
+Nusa Tenggara, `6` Kalimantan, `7` Sulawesi, `8` Maluku, `9` Papua. Kalimantan terbagi antara WIB dan WITA, jadi
+memerlukan dua angka. Tambahkan variabel proyek `province_zones` dengan nilai ini, dalam satu baris (ledger L46):
+
+```
+{"1": "Asia/Jakarta", "2": "Asia/Jakarta", "3": "Asia/Jakarta", "5": "Asia/Makassar",
+ "61": "Asia/Pontianak", "62": "Asia/Pontianak", "63": "Asia/Makassar", "64": "Asia/Makassar",
+ "65": "Asia/Makassar", "7": "Asia/Makassar", "8": "Asia/Jayapura", "9": "Asia/Jayapura"}
+```
+
+Pada `provinces`, tambahkan virtual field `zone` (**Text (string)**):
+
+```
+with_variable('zones', json_to_map(@province_zones),
+  coalesce(map_get(@zones, left("kdppum", 2)), map_get(@zones, left("kdppum", 1))))
+```
+
+`json_to_map` mengubah teks itu menjadi map; `map_get` mencari sebuah kunci, dan mengembalikan NULL bila kunci itu
+tidak ada. Jadi ekspresi ini mencoba dua angka pertama, dan bila keduanya bukan kunci,
+angka pertama saja (ledger L47). Untuk Nusa Tenggara Barat, kode `52`: `map_get(@zones, '52')` adalah NULL, `map_get(@zones, '5')` adalah
+`Asia/Makassar`. **Categorized** pada `zone`:
+
+![Provinsi menurut zona waktu, dari map dalam variabel proyek.](images/12-zones.png){fig-alt="Provinsi-provinsi Indonesia diwarnai dalam empat kategori: Sumatra dan Jawa biru (Asia/Jakarta [16]), Kalimantan Barat dan Tengah biru pucat (Asia/Pontianak [2]), Kalimantan Timur, Selatan, dan Utara, Sulawesi, Bali, dan Nusa Tenggara jingga (Asia/Makassar [12]), Maluku dan Papua hijau (Asia/Jayapura [8])."}
+
+16 provinsi mendapat Asia/Jakarta, 2 Asia/Pontianak, 12 Asia/Makassar, dan 8 Asia/Jayapura (ledger L47, L48).
+
+Sekarang gempanya. Buka **Field Calculator** pada `earthquakes`, pilih gempa M6,9 Lombok di **Feature**, lalu ketik:
+
+```
+with_variable('zone', array_first(overlay_within('provinces', "zone", cache:=true)),
+  format_date(convert_timezone("time", timezone_from_id(@zone)), 'd MMMM yyyy HH:mm t', 'id'))
+```
+
+![Waktu setempat gempa M6,9 Lombok, menurut jam provinsinya.](images/12-local.png){fig-alt="Kotak ekspresi Field Calculator dengan ekspresi di atas. Feature: 36 km NW of Labuan Lombok, Indonesia. Preview: '5 Agustus 2018 19:46 WITA'."}
+
+Pratinjaunya `5 Agustus 2018 19:46 WITA`, sama dengan yang ditemukan Bab 4 secara manual. Gempa Pundong, pada pukul
+22.53 UTC tanggal 26 Mei 2006, dirasakan pada `27 Mei 2006 05:53 WIB`, pagi berikutnya (ledger L47, L48). Bahasa
+`'id'` membuat `t` menulis WIB, WITA, dan WIT; tanpa itu, QGIS dalam bahasa Inggris menulis `GMT+8` (ledger L27).
+Tambahkan sebagai virtual field `local_time`: 7.157 gempa mendapat waktu setempat, dan gempa di laut, yang tidak
+berada di provinsi mana pun, mendapat NULL. Pada 2.509 di antaranya, tanggal setempat berbeda dari tanggal UTC
+(ledger L47). Field ini memerlukan sekitar satu menit untuk mengisi tabel atribut, seperti provinsi di Bab 10.
+
+**Lihat dulu sebelum lanjut.** Variabel menyembunyikan nilainya. Bila ekspresi dengan variabel memberi jawaban yang
+mengejutkan, buka dialog ekspresi di tempat ekspresi itu berjalan dan lihat variabelnya di grup **Variables**:
+apakah nilainya yang Anda tetapkan, atau variabel layer dengan nama yang sama, atau NULL karena tidak ada peta?
+
+## Checkpoint
+
+Anda siap untuk Bab 13 bila semua hal ini benar:
+
+1. Proyek memiliki variabel `strong` (7), `rule`, dan `province_zones`.
+2. Dengan `strong` bernilai 8, hanya M8+ yang berlabel; kembali ke 7, M7+.
+3. Setelah diperbesar ke Lombok, gempa-gempa M6 tahun 2018 memiliki label.
+4. `eval(@rule)` memilih 20 gempa.
+5. `provinces` diwarnai dalam empat zona, dan gempa M6,9 Lombok tertulis `5 Agustus 2018 19:46 WITA`.
+
+## Pemecahan masalah
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| Sebuah variabel bernilai NULL | Salah eja, atau ditetapkan di cakupan atau proyek lain | Periksa grup **Variables** di dialog ekspresi |
+| Sebuah layer mengabaikan nilai proyek | Ada variabel layer dengan nama yang sama | Hapus di halaman **Variables** layer itu |
+| `@map_scale` bernilai NULL di **Field Calculator** | Tidak ada peta yang sedang digambar di sana | Pakai di label, gaya, dan filter peta |
+| `eval(@rule)` mengembalikan teks | `@rule` dipakai tanpa `eval` | `eval(@rule)` |
+| `zone` bernilai NULL untuk setiap provinsi | Nama variabel salah eja, atau nilainya bukan JSON di atas | Salin lagi nilainya, dalam satu baris |
+| `GMT+8` sebagai pengganti WITA | `t` menamai zona dalam bahasa QGIS | Tambahkan `'id'` ke `format_date` |
+
+## Selanjutnya
+
+Bagian III selesai: setiap gempa kini mengetahui provinsinya, batas lempengnya, slab-nya, gempa utamanya, dan jamnya.
+Bagian IV menaruh ekspresi di semua tempat lain di QGIS. Bab 13 dimulai dengan formulir, map tip, dan action.

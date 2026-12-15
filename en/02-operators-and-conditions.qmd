@@ -1,0 +1,329 @@
+---
+title: "Chapter 2: Operators and conditions"
+glance:
+  build: "a selection by expression, a virtual field `depth_class` made with `CASE`, and a map of the earthquakes coloured by depth"
+  needs: "the project `gempa.qgz` of Chapter 1"
+  time: "about 50 minutes"
+  level: "beginner; Chapter 1 done"
+---
+
+# Chapter 2: Operators and conditions
+
+Chapter 1 asked what is in the catalogue. This chapter asks questions of it: which earthquakes are deep, which are
+strong, which were measured the same way. Each question is a **condition**: an expression whose answer, for every
+earthquake, is true or false. QGIS uses conditions everywhere: to select features, to filter a table or a layer, to
+decide which rule of a style draws a feature, and which label is shown.
+
+At the end of the chapter, every earthquake has a depth class, and the map shows where the shallow, intermediate and
+deep earthquakes are. That map already holds the main idea of Part III of this tutorial.
+
+**Learning objectives.** By the end of this chapter you will be able to:
+
+- calculate with `+ - * / ^ // %`, and say in which order QGIS works them out;
+- compare values with `= <> < > <= >=`, and know what comes out of a comparison;
+- select features with an expression;
+- join conditions with `AND`, `OR` and `NOT`, with parentheses where they matter;
+- test against a list with `IN`, a pattern with `LIKE` and `ILIKE`, and a range with `BETWEEN`;
+- sort features into classes with `CASE` and `if`, and turn a value into `NULL` with `nullif`;
+- colour a layer by a virtual field.
+
+**Before running** this chapter, open `gempa.qgz` from Chapter 1. It holds `earthquakes` (46,805 features) with the
+virtual field `depth_text`, above `provinces`.
+
+## 1. One earthquake too far
+
+When you added the catalogue in Chapter 1, the map first showed the whole layer, and it reached far beyond Indonesia
+(ledger L21).
+
+![The whole catalogue, before zooming in. Indonesia is the crowd of points at the right; one point (1) lies on its own, far to the left.](images/02-whole-layer.png){fig-alt="The QGIS window with only the layer earthquakes. The map is mostly white. At the far right, the earthquakes of Indonesia form a small brown cluster. At the far left, halfway up, a single brown point is circled in red and marked 1."}
+
+The catalogue was downloaded for a box from 92° to 143° East (ledger L1). A point to the left of 92° should not be
+there. Find it with a condition:
+
+1. Select `earthquakes` in the **Layers** panel.
+2. Choose **Edit > Select > Select Features by Expression…** (Ctrl+F3).
+3. Type `"longitude" < 92`. The preview says 0 for the first earthquake: its longitude, 102, is not less than 92.
+4. Click **Select Features**, then **Close**.
+
+![Select by Expression: the same expression dialog as in the field calculator, with Zoom to Features and Select Features at the bottom.](images/02-select-dialog.png){fig-alt="The dialog earthquakes - Select by Expression. On the left, the expression box holds \"magType\" ILIKE 'mb'; below it the operator buttons, Feature: ms, and Preview: 0. In the middle a search box and the groups of functions. At the bottom: Help on the left, and Zoom to Features, Select Features with a small arrow, and Close on the right."}
+
+One earthquake is selected (ledger L20). Open the attribute table, and at the bottom left switch **Show All Features**
+to **Show Selected Features**: `nc21364840`, 17 May 2004, magnitude 3.38 `ml`, "12 km NNE of Cayucos, California"
+(ledger L20). It is the only earthquake in the file below magnitude 4.5, and the only one outside the box (ledger L3).
+The download asked for neither; the catalogue gave it anyway. Remember it: Chapter 5 removes it for good.
+
+Clear the selection: **Edit > Select > Deselect Features from All Layers**, or Ctrl+Alt+A.
+
+### What a condition gives back
+
+In the preview, a condition says 1 when it is true and 0 when it is false. QGIS treats 1 as true and 0 as false;
+**Select Features** keeps every feature for which the expression gives true. And as Chapter 1 showed, a condition
+about a `NULL` value gives `NULL`, which is not true, so that feature is never selected.
+
+## 2. Calculating
+
+Before comparing, a short look at calculating. In the **Feature** box of the dialog, the earthquakes are listed by
+their magnitude type (ledger L21). To try the operators on one earthquake you know, filter the attribute table with `"mag" >= 9`:
+it keeps one, the earthquake of 26 December 2004 that the catalogue calls the "2004 Great Sumatra-Andaman Islands
+Earthquake", M9.1 at 30 km deep (ledger L20). The results below are
+for that earthquake.
+
+| Expression | Result (ledger L20) | Operator |
+|---|---|---|
+| `"mag" + 1` | 10.1 | add |
+| `"mag" / 2` | 4.55 | divide |
+| `"mag" ^ 2` | 82.80999999999999 | power: 9.1 squared |
+| `"depth" // 10` | 3 | divide, keep the whole number |
+| `"depth" % 10` | 0 | the remainder of a division |
+| `"mag" - 4.5 * 2` | 0.09999999999999964 | multiply first, then subtract |
+| `("mag" - 4.5) * 2` | 9.2 | parentheses first |
+
+Two things to see:
+
+- **Order.** As in school arithmetic, `^` comes first, then `* / // %`, then `+ -`. `"mag" - 4.5 * 2` is
+  9.1 minus 9. Put parentheses whenever you mean another order, and whenever you are not sure.
+- **Long decimals.** 9.1 squared is 82.81, but the preview shows 82.80999999999999. Computers keep decimal numbers in
+  binary, where 9.1 cannot be stored exactly, so a calculation can end a tiny step away from the true value. For a
+  map this does not matter; Chapter 3 rounds numbers before they are shown.
+
+## 3. Comparing
+
+A comparison puts two values side by side and answers true or false.
+
+| Operator | Means | Example |
+|---|---|---|
+| `=` | equal | `"mag" = 7` keeps 35 earthquakes |
+| `<>` | not equal | `"mag" <> 7` keeps 46,770 |
+| `<`, `>` | less, greater | `"longitude" < 92` keeps 1 |
+| `<=`, `>=` | less or equal, greater or equal | `"mag" >= 7` keeps 221 |
+
+The counts are from ledger L20. 35 and 46,770 make 46,805: `mag` has no `NULL`, so a condition and its opposite
+cover the whole layer. With `depth`, as Chapter 1 showed, they do not.
+
+**Compare numbers with numbers, and text with text.** Text is compared letter by letter, like words in a
+dictionary. `'9' < '10'` is false, because the letter 9 comes after the letter 1; `9 < 10` is true (ledger L20).
+QGIS turns text into a number when one side is a number, so `"mag" > '8'` works, but write `"mag" > 8` and there is
+nothing to guess.
+
+### Capital letters count
+
+Chapter 1 found three magnitude types that differ only in capitals: `mb`, `mB` and `Mb`. Select by expression with
+each:
+
+| Expression | Selects (ledger L20) |
+|---|---|
+| `"magType" = 'mb'` | 38,305 |
+| `"magType" = 'mB'` | 9 |
+| `"magType" = 'Mb'` | 1 |
+| `"magType" ILIKE 'mb'` | 38,315 |
+
+`=` compares text exactly, capitals included. `ILIKE` compares without minding capitals, so it selects all three:
+38,305 + 9 + 1 = 38,315. `lower("magType") = 'mb'` gives the same 38,315 (ledger L20): `lower` turns every letter
+into a small one before comparing.
+
+Whether the three are one method is a question about the catalogue, not about QGIS. USGS describes `mb` as the
+short-period body-wave magnitude, used for most earthquakes of about M4 to 6.5; its page on magnitude types does not
+list `mB` (ledger L18). In this file, all nine `mB` earthquakes are from 1905 to 1917 and come from the same
+historical source, and the one `Mb` is from 2013 (ledger L20). What QGIS gives you is the choice: `=` when capitals
+matter, `ILIKE` when they do not.
+
+After each selection, the status bar at the bottom of the window says how many features are selected.
+
+![After selecting with "magType" ILIKE 'mb': the selected earthquakes are yellow, and the status bar (1) counts them.](images/02-status-count.png){fig-alt="The QGIS window with earthquakes above provinces. Almost every earthquake on the map is yellow, a few are grey. At the bottom left, next to the search box Type to locate, the status bar reads in grey: 38315 features selected on layer earthquakes. A red 1 marks it."}
+
+## 4. AND, OR, NOT
+
+Conditions join into larger ones:
+
+- `A AND B` is true when both are true.
+- `A OR B` is true when at least one is true.
+- `NOT A` is true when A is false.
+
+| Expression | Selects (ledger L20) |
+|---|---|
+| `"mag" >= 7 AND "depth" > 300` | 20 |
+| `"mag" >= 7 OR "depth" > 300` | 2,008 |
+
+Twenty earthquakes of M7 or more began deeper than 300 km. The `OR` gives the 221 strong earthquakes and the 1,807
+deep ones, with the 20 that are both counted once: 221 + 1,807 - 20 = 2,008.
+
+### Parentheses
+
+`AND` is worked out before `OR`, as `*` before `+`. Ask for the moment magnitudes `mw` and `mww` of M8 or more:
+
+| Expression | Selects (ledger L20) |
+|---|---|
+| `"magType" = 'mw' OR "magType" = 'mww' AND "mag" >= 8` | 2,745 |
+| `("magType" = 'mw' OR "magType" = 'mww') AND "mag" >= 8` | 15 |
+
+The first reads as "`mw` of any magnitude, or `mww` of M8 or more": the 2,742 `mw` earthquakes and 3 more. Only the
+second asks the intended question. **When an expression has both `AND` and `OR`, put parentheses.**
+
+## 5. Lists, patterns and ranges
+
+### IN
+
+`IN` tests a value against a list. The moment magnitudes of the catalogue are `mw`, `mww`, `mwc`, `mwb` and `mwr`
+(ledger L18):
+
+```
+"magType" IN ('mw', 'mww', 'mwc', 'mwb', 'mwr')
+```
+
+It selects 8,151 earthquakes; `NOT IN` with the same list selects the other 38,654 (ledger L20). One `IN` is shorter,
+and harder to get wrong, than four `OR`s.
+
+### LIKE and ILIKE
+
+`LIKE` compares text with a pattern. In a pattern, `%` stands for any text, even none, and `_` for exactly one
+character.
+
+| Expression | Selects (ledger L20) | Why |
+|---|---|---|
+| `"magType" LIKE 'mw%'` | 8,151 | `mw` followed by anything: the same five types as the `IN` above |
+| `"magType" LIKE 'mw_'` | 5,409 | `mw` and one more letter: `mww`, `mwc`, `mwb`, `mwr`, but not `mw` |
+| `"magType" LIKE 'MW%'` | 0 | `LIKE` minds capitals |
+| `"place" ILIKE '%lombok%'` | 130 | `lombok` anywhere, in any capitals |
+
+`LIKE '%lombok%'`, with a small l, selects nothing, because the catalogue writes `Lombok` (ledger L20). With text
+typed by people, `ILIKE` is usually the safer choice.
+
+### BETWEEN
+
+`BETWEEN` tests a range, and **includes both ends**. `"depth" BETWEEN 0 AND 70` means `"depth" >= 0 AND "depth" <= 70`.
+That matters when ranges meet:
+
+| Expression | Selects (ledger L20) |
+|---|---|
+| `"depth" BETWEEN 0 AND 70` | 32,717 |
+| `"depth" BETWEEN 70 AND 300` | 12,318 |
+| `"depth" BETWEEN 300 AND 700` | 1,824 |
+
+Together that is 46,859, but only 46,800 earthquakes have a depth. The 42 earthquakes at exactly 70 km and the 17 at
+exactly 300 km are each counted twice (ledger L20). For classes that must not overlap, use `<` on one side and `<=`
+on the other, as the next section does.
+
+## 6. Classes with CASE
+
+USGS divides earthquakes by depth into three zones: **shallow**, 0 to 70 km; **intermediate**, 70 to 300 km; and
+**deep**, 300 to 700 km (ledger L17). `CASE` sorts every earthquake into one of them:
+
+```
+CASE
+  WHEN "depth" IS NULL THEN 'unknown'
+  WHEN "depth" <= 70 THEN 'shallow'
+  WHEN "depth" <= 300 THEN 'intermediate'
+  ELSE 'deep'
+END
+```
+
+`CASE` tries its `WHEN` lines from the top. The first condition that is true gives the result, and the others are
+not tried. If none is true, `ELSE` gives the result. So an earthquake at 50 km is `shallow` at the second line; one
+at 150 km fails the second line and is `intermediate` at the third; one at 500 km fails all three and is `deep`.
+Each depth falls into exactly one class: the second line has already taken 70 km, so the third gets only what lies
+above 70.
+
+Open the field calculator (Ctrl+I) and type the expression; you can break it over several lines, as above. Then:
+
+1. **Output field name**: `depth_class`.
+2. **Output field type**: **Text (string)**. **Output field length** turns grey (ledger L21).
+3. Click **OK**.
+
+![The CASE of the depth classes in the field calculator. The first earthquake has no depth, so the preview says 'unknown'.](images/02-case.png){fig-alt="The Field Calculator. At the top: Create virtual field ticked, Output field name depth_class, Output field type Text (string). The expression box holds the CASE over five lines: WHEN \"depth\" IS NULL THEN 'unknown', WHEN \"depth\" <= 70 THEN 'shallow', WHEN \"depth\" <= 300 THEN 'intermediate', ELSE 'deep', END. Feature: ms, Preview: 'unknown'. At the bottom: This layer does not support adding new provider fields. You can only add virtual fields."}
+
+### Order and NULL
+
+The order of the lines is part of the meaning. Two mistakes are worth trying once, in the preview or as a filter:
+
+- **Lines in the wrong order.** Put the 300 km line before the 70 km line, and every earthquake with a depth is
+  `intermediate`: 44,993 of them, and not one `shallow` (ledger L20). A depth of 50 km is less than 300, and that
+  line comes first.
+- **No `NULL` line.** Leave out `WHEN "depth" IS NULL`, and the five earthquakes without a depth fail every
+  comparison and land in `ELSE`: `deep` then counts 1,812 instead of 1,807 (ledger L20). An unknown depth would be
+  drawn as a deep earthquake. With `CASE`, give `NULL` its own line, first.
+
+### if: a CASE with one question
+
+For a single condition, `if` is shorter. `if("mag" >= 7, 'M7 or more', 'below M7')` gives its second value when the
+condition is true and its third when it is not. For the 2004 earthquake it gives `'M7 or more'` (ledger L20).
+
+### nullif: when a value means "unknown"
+
+`nullif` is the opposite of `coalesce` in Chapter 1: it turns one chosen value into `NULL`. Why would you want that?
+When the data cannot tell how deep an earthquake began, the location program may fix the depth, and USGS writes that
+33 km is often used as such a default for shallow earthquakes (ledger L18). In the catalogue, 8,132 earthquakes are
+at exactly 33 km (ledger L20). Some were surely located at 33 km; many probably had it fixed.
+
+```
+nullif("depth", 33)
+```
+
+gives `NULL` for those 8,132, and the depth for all others: `nullif("depth", 33) IS NULL` selects 8,137, the 8,132
+and the five without a depth (ledger L20). Whether to treat 33 km as unknown is a judgement, and the catalogue gives
+only a hint: 8,114 of the 8,132 have no `depthError`, but so do 10,092 other earthquakes (ledger L20). This tutorial
+keeps the depths as USGS gives them, and uses `nullif` only to ask the question.
+
+## 7. The map by depth
+
+Now let the map show the classes.
+
+1. Double-click `earthquakes` in the **Layers** panel to open its properties, and go to **Symbology**.
+2. At the top, change **Single Symbol** to **Categorized**.
+3. **Value**: `depth_class`.
+4. Click **Classify**, at the bottom left (ledger L21). Four classes appear, with random colours.
+5. Double-click the symbol of each class to change its colour. The picture uses yellow for `shallow`, red for
+   `intermediate`, dark purple for `deep`, and grey for `unknown`. Size 1 mm, without a stroke, keeps 46,805 points
+   readable.
+6. Click **OK**.
+
+With **Show Feature Count** on (Chapter 1), the **Layers** panel counts each class.
+
+![The earthquakes coloured by depth class. Shallow in yellow, intermediate in red, deep in dark purple.](images/02-depth-classes.png){fig-alt="The QGIS window. In the Layers panel, earthquakes [46805] with four classes: shallow [32717] yellow, intermediate [12276] red, deep [1807] dark purple, unknown [5] grey; provinces below. On the map, yellow points cover the arcs south of Sumatra and Java and most of the east. Red points lie in bands just inside the yellow ones, under Sumatra and Java and around the Banda Sea and the Molucca Sea. Dark purple points form a thin line north of Java and Bali, a curve inside the Banda Sea, and a line running north from the Molucca Sea towards the Philippines."}
+
+Shallow 32,717, intermediate 12,276, deep 1,807, unknown 5: together 46,805 (ledger L21). And the colours do not mix
+at random. Along Sumatra and Java, the shallow earthquakes lie on the ocean side, the intermediate ones further
+towards land, and the deep ones in a thin line north of Java, under the Java Sea. Earthquakes get deeper the further
+they are from the ocean. USGS explains why: every earthquake deeper than 70 km lies inside a slab of lithosphere
+sinking into the Earth's mantle (ledger L17). Part III draws those slabs.
+
+**Look before moving on.** Is this box a busy place? USGS publishes the number of earthquakes of M7 or more in the
+whole world for every year from 2000 to 2021: 330 together (ledger L19). Select by expression
+
+```
+"mag" >= 7 AND year("time") BETWEEN 2000 AND 2021
+```
+
+(`year` takes the year out of a date; Chapter 4 is about dates). It selects 65 (ledger L20): about one in five of the
+world's strongest earthquakes of those 22 years began in this box, which also takes in the southern Philippines and
+part of Papua New Guinea.
+
+Save the project.
+
+## Checkpoint
+
+You are ready for Chapter 3 when all of these are true:
+
+1. Select by expression `"longitude" < 92` selects 1 earthquake, in California.
+2. `"magType" ILIKE 'mb'` selects 38,315, and `"magType" = 'mb'` 38,305.
+3. `("magType" = 'mw' OR "magType" = 'mww') AND "mag" >= 8` selects 15.
+4. `earthquakes` has the virtual field `depth_class`, and the **Layers** panel shows shallow [32717], intermediate
+   [12276], deep [1807] and unknown [5].
+5. `"mag" >= 7 AND "depth" > 300` selects 20.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Every earthquake with a depth is `intermediate` | The 300 km line comes before the 70 km line | Put the `WHEN` lines from the smallest depth to the largest |
+| `deep` counts 1,812 | The `CASE` has no `IS NULL` line | Add `WHEN "depth" IS NULL THEN 'unknown'` as the first line |
+| A selection with `AND` and `OR` is far too large | `AND` is worked out first | Put parentheses around the `OR` |
+| `LIKE` finds nothing | The capitals differ | Use `ILIKE` |
+| Ranges with `BETWEEN` add up to more than the layer | `BETWEEN` includes both ends | Use `<` on one side and `<=` on the other, or a `CASE` |
+| `'9' < '10'` is false | Both are text, compared letter by letter | Compare numbers without quotes |
+| **Classify** shows a class with no colour, or none | **Value** is not `depth_class` | Choose `depth_class` and click **Classify** again |
+
+## What comes next
+
+Every earthquake now has a class, and the map shows depth at a glance. Chapter 3 turns to text and numbers: it
+rounds magnitudes, writes depths with units, takes apart the `place` field, and finds out which earthquakes the
+catalogue places in Indonesia.

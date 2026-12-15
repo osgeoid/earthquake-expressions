@@ -1,0 +1,258 @@
+---
+title: "Bab 4: Tanggal dan zona waktu"
+glance:
+  build: "dua virtual field yang menulis waktu setiap gempa sehingga tidak bisa salah dibaca, dalam UTC dan dalam Waktu Indonesia Barat"
+  needs: "proyek `gempa.qgz` dari Bab 3"
+  time: "sekitar 50 menit"
+  level: "pemula; Bab 1 sampai 3 sudah selesai"
+translated-from: 2015bf8a6dde
+---
+
+# Bab 4: Tanggal dan zona waktu
+
+Pada Sabtu malam, 28 Juli 2018, menurut jam Greenwich, gempa bermagnitudo 6,4 mengguncang Lombok. Di Lombok saat itu
+sudah Minggu pagi. Keduanya benar, dan katalog hanya memberikan yang pertama: USGS mencatat setiap waktu dalam UTC
+(ledger L14). Siapa pun yang melaporkan, memetakan, atau menghitung gempa untuk orang di Indonesia harus mengubah
+waktu itu menjadi waktu di jam mereka, dan harus tahu kapan tanggalnya berganti di tengah jalan.
+
+Bab ini membahas field `time`: jenis nilai apa yang dimuatnya, cara menuliskannya agar tidak bisa salah dibaca, cara
+memindahkannya ke zona waktu Indonesia, serta cara membandingkan dan menghitung dengannya. Di sepanjang jalan ada dua
+jebakan yang tidak memberi tanda: zona waktu yang diambil QGIS dari komputer Anda, dan perbandingan yang mengabaikan
+zona waktu.
+
+**Tujuan pembelajaran.** Setelah menyelesaikan bab ini, Anda akan dapat:
+
+- mengurai tanggal dan waktu dengan `year`, `month`, `day`, `hour`, dan `day_of_week`;
+- menulis tanggal dalam bentuk apa pun dengan `format_date`, dalam bahasa Inggris atau bahasa Indonesia;
+- mengubah waktu ke WIB, WITA, atau WIT dengan `convert_timezone` dan `timezone_from_id`;
+- membedakan waktu yang dikonversi dari waktu yang digeser;
+- menyaring berdasarkan tanggal tanpa terjebak zona waktu;
+- mengukur berapa lama yang lalu sesuatu terjadi dengan `age`, dan membaca waktu yang diberikan sebagai angka dengan
+  `datetime_from_epoch`.
+
+**Sebelum menjalankan** bab ini, buka `gempa.qgz` dari Bab 3. Nama tampilan (display name) `earthquakes` adalah
+`place`.
+
+## 1. Isi `time`
+
+Buka tabel atribut dan lebarkan kolom `time`. Gempa pertama tertulis `1/5/00 19:00:00 (UTC)` (ledger L27). `(UTC)`
+menandakan bahwa QGIS mengetahui zona waktu nilai itu. Tanggal pendeknya, dengan bulan lebih dahulu dan tahun dua
+angka, adalah bentuk dari pengaturan komputer (Bab 1).
+
+Nilainya sendiri bukan teks itu. `time` adalah field **Date & Time** (ledger L26): sebuah saat, disimpan sebagai
+tanggal, waktu, dan zona waktu. Ubah menjadi teks, dan Anda melihat bentuk lengkapnya. Di kalkulator field, pilih
+gempa utama Lombok di kotak **Feature** (ketik `36 km NW of Labuan Lombok`, seperti di Bab 3), lalu ketik
+`"time" || ''`:
+
+```
+'2018-08-05T11:46:38.630Z'
+```
+
+Tahun, bulan, hari, `T`, jam, menit, detik dan milidetik, serta `Z` untuk UTC (ledger L26). Satuan terbesar ada di
+depan, sehingga teks ini terurut sesuai urutan waktu, dan tidak bisa salah dibaca.
+
+Bagian-bagiannya dikeluarkan dengan fungsi:
+
+| Ekspresi | Lombok M6,9 (ledger L26) |
+|---|---|
+| `year("time")` | 2018 |
+| `month("time")` | 8 |
+| `day("time")` | 5 |
+| `hour("time")` | 11 |
+| `minute("time")` | 46 |
+| `day_of_week("time")` | 0 |
+
+`day_of_week` menghitung dari Minggu, yaitu 0, sampai Sabtu, 6: gempa M6,4 tanggal 28 Juli bernilai 6 (ledger L26).
+
+## 2. Menulis tanggal
+
+`format_date` menulis tanggal dalam bentuk yang Anda gambarkan dengan huruf:
+
+| Ekspresi | Hasil (ledger L26) |
+|---|---|
+| `format_date("time", 'yyyy-MM-dd HH:mm:ss')` | `'2018-08-05 11:46:38'` |
+| `format_date("time", 'dd/MM/yyyy')` | `'05/08/2018'` |
+| `format_date("time", 'd MMMM yyyy')` | `'5 August 2018'` |
+| `format_date("time", 'dddd d MMMM yyyy', 'id')` | `'Minggu 5 Agustus 2018'` |
+
+`yyyy` adalah tahun dengan empat angka; `MM` bulan dengan dua angka, `MMMM` namanya; `dd` hari dengan dua angka, `d`
+dengan angka sebanyak yang diperlukan, `dddd` nama harinya; `HH`, `mm`, dan `ss` jam (0 sampai 23), menit, dan detik.
+Nilai ketiga menyebut bahasa: dengan `'id'`, nama-namanya dalam bahasa Indonesia.
+
+Perbaiki tanggal pendek dari Bab 1 dengan virtual field. Di kalkulator field:
+
+1. **Output field name**: `utc_text`; **Output field type**: **Text (string)**.
+2. Ekspresi: `format_date("time", 'yyyy-MM-dd HH:mm:ss t')`.
+3. **OK**.
+
+`t` di akhir menulis zona waktunya: `UTC` (ledger L27). Gempa pertama sekarang tertulis `1900-01-05 19:00:00 UTC`,
+dan tidak ada yang akan membacanya sebagai tahun 2000.
+
+## 3. Zona waktu
+
+Indonesia memiliki tiga zona waktu, yang ditetapkan oleh Keputusan Presiden 41/1987 mulai 1 Januari 1988 (ledger L12):
+
+| Zona | Lebih maju dari UTC | Wilayah dalam Keppres |
+|---|---|---|
+| WIB, Waktu Indonesia Barat | 7 jam | Sumatera, Jawa dan Madura, Kalimantan Barat dan Kalimantan Tengah |
+| WITA, Waktu Indonesia Tengah | 8 jam | Kalimantan Timur dan Selatan, Bali, Nusa Tenggara Barat dan Timur, Sulawesi |
+| WIT, Waktu Indonesia Timur | 9 jam | Maluku dan Irian Jaya |
+
+Gempa M6,9 tanggal 5 Agustus terletak di Provinsi Nusa Tenggara Barat (ledger L26), jadi jam di sekitarnya
+menunjukkan WITA.
+
+`convert_timezone` memindahkan waktu ke zona lain. Fungsi ini memerlukan zona sebagai nilai, yang dibuat
+`timezone_from_id` dari sebuah nama. Nama-namanya adalah nama dalam basis data zona waktu internasional (ledger L25):
+`Asia/Jakarta` untuk WIB, `Asia/Makassar` untuk WITA, `Asia/Jayapura` untuk WIT. `timezone_from_id('WITA')` tidak
+berhasil: "'WITA' is not a valid time zone ID" (ledger L26).
+
+Pilih gempa M6,4 tanggal 28 Juli di kotak **Feature**: ketik `33 km NNW of Labuan Lombok`. Lalu ketik
+
+```
+format_date(
+  convert_timezone("time", timezone_from_id('Asia/Makassar')),
+  'dddd d MMMM yyyy, HH:mm t', 'id')
+```
+
+Di kalkulator field, cari `convert_timezone` dan klik untuk membaca bantuannya.
+
+![Gempa pendahuluan M6,4 menurut jam di Lombok: Minggu, 29 Juli 2018, pukul 06.47 WITA.](images/04-convert.png){fig-alt="Field Calculator. Kotak ekspresi berisi format_date(convert_timezone(\"time\", timezone_from_id('Asia/Makassar')), 'dddd d MMMM yyyy, HH:mm t', 'id'). Feature: 33 km NNW of Labuan Lombok, Indonesia; Preview: 'Minggu 29 Juli 2018, 06:47 WITA'. Di tengah, grup Date and Time terbuka dengan convert_timezone tersorot. Bantuan di kanan: function convert_timezone, converts a datetime object to a different timezone; sintaksis convert_timezone(datetime, timezone); sebuah contoh yang mengubah ke UTC+10."}
+
+`'Minggu 29 Juli 2018, 06:47 WITA'` (ledger L27). Dalam UTC, gempa yang sama terjadi pada Sabtu, 28 Juli, pukul
+22.47 (ledger L26). Laporan yang bertanggal UTC menaruhnya pada hari yang tidak dialami orang Lombok.
+
+### Nama zonanya
+
+Dengan bahasa `'id'`, `t` menulis `WITA`. Tanpa bahasa, atau dengan `'en'`, `t` menulis `GMT+8` (ledger L27). Untuk
+label atau laporan, jangan serahkan nama zona kepada `t`: tulis sendiri.
+
+```
+format_date(convert_timezone("time", timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd HH:mm') || ' WIB'
+```
+
+Jadikan virtual field: **Output field name** `wib_text`, **Text (string)**. Field ini memberi setiap gempa waktu
+menurut jam di Jakarta. Mengapa Jakarta untuk semuanya? Karena zona yang tepat untuk setiap gempa bergantung pada
+provinsi tempatnya, dan laut tidak memiliki provinsi. Bab 10 menemukan provinsi setiap gempa; sampai saat itu, satu
+jam untuk seluruh katalog menjaga waktu-waktunya tetap dapat dibandingkan.
+
+Saring tabel atribut dengan `"place" ILIKE '%lombok%' AND year("time") = 2018`.
+
+![Gempa Lombok tahun 2018 dalam UTC dan WIB. Gempa pendahuluan pukul 22.47 UTC tanggal 28 Juli jatuh pada 29 Juli di Jakarta.](images/04-table-after.png){fig-alt="Tabel atribut dengan kolom time, utc_text, wib_text, dan mag. Baris pertama: 3/30/18 16:10:45 (UTC), 2018-03-30 16:10:45 UTC, 2018-03-30 23:10 WIB, 4.6. Baris kedua: 7/28/18 22:47:38 (UTC), 2018-07-28 22:47:38 UTC, 2018-07-29 05:47 WIB, 6.4. Baris-baris berikutnya adalah gempa susulan tanggal 28 dan 29 Juli, magnitudo 4,7 sampai 5,4, semuanya pada 29 Juli dalam WIB."}
+
+Tanggal berganti untuk setiap gempa setelah pukul 17.00 UTC: 13.812 dari 46.805 gempa memiliki tanggal WIB yang
+berbeda dari tanggal UTC-nya, dan 34 bahkan berbeda tahun (ledger L26).
+
+### Mengonversi, bukan menambah
+
+Coba `"time" + to_interval('8 hours')` untuk gempa M6,9. Hasilnya 19:46:38, jam yang benar untuk Lombok, tetapi
+masih bertanda UTC (ledger L26). Itu saat yang lain: delapan jam setelah gempa. `convert_timezone` mempertahankan
+saatnya dan mengganti jam tempat saat itu dibaca; waktu hasil konversi dikurangi `"time"` adalah 0 milidetik
+(ledger L26). Pakai `convert_timezone`, dan tambahkan interval hanya untuk mengatakan "delapan jam kemudian".
+
+### Gempa lama
+
+Zona dalam Keppres berlaku sejak 1988, dan sebelumnya jam di Indonesia diatur secara berbeda. Basis data zona waktu
+internasional mencatatnya: jam di Jakarta 7 jam 7 menit 12 detik lebih maju dari Greenwich sampai 1923, dan berubah
+tujuh kali sebelum menetap pada WIB, 7 jam, pada 1964; Kalimantan Barat memakai WITA sampai 1 Januari 1988
+(ledger L25). Dalam pengujian untuk bab ini, QGIS menambahkan 7 jam untuk Asia/Jakarta pada setiap tanggal dari 1900
+sampai 2018 (ledger L27). Jadi untuk gempa sebelum 1964, `wib_text` adalah waktu dalam WIB masa kini, bukan yang
+ditunjukkan jam pada masa itu.
+
+## 4. Membandingkan tanggal
+
+### Tanggal dalam filter
+
+Tanggal dapat ditulis sebagai teks dalam filter: `"time" >= '2018-08-05'` menyisakan 7.880 gempa (ledger L26), yaitu
+gempa sejak tengah malam UTC tanggal 5 Agustus 2018.
+
+`make_datetime(2018, 8, 5, 0, 0, 0)` dan `to_datetime('2018-08-05')` membangun tanggal yang sama, tetapi **dalam zona
+waktu komputer Anda**. Di komputer yang membuat tutorial ini, zonanya GMT+7 (ledger L26); di komputer Anda mungkin
+lain. Tulis zonanya di dalam teks, maka tanggalnya sama di mana pun: `to_datetime('2018-08-05T00:00:00Z')` adalah
+tengah malam UTC (ledger L26).
+
+### Perbandingan mengabaikan zona waktu
+
+Ketik kedua ekspresi ini di pratinjau:
+
+```
+to_datetime('2018-08-05T07:00:00+07:00') - to_datetime('2018-08-05T00:00:00Z')
+to_datetime('2018-08-05T07:00:00+07:00') = to_datetime('2018-08-05T00:00:00Z')
+```
+
+Pukul 07.00 di zona yang 7 jam lebih maju adalah tengah malam UTC: saat yang sama. Selisihnya 0 milidetik, tetapi
+`=` menjawab salah (false), dan `>` menjawab benar (true) (ledger L26). Di QGIS 4.4.0, `=`, `<`, dan `>` di antara
+dua waktu membandingkan angka yang ditunjukkan jam dan mengabaikan zonanya. Maka
+`"time" >= make_datetime(2018, 8, 5, 0, 0, 0)` menyisakan 7.880, sama dengan filter pada teks, padahal di komputer
+ini `make_datetime` itu adalah pukul 17.00 UTC tanggal 4 Agustus, dan gempa sejak 17.00 UTC berjumlah 7.882
+(ledger L26).
+
+Aturan yang membuat Anda aman: **bandingkan waktu yang dibaca pada jam yang sama**. Biarkan `"time"` dalam UTC dan
+tulis batasnya dalam UTC. Untuk bertanya tentang tanggal menurut jam Indonesia, konversikan `"time"` dan bandingkan
+dengan tanggal itu:
+
+```
+convert_timezone("time", timezone_from_id('Asia/Jakarta')) >= '2018-08-05'
+```
+
+menyisakan 7.882 (ledger L26): dua lebih banyak, yang terjadi sebelum tengah malam UTC tetapi setelah tengah malam di
+Jakarta.
+
+### Bagian tanggal dalam filter
+
+Untuk tahun dan bulan utuh, bagian-bagian tanggal adalah cara paling sederhana.
+`"place" ILIKE '%lombok%' AND year("time") = 2018` menyisakan 58 gempa, dan dengan `AND month("time") = 8`, 35:
+bulan Agustus dalam rangkaian gempa Lombok (ledger L26).
+
+## 5. Berapa lama yang lalu
+
+`age` memberikan waktu di antara dua saat, sebagai **interval**. `now()` adalah saat ini:
+
+```
+age(now(), "time")
+```
+
+Interval bukan angka, tetapi `year`, `day`, dan `hour` mengubahnya menjadi angka: `year(age(now(), "time"))` adalah
+umur dalam tahun, dengan desimal. Diukur dari 15 Desember 2026, gempa M6,9 berumur 8,36 tahun, dan `floor` dari
+angka itu adalah 8 (ledger L26). Karena `now()` terus berjalan, hasilnya pun berubah; ekspresi dengan `now()` memberi
+jawaban lain besok.
+
+`to_interval` menulis interval sebagai teks. `age(now(), "time") < to_interval('10 years')` memilih gempa sepuluh
+tahun terakhir; diukur dari 15 Desember 2026, jumlahnya 9.422 (ledger L26).
+
+### Waktu sebagai angka
+
+Sebagian data menyimpan waktu sebagai jumlah milidetik sejak 1 Januari 1970 UTC. File GeoJSON rangkaian gempa Lombok
+di `sample-data/` melakukannya (ledger L7). `epoch("time")` memberikan angka itu untuk gempa M6,9, 1533469598630, dan
+`datetime_from_epoch(1533469598630)` mengubahnya kembali menjadi tanggal (ledger L26). Seperti `make_datetime`,
+`datetime_from_epoch` menampilkan hasilnya dalam zona waktu komputer: 18:46:38 di komputer dengan WIB, saat yang sama
+dengan 11:46:38 UTC.
+
+Simpan proyek.
+
+## Checkpoint
+
+Anda siap untuk Bab 5 bila semua hal ini benar:
+
+1. `utc_text` gempa pertama bertuliskan `1900-01-05 19:00:00 UTC`.
+2. Untuk gempa M6,4 `33 km NNW of Labuan Lombok`, pratinjau di bagian 3 menunjukkan `'Minggu 29 Juli 2018, 06:47 WITA'`.
+3. `wib_text` gempa yang sama bertuliskan `2018-07-29 05:47 WIB`.
+4. `"time" >= '2018-08-05'` memilih 7.880, dan filter yang sama pada waktu Jakarta 7.882.
+5. `"place" ILIKE '%lombok%' AND year("time") = 2018 AND month("time") = 8` memilih 35.
+
+## Pemecahan masalah
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| `timezone_from_id` memberi galat | `'WITA'` dan `'WIB'` bukan nama zona | `'Asia/Makassar'`, `'Asia/Jakarta'`, `'Asia/Jayapura'` |
+| Waktu setempat sudah benar tetapi bertanda UTC | Interval ditambahkan, bukan dikonversi | Pakai `convert_timezone` |
+| Zona tertulis GMT+8 | `t` menamai zona dalam bahasa QGIS | Tambahkan `'id'`, atau tulis `' WITA'` sendiri |
+| Filter tanggal menyisakan beberapa gempa terlalu banyak atau terlalu sedikit | Batasnya dalam zona yang berbeda dari field-nya | Bandingkan UTC dengan UTC, atau hasil konversi dengan hasil konversi |
+| Komputer lain mendapat hitungan berbeda dengan `make_datetime` | `make_datetime` memakai zona waktu komputer | Tulis tanggalnya sebagai `'2018-08-05T00:00:00Z'` |
+| `day_of_week` satu lebih kecil | Fungsi ini menghitung dari Minggu = 0 | Minggu 0, Senin 1, Sabtu 6 |
+| Waktu setempat untuk tahun 1930 berbeda dari catatan lama | QGIS memakai selisih masa kini untuk setiap tanggal | Lihat bagian 3, "Gempa lama" |
+
+## Selanjutnya
+
+Katalog sekarang memiliki sebuah kalimat, sebuah kota, sebuah negara, dan dua jam untuk setiap gempa. Bab 5 menutup
+Bagian I dengan seleksi dan filter: bab itu membuang gempa dari California untuk selamanya, menyimpan ekspresi untuk
+dipakai lagi, dan menghitung gempa per dekade, untuk melihat kapan katalog mulai lengkap.

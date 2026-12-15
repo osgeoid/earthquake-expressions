@@ -1,0 +1,30 @@
+04-table-before: title 'Attribute Table', 46805 rows; columns ['time', 'latitude', 'longitude', 'depth', 'mag', 'magType', 'nst', 'gap']; first: 1/5/00 19:00:00 (UTC) | -3 | 102 | NULL | 7 | ms | NULL | NULL
+04-convert: typed into Feature, list shows ['33 km NNW of Labuan Lombok, Indonesia']
+04-convert: picker on 38902 (wanted 38902), place '33 km NNW of Labuan Lombok, Indonesia'
+04-convert: 'earthquakes — Field Calculator' expression 'format_date(convert_timezone("time", timezone_from_id(\'Asia/Makassar\')), \'dddd d MMMM yyyy, HH:mm t\', \'id\')'; labels: Output field name | Output field length | Output field type | Precision | Preview: | 'Minggu 29 Juli 2018, 06:47 WITA' | Feature | This layer does not support adding new provider fields. You can only add virtual fields.
+04-convert: checkboxes '\n' | ( | ) | * | + | - | -- | / | = | Apply | Cancel | Clear | Create virtual field | Edit | Export | Help | Import | OK | Only update 0 selected features | Remove | Save | Show Help | ^ | ||
+04-table-after: title 'Attribute Table', 58 rows; columns ['time', 'latitude', 'longitude', 'depth', 'mag', 'magType', 'nst', 'gap']; first: 3/30/18 16:10:45 (UTC) | -8.8919 | 116.8008 | 127.07 | 4.6 | mb | NULL | 73
+gui 1900-01-05 19:00:00 UTC: Asia/Jakarta 1900-01-06 02:00:00 GMT+7 | Asia/Makassar 1900-01-06 03:00:00 GMT+8 | Asia/Pontianak 1900-01-06 02:00:00 GMT+7 | Asia/Jayapura 1900-01-06 04:00:00 GMT+9
+gui 1920-03-17 18:37:05 UTC: Asia/Jakarta 1920-03-18 01:37:05 GMT+7 | Asia/Makassar 1920-03-18 02:37:05 GMT+8 | Asia/Pontianak 1920-03-18 01:37:05 GMT+7 | Asia/Jayapura 1920-03-18 03:37:05 GMT+9
+gui 1935-01-22 14:56:50 UTC: Asia/Jakarta 1935-01-22 21:56:50 GMT+7 | Asia/Makassar 1935-01-22 22:56:50 GMT+8 | Asia/Pontianak 1935-01-22 21:56:50 GMT+7 | Asia/Jayapura 1935-01-22 23:56:50 GMT+9
+gui 1943-02-21 18:10:13 UTC: Asia/Jakarta 1943-02-22 01:10:13 GMT+7 | Asia/Makassar 1943-02-22 02:10:13 GMT+8 | Asia/Pontianak 1943-02-22 01:10:13 GMT+7 | Asia/Jayapura 1943-02-22 03:10:13 GMT+9
+gui 1946-01-07 06:14:05 UTC: Asia/Jakarta 1946-01-07 13:14:05 GMT+7 | Asia/Makassar 1946-01-07 14:14:05 GMT+8 | Asia/Pontianak 1946-01-07 13:14:05 GMT+7 | Asia/Jayapura 1946-01-07 15:14:05 GMT+9
+gui 1955-02-14 16:53:22 UTC: Asia/Jakarta 1955-02-14 23:53:22 GMT+7 | Asia/Makassar 1955-02-15 00:53:22 GMT+8 | Asia/Pontianak 1955-02-14 23:53:22 GMT+7 | Asia/Jayapura 1955-02-15 01:53:22 GMT+9
+gui 1963-01-02 14:56:07 UTC: Asia/Jakarta 1963-01-02 21:56:07 GMT+7 | Asia/Makassar 1963-01-02 22:56:07 GMT+8 | Asia/Pontianak 1963-01-02 21:56:07 GMT+7 | Asia/Jayapura 1963-01-02 23:56:07 GMT+9
+gui 1965-01-04 11:29:49 UTC: Asia/Jakarta 1965-01-04 18:29:49 GMT+7 | Asia/Makassar 1965-01-04 19:29:49 GMT+8 | Asia/Pontianak 1965-01-04 18:29:49 GMT+7 | Asia/Jayapura 1965-01-04 20:29:49 GMT+9
+gui 1970-01-04 08:31:22 UTC: Asia/Jakarta 1970-01-04 15:31:22 GMT+7 | Asia/Makassar 1970-01-04 16:31:22 GMT+8 | Asia/Pontianak 1970-01-04 15:31:22 GMT+7 | Asia/Jayapura 1970-01-04 17:31:22 GMT+9
+gui 1987-01-01 16:25:34 UTC: Asia/Jakarta 1987-01-01 23:25:34 GMT+7 | Asia/Makassar 1987-01-02 00:25:34 GMT+8 | Asia/Pontianak 1987-01-01 23:25:34 GMT+7 | Asia/Jayapura 1987-01-02 01:25:34 GMT+9
+gui 1988-01-03 06:17:02 UTC: Asia/Jakarta 1988-01-03 13:17:02 GMT+7 | Asia/Makassar 1988-01-03 14:17:02 GMT+8 | Asia/Pontianak 1988-01-03 13:17:02 GMT+7 | Asia/Jayapura 1988-01-03 15:17:02 GMT+9
+gui 1990-01-01 14:10:03 UTC: Asia/Jakarta 1990-01-01 21:10:03 GMT+7 | Asia/Makassar 1990-01-01 22:10:03 GMT+8 | Asia/Pontianak 1990-01-01 21:10:03 GMT+7 | Asia/Jayapura 1990-01-01 23:10:03 GMT+9
+gui 2018-01-01 00:52:30 UTC: Asia/Jakarta 2018-01-01 07:52:30 GMT+7 | Asia/Makassar 2018-01-01 08:52:30 GMT+8 | Asia/Pontianak 2018-01-01 07:52:30 GMT+7 | Asia/Jayapura 2018-01-01 09:52:30 GMT+9
+gui to_datetime('2018-08-05T07:00:00+07:00') = to_datetime('2018-08-05T00:00:00Z') -> 0
+gui to_datetime('2018-08-05T07:00:00+07:00') > to_datetime('2018-08-05T00:00:00Z') -> 1
+gui format_date(make_datetime(2018, 8, 5, 0, 0, 0), 'yyyy-MM-dd HH:mm t') -> 2018-08-05 00:00 GMT+7
+gui format_date(to_datetime('2018-08-05T11:46:38Z'), 'HH:mm t') -> 11:46 UTC
+gui format_date(convert_timezone(to_datetime('2018-08-05T11:46:38Z'), timezone_from_id('Asia/Makassar')), 'HH:mm t') -> 19:46 GMT+8
+gui format_date(convert_timezone(to_datetime('2018-08-05T11:46:38Z'), timezone_from_id('Asia/Makassar')), 'HH:mm t', 'id') -> 19:46 WITA
+gui format_date(convert_timezone(to_datetime('2018-08-05T11:46:38Z'), timezone_from_id('Asia/Makassar')), 'HH:mm t', 'en') -> 19:46 GMT+8
+gui format_date(convert_timezone(to_datetime('1900-01-05T19:00:00Z'), timezone_from_id('Asia/Jakarta')), 'HH:mm t', 'id') -> 02:00 WIB
+gui format_date(convert_timezone(to_datetime('1987-01-01T16:25:34Z'), timezone_from_id('Asia/Pontianak')), 'HH:mm t', 'id') -> 23:25 WITA
+gui format_date(convert_timezone(to_datetime('2018-08-05T11:46:38Z'), timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd HH:mm') || ' WIB' -> 2018-08-05 18:46 WIB
+gui @qgis_locale -> en

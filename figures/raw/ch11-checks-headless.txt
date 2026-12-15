@@ -1,0 +1,96 @@
+--- 0. layers: earthquakes 46804, lombok_2018 162
+   lombok_2018 fields: id (String), mag (Real), place (String), time (Integer64), updated (Integer64), tz (String), url (String), detail (String), felt (Integer), cdi (Real), mmi (Real), alert (String), status (String), tsunami (Integer), sig (Integer), net (String), code (String), ids (String), sources (String), types (String), nst (String), dmin (Real), rms (Real), gap (Integer), magType (String), type (String), title (String)
+   lombok_2018 geometry type: 1001 | first event: us2000fyae
+   "time" on us1000g3ub: 1533469598630
+   datetime_from_epoch("time") on us1000g3ub: PyQt6.QtCore.QDateTime(2018, 8, 5, 18, 46, 38, 630)
+   format_date(datetime_from_epoch("time"), 'yyyy-MM-dd HH:mm:ss t') on us1000g3ub: 2018-08-05 18:46:38 WIB
+   format_date(convert_timezone(datetime_from_epoch("time"), timezone_from_id('Asia/Makassar')), 'yyyy-MM-dd HH:mm:ss t') on us1000g3ub: 2018-08-05 19:46:38 WITA
+   format_date(convert_timezone(datetime_from_epoch("time"), timezone_from_id('UTC')), 'yyyy-MM-dd HH:mm:ss t') on us1000g3ub: 2018-08-05 11:46:38 UTC
+   "types" on us1000g3ub: ,dyfi,general-text,ground-failure,impact-text,losspager,moment-tensor,origin,phase-data,shakemap,
+   string_to_array("types", ',') on us1000g3ub: ['', 'dyfi', 'general-text', 'ground-failure', 'impact-text', 'losspager', 'moment-tensor', 'origin', 'phase-data', 'shakemap', '']
+   array_filter(string_to_array("types", ','), @element <> '') on us1000g3ub: ['dyfi', 'general-text', 'ground-failure', 'impact-text', 'losspager', 'moment-tensor', 'origin', 'phase-data', 'shakemap']
+   array_contains(string_to_array("types", ','), 'shakemap') on us1000g3ub: True
+   array_length(array_filter(string_to_array("ids", ','), @element <> '')) on us1000g3ub: 2
+   "ids" on us1000g3ub: ,us1000g3ub,iscgem612456510,
+   z($geometry) on us1000g3ub: 34.0
+   "felt" on us1000g3ub: 802
+   "magType" on us1000g3ub: mww
+   "tz" on us1000g3ub: None
+   events with 'shakemap' in types: 10
+   number of ids per event: [(1, 146), (2, 16)]
+   in earthquakes too (same id): 82 | M4.5+ in lombok_2018: 82 | M4.5+ in earthquakes inside the Lombok box and dates: 82
+   M6+ in lombok_2018: [('us2000ggbs', 6.4, 'mww', '2018-07-28T22:47:38.740000+00:00'), ('us1000g3ub', 6.9, 'mww', '2018-08-05T11:46:38.630000+00:00'), ('us1000gcvr', 6.3, 'mww', '2018-08-19T04:10:22.640000+00:00'), ('us1000gda5', 6.9, 'mww', '2018-08-19T14:56:27.490000+00:00')]
+   magnitudes 5.5 to 6: [5.5, 5.5, 5.5, 5.6, 5.8, 5.9]
+--- 1. the main shock of each event: array_last(aggregate('lombok_2018', 'array_agg', "id",
+  filter:="mag" >= 6 AND "time" <= attribute(@parent, 'time'), order_by:="time"))
+   0.86 s; per main shock: [(None, 1), ('us1000g3ub', 58), ('us1000gcvr', 5), ('us1000gda5', 77), ('us2000ggbs', 21)]
+   on us1000g3ub: us1000g3ub | on the first event: None
+   array before array_last on us1000g3ub: {'us1000g3ub': ['us2000ggbs', 'us1000g3ub']}
+   counted in Python: [(None, 1), ('us1000g3ub', 58), ('us1000gcvr', 5), ('us1000gda5', 77), ('us2000ggbs', 21)] | same: True
+   with "time" <= "time" instead: Counter({'us1000gda5': 162})
+   first event us2000fyae 2018-07-01 06:00:14.040000+00:00 | last 2018-09-23 23:30:21.840000+00:00
+--- 2. relation main shocks.id <- lombok_2018.main
+   main shocks: 4
+   valid: True 
+   relations: [('main_shock', 'aftershocks')]
+   us2000ggbs: in earthquakes True; getRelatedFeatures 21
+   us1000g3ub: in earthquakes True; getRelatedFeatures 58
+   us1000gcvr: in earthquakes True; getRelatedFeatures 5
+   us1000gda5: in earthquakes True; getRelatedFeatures 77
+   relation_aggregate('main_shock', 'count', "id") (3.65 s): {'us2000ggbs': 21, 'us1000g3ub': 58, 'us1000gcvr': 5, 'us1000gda5': 77}
+   relation_aggregate('main_shock', 'max', "mag") (3.69 s): {'us2000ggbs': 6.4, 'us1000g3ub': 6.9, 'us1000gcvr': 6.3, 'us1000gda5': 6.9}
+   relation_aggregate('main_shock', 'array_agg', "mag") (3.77 s): {'us2000ggbs': [6.4, 4.8, 4.8, 4.7, 5.4, 4.4, 4.9, 4.3, 4.6, 4.3, 4.0, 4.2, 4.8, 5.3, 4.8, 4.4, 4.2, 4.2, 4.9, 4.0, 4.4], 'us1000g3ub': [6.9, 5.1, 4.5, 4.3, 4.6, 4.4, 4.1, 4.6, 4.3, 4.2, 4.9, 5.5, 4.9, 4.7, 4.8, 4.1, 4.6, 4.4, 4.5, 4.1, 4.6, 4.4, 4.0, 4.3, 4.2, 5.0, 4.3, 4.3, 4.2, 4.4, 4.5, 4.6, 4.4, 5.3, 4.7, 4.1, 5.1, 4.2, 5.3, 4.3, 4.2, 4.3, 4.5, 4.5, 4.5, 4.3, 4.6, 5.9, 4.6, 4.2, 4.3, 4.8, 4.4, 4.6, 4.4, 4.4, 3.8, 5.4], 'us1000gcvr': [6.3, 4.3, 4.3, 4.7, 4.7], 'us1000gda5': [6.9, 5.6, 4.8, 5.8, 5.5, 4.1, 4.2, 4.9, 4.7, 4.4, 4.0, 4.1, 4.4, 5.0, 4.5, 5.3, 4.6, 4.7, 5.2, 4.1, 4.4, 4.8, 4.7, 4.5, 5.1, 4.5, 4.6, 5.2, 4.1, 4.2, 4.5, 4.3, 4.3, 4.9, 4.4, 4.0, 4.5, 4.1, 4.4, 4.4, 4.2, 5.2, 4.4, 4.5, 4.4, 4.9, 4.3, 4.2, 4.4, 4.1, 4.4, 5.5, 4.6, 4.9, 4.2, 4.4, 4.1, 4.8, 5.3, 4.1, 4.3, 4.4, 4.3, 5.0, 5.0, 4.1, 4.5, 4.5, 5.0, 4.7, 5.0, 4.4, 4.4, 4.7, 4.3, 4.1, 4.2]}
+   array_sort(relation_aggregate('main_shock', 'array_agg', "mag"), ascending:=false) (4.10 s): {'us2000ggbs': [6.4, 5.4, 5.3, 4.9, 4.9, 4.8, 4.8, 4.8, 4.8, 4.7, 4.6, 4.4, 4.4, 4.4, 4.3, 4.3, 4.2, 4.2, 4.2, 4.0, 4.0], 'us1000g3ub': [6.9, 5.9, 5.5, 5.4, 5.3, 5.3, 5.1, 5.1, 5.0, 4.9, 4.9, 4.8, 4.8, 4.7, 4.7, 4.6, 4.6, 4.6, 4.6, 4.6, 4.6, 4.6, 4.6, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.4, 4.4, 4.4, 4.4, 4.4, 4.4, 4.4, 4.4, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.1, 4.1, 4.1, 4.1, 4.0, 3.8], 'us1000gcvr': [6.3, 4.7, 4.7, 4.3, 4.3], 'us1000gda5': [6.9, 5.8, 5.6, 5.5, 5.5, 5.3, 5.3, 5.2, 5.2, 5.2, 5.1, 5.0, 5.0, 5.0, 5.0, 5.0, 4.9, 4.9, 4.9, 4.9, 4.8, 4.8, 4.8, 4.7, 4.7, 4.7, 4.7, 4.7, 4.6, 4.6, 4.6, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.4, 4.4, 4.4, 4.4, 4.4, 4.4, 4.4, 4.4, 4.4, 4.4, 4.4, 4.4, 4.4, 4.4, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.1, 4.1, 4.1, 4.1, 4.1, 4.1, 4.1, 4.1, 4.1, 4.1, 4.0, 4.0]}
+   array_slice(array_sort(relation_aggregate('main_shock', 'array_agg', "mag"), ascending:=false), 0, 4) (3.82 s): {'us2000ggbs': [6.4, 5.4, 5.3, 4.9, 4.9], 'us1000g3ub': [6.9, 5.9, 5.5, 5.4, 5.3], 'us1000gcvr': [6.3, 4.7, 4.7, 4.3, 4.3], 'us1000gda5': [6.9, 5.8, 5.6, 5.5, 5.5]}
+   array_length(array_filter(relation_aggregate('main_shock', 'array_agg', "mag"), @element >= 5)) (3.76 s): {'us2000ggbs': 3, 'us1000g3ub': 9, 'us1000gcvr': 1, 'us1000gda5': 16}
+   array_foreach(relation_aggregate('main_shock', 'array_agg', "time", order_by:="time"), (@element - "time") / 3600000) (3.81 s): {'us2000ggbs': [0.0, 0.13259444444444443, 0.15178333333333333, 0.18481111111111112, 0.3194666666666667, 0.47234444444444446, 0.47985833333333333, 0.5324722222222222, 0.8650805555555555, 1.297586111111111, 1.5149944444444445, 1.8320555555555555, 2.945977777777778, 3.048188888888889, 3.541613888888889, 4.28035, 5.586725, 11.289791666666666, 116.32911944444444, 116.50039444444444, 150.95421666666667], 'us1000g3ub': [0.0, 0.27932222222222225, 0.3405166666666667, 0.36699444444444446, 0.5245027777777778, 0.5837555555555556, 0.6246305555555556, 0.6402222222222222, 0.6755694444444444, 0.8114083333333333, 0.9313361111111111, 1.0546166666666668, 1.1901527777777778, 1.3488666666666667, 1.4262916666666667, 2.399886111111111, 2.633838888888889, 2.9267444444444446, 2.983033333333333, 3.0839777777777777, 3.1065833333333335, 3.414397222222222, 3.584461111111111, 3.670625, 4.722205555555556, 5.050825, 5.932313888888889, 6.909133333333333, 7.011080555555556, 7.971288888888889, 8.84228888888889, 8.913472222222222, 9.517294444444444, 12.694275, 14.118494444444444, 27.5926, 28.071372222222223, 30.04672777777778, 30.57793611111111, 30.772283333333334, 30.838091666666667, 32.69584722222222, 39.24162777777778, 42.24218333333334, 46.03947222222222, 50.29994166666667, 62.404047222222225, 89.64826388888889, 104.774, 105.14584166666667, 118.88906666666666, 124.1832, 147.92483333333334, 181.92868055555556, 237.29174166666667, 291.5752611111111, 320.4387361111111, 328.3262361111111], 'us1000gcvr': [0.0, 0.5864277777777778, 5.335386111111111, 5.663394444444444, 6.532041666666666], 'us1000gda5': [0.0, 0.1265138888888889, 0.31155555555555553, 0.3354861111111111, 0.5420527777777778, 0.7231666666666666, 0.8240944444444445, 0.8257583333333334, 0.8491527777777778, 0.9201277777777778, 1.0335361111111112, 1.226611111111111, 1.3734222222222223, 1.4111027777777778, 1.4582305555555555, 1.6861722222222222, 2.5367888888888888, 3.3689805555555554, 3.4490083333333335, 5.720097222222222, 5.995455555555556, 6.423036111111111, 6.806877777777777, 6.891247222222222, 6.895175, 7.977236111111111, 8.557802777777777, 10.567772222222223, 12.731263888888888, 13.002697222222222, 14.188458333333333, 15.493591666666667, 15.554522222222221, 19.584705555555555, 20.70542222222222, 22.347691666666666, 22.479608333333335, 24.325380555555554, 30.956875, 30.982975, 31.535625, 34.21601944444444, 37.19376666666667, 49.12874722222222, 59.66803888888889, 71.89854722222222, 73.15257777777778, 99.20211666666667, 112.4484638888889, 117.84301388888889, 145.51289166666666, 147.613375, 147.72791944444444, 156.96006666666668, 247.1101138888889, 248.2343611111111, 275.42428333333334, 275.6795138888889, 321.3218777777778, 371.8245861111111, 373.18609166666664, 380.4747722222222, 413.00333333333333, 423.77821666666665, 458.30294166666664, 458.4928527777778, 479.55867222222224, 493.9521916666667, 516.8966861111111, 521.8800944444445, 533.4324416666667, 614.01105, 629.9769444444445, 712.5135472222222, 723.8106277777778, 818.7819666666667, 848.5650972222222]}
+   array_length(array_filter(relation_aggregate('main_shock', 'array_agg', "time"), @element - "time" < 86400000)) (3.75 s): {'us2000ggbs': 18, 'us1000g3ub': 35, 'us1000gcvr': 5, 'us1000gda5': 37}
+   array_length(array_filter(relation_aggregate('main_shock', 'array_agg', "time"), datetime_from_epoch(@element) - datetime_from_epoch("time") < to_interval('1 day'))) (3.59 s): {'us2000ggbs': 18, 'us1000g3ub': 35, 'us1000gcvr': 5, 'us1000gda5': 37}
+   array_max(relation_aggregate('main_shock', 'array_agg', "time")) - "time" (3.67 s): {'us2000ggbs': 543435180, 'us1000g3ub': 1181974450, 'us1000gcvr': 23515350, 'us1000gda5': 3054834350}
+   round((array_max(relation_aggregate('main_shock', 'array_agg', "time")) - "time") / 86400000, 1) (3.49 s): {'us2000ggbs': 6.3, 'us1000g3ub': 13.7, 'us1000gcvr': 0.3, 'us1000gda5': 35.4}
+   relation_aggregate('main_shock', 'concatenate', to_string("mag"), concatenator:=', ', order_by:="time") (4.38 s): {'us2000ggbs': '6.4, 4.8, 4.8, 4.7, 5.4, 4.4, 4.9, 4.3, 4.6, 4.3, 4, 4.2, 4.8, 5.3, 4.8, 4.4, 4.2, 4.2, 4.9, 4, 4.4', 'us1000g3ub': '6.9, 5.1, 4.5, 4.3, 4.6, 4.4, 4.1, 4.6, 4.3, 4.2, 4.9, 5.5, 4.9, 4.7, 4.8, 4.1, 4.6, 4.4, 4.5, 4.1, 4.6, 4.4, 4, 4.3, 4.2, 5, 4.3, 4.3, 4.2, 4.4, 4.5, 4.6, 4.4, 5.3, 4.7, 4.1, 5.1, 4.2, 5.3, 4.3, 4.2, 4.3, 4.5, 4.5, 4.5, 4.3, 4.6, 5.9, 4.6, 4.2, 4.3, 4.8, 4.4, 4.6, 4.4, 4.4, 3.8, 5.4', 'us1000gcvr': '6.3, 4.3, 4.3, 4.7, 4.7', 'us1000gda5': '6.9, 5.6, 4.8, 5.8, 5.5, 4.1, 4.2, 4.9, 4.7, 4.4, 4, 4.1, 4.4, 5, 4.5, 5.3, 4.6, 4.7, 5.2, 4.1, 4.4, 4.8, 4.7, 4.5, 5.1, 4.5, 4.6, 5.2, 4.1, 4.2, 4.5, 4.3, 4.3, 4.9, 4.4, 4, 4.5, 4.1, 4.4, 4.4, 4.2, 5.2, 4.4, 4.5, 4.4, 4.9, 4.3, 4.2, 4.4, 4.1, 4.4, 5.5, 4.6, 4.9, 4.2, 4.4, 4.1, 4.8, 5.3, 4.1, 4.3, 4.4, 4.3, 5, 5, 4.1, 4.5, 4.5, 5, 4.7, 5, 4.4, 4.4, 4.7, 4.3, 4.1, 4.2'}
+   array_to_string(array_foreach(array_slice(array_sort(relation_aggregate('main_shock', 'array_agg', "mag"), ascending:=false), 0, 4), format_number(@element, 1)), ', ') (3.39 s): {'us2000ggbs': '6.4, 5.4, 5.3, 4.9, 4.9', 'us1000g3ub': '6.9, 5.9, 5.5, 5.4, 5.3', 'us1000gcvr': '6.3, 4.7, 4.7, 4.3, 4.3', 'us1000gda5': '6.9, 5.8, 5.6, 5.5, 5.5'}
+   relation_aggregate with filter:=, parser error: True "\nInvalid QgsExpressionFunction::Parameter name 'filter' for relation_aggregate"
+   one lookup of the children by the virtual field main: 58 in 0.91 s
+   by hand us2000ggbs M6.4: 21 events, M5+ 3, within 1 day 18, last after 6.29 days, largest other [6.4, 5.4, 5.3, 4.9, 4.9]
+      earthquakes time 2018-07-28 22:47:38.740 UTC vs epoch 1532818058740
+   by hand us1000g3ub M6.9: 58 events, M5+ 9, within 1 day 35, last after 13.68 days, largest other [6.9, 5.9, 5.5, 5.4, 5.3]
+      earthquakes time 2018-08-05 11:46:38.630 UTC vs epoch 1533469598630
+   by hand us1000gcvr M6.3: 5 events, M5+ 1, within 1 day 5, last after 0.27 days, largest other [6.3, 4.7, 4.7, 4.3, 4.3]
+      earthquakes time 2018-08-19 04:10:22.640 UTC vs epoch 1534651822640
+   by hand us1000gda5 M6.9: 77 events, M5+ 16, within 1 day 37, last after 35.36 days, largest other [6.9, 5.8, 5.6, 5.5, 5.5]
+      earthquakes time 2018-08-19 14:56:27.490 UTC vs epoch 1534690587490
+   main shocks that are not in earthquakes: []
+--- 3. all six slabs
+   band 1 only: with a value 23596
+   array_foreach(generate_series(1, 6), raster_value('slab2_depth', @element, $geometry)): 2.4 s
+   2004 M9.1: [-34.884552001953125, None, None, None, None, None]
+   Lombok M6.9: [-144.1956787109375, None, None, None, None, None]
+   Lombok M6.4 foreshock: [-144.46713256835938, None, None, None, None, None]
+   Pundong M6.3: [-99.86329650878906, None, None, None, None, None]
+   deepest M6+: [-543.3067016601562, None, None, None, None, None]
+   number of slabs under each earthquake: [(0, 4882), (1, 38830), (2, 3092)]
+   with any slab: 41922
+   array_min(array_foreach(array_filter(array_foreach(generate_series(1, 6), raster_value('slab2_depth', @element, $geometry)), @element IS NOT NULL), abs("depth" + @element))): 2.7 s
+   2004 M9.1: 4.884552001953125
+   Lombok M6.9: 110.1956787109375
+   Lombok M6.4 foreshock: 130.46713256835938
+   Pundong M6.3: 87.36329650878906
+   deepest M6+: 118.19329833984375
+   with_variable('gaps', array_foreach(array_foreach(generate_series(1, 6), raster_value('slab2_depth', @element, $geometry)), abs("depth" + @element)),
+with_variable('least', array_min(array_filter(@gaps, @element IS NOT NULL)),
+  CASE WHEN @least IS NOT NULL THEN array('Sumatra-Java', 'Sulawesi', 'Halmahera', 'Philippines', 'Cotabato', 'New Guinea')[array_find(@gaps, @least)] END)): 3.4 s
+   2004 M9.1: 'Sumatra-Java'
+   Lombok M6.9: 'Sumatra-Java'
+   Lombok M6.4 foreshock: 'Sumatra-Java'
+   Pundong M6.3: 'Sumatra-Java'
+   deepest M6+: 'Sumatra-Java'
+   per slab: [('Sumatra-Java', 23594), ('Halmahera', 10289), (None, 4887), ('New Guinea', 3791), ('Philippines', 2620), ('Sulawesi', 1076), ('Cotabato', 547)]
+   classes against the nearest slab (20 km): [('at', 19248), ('below', 13497), ('above', 9172), (None, 4887)]
+   300 km or deeper: 1824 with a slab: 1818 classes: [('below', 1740), ('at', 65), ('above', 13)]
+   array_min(array_filter(...)) vs array_min with NULLs on the 2004 M9.1: {'official20041226005853450_30': None} {'official20041226005853450_30': -34.884552001953125}
+   with two or more slabs, per slab pair: [((2, 3), 1177), ((3, 4), 1143), ((3, 5), 772)]
+   example iscgem902275 M8.1 '1939 Sulawesi Earthquake' depth 150.0: [None, -158.01434326171875, -173.40924072265625, None, None, None] -> 'Sulawesi', gap 8.01434326171875
+   example usp0000hvb M7.9 '19 km WNW of Palimbang, Philippines' depth 33.0: [None, None, -439.5152893066406, None, -18.869861602783203, None] -> 'Cotabato', gap 14.130138397216797
+   example iscgemsup16957834 M7.8 '160 km W of Gorontalo, Indonesia' depth 90.0: [None, -83.49162292480469, -352.74365234375, None, None, None] -> 'Sulawesi', gap 6.5083770751953125
+   array_find on a NULL-padded array: {'official20041226005853450_30': 2} | array_min(array(NULL, 3, 1)): {'official20041226005853450_30': None} | abs(NULL): {'official20041226005853450_30': None}

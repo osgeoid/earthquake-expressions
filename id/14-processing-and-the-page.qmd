@@ -1,0 +1,214 @@
+---
+title: "Bab 14: Processing dan halaman peta"
+glance:
+  build: "layer garis dari setiap kejadian Lombok 2018 ke gempa utamanya, dibuat dengan dua algoritme Processing yang parameternya berupa ekspresi, dan atlas empat halaman, satu halaman per gempa utama, yang judul, teks, dan warna garisnya adalah ekspresi"
+  needs: "proyek `gempa.qgz` dari Bab 13"
+  time: "sekitar 60 menit"
+  level: "menengah; Bab 1 sampai 13 sudah selesai"
+translated-from: d6ca9d30492a
+---
+
+# Bab 14: Processing dan halaman peta
+
+Sampai sekarang, ekspresi mengubah tampilan layer atau isi field-fieldnya. Di **Processing**, ekspresi yang sama
+menjadi parameter algoritme yang menulis layer baru; di **layout cetak**, ekspresi menulis teks halaman. Bab ini
+mengerjakan keduanya dengan rangkaian gempa Lombok dari Bab 11: menggambar garis dari setiap kejadian ke gempa
+utamanya, dan mencetak satu halaman per gempa utama.
+
+**Tujuan pembelajaran.** Setelah menyelesaikan bab ini, Anda akan dapat:
+
+- menjalankan **Field calculator** dari Processing, dan menjelaskan bedanya dengan Field Calculator di tabel atribut;
+- membuat geometri baru dengan **Geometry by expression**;
+- memilih fitur dengan **Extract by expression**, memakai variabel proyek;
+- menulis **teks dinamis** di layout cetak dengan `[% %]`;
+- menggerakkan layout dengan **atlas**, dan memakai `@atlas_feature` di label dan di simbol.
+
+**Sebelum menjalankan** bab ini, buka `gempa.qgz` dari Bab 13. Bab ini memerlukan apa yang ditinggalkan Bab 11:
+virtual field `main` di `lombok_2018`, layer `main shocks` dengan virtual field `aftershocks`-nya, dan relasi
+`main_shock`. Hilangkan centang `earthquakes` dan `reports`, lalu perbesar peta ke Lombok.
+
+## 1. Ekspresi di Processing
+
+Buka **Processing Toolbox** (kotak alat pemrosesan; **Processing** ▸ **Toolbox**) dan ketik `expression` di kotak
+pencariannya. Beberapa algoritme menerima ekspresi sebagai parameter; bab ini memakai tiga di antaranya (ledger L52):
+
+| Algoritme | Grup | Yang diberikan ekspresinya |
+|---|---|---|
+| **Field calculator** | Vector table | nilai field baru |
+| **Geometry by expression** | Vector geometry | geometri baru setiap fitur |
+| **Extract by expression** | Vector selection | true untuk fitur yang dipertahankan |
+
+Masing-masing menulis **layer baru** dan membiarkan layer masukannya seperti semula. Itulah bedanya dengan Field
+Calculator di tabel atribut (Bab 3), yang mengubah layer itu sendiri, atau menambahkan virtual field kepadanya.
+
+## 2. Jarak ke gempa utama
+
+Seberapa jauh dari gempa utamanya setiap kejadian dalam rangkaian itu terjadi? Jalankan **Field calculator** dari
+kotak alat, pada `lombok_2018`:
+
+1. **Input layer**: `lombok_2018`.
+2. **Field name**: `km`; **Result field type**: **Decimal (double)**.
+3. **Formula**: jarak dari kejadian ke gempa utamanya, dalam km:
+
+```
+with_variable('utm', 'EPSG:' || (if($y < 0, 32700, 32600) + floor(($x + 180) / 6) + 1),
+  round(distance(transform($geometry, 'EPSG:4326', @utm),
+                 transform(geometry(get_feature('main shocks', 'id', "main")), 'EPSG:4326', @utm)) / 1000, 1))
+```
+
+4. Biarkan **Calculated** tetap **[Create temporary layer]**.
+
+![Field calculator dari Processing: pembuat ekspresi di dalam dialog algoritme.](images/14-fieldcalc.png){fig-alt="Dialog algoritme Field calculator, tab Parameters, digulir ke bawah sampai Formula: pembuat ekspresi dengan tab Expression dan Function Editor, ekspresi jarak di editor sebelah kiri, dan grup fungsi (Aggregates, Arrays, Color, Conditionals, dan lainnya) di sebelah kanan. Di kanan dialog, bantuan: This algorithm computes a new vector layer with the same features of the input layer, but either overwriting an existing attribute or adding an additional attribute. Di bawah, bilah kemajuan, Advanced, Run as Batch Process…, Run, Close, dan Help."}
+
+Bantuan di sebelah kanan menyebutkan apa yang baru: algoritme ini *menghitung layer vektor baru*, entah menimpa field
+bernama sama atau menambahkan field (ledger L52).
+
+Klik **Run**. Layer baru `Calculated` muncul, dengan 162 fitur dan field `km` (ledger L52). `get_feature` menemukan
+gempa utama di layer `main shocks` berdasarkan `id`-nya, dan `distance` mengukur di zona UTM dari Bab 8.
+
+Ada dua hal baru di layer ini:
+
+- `km` bernilai NULL untuk satu kejadian, `us2000fyae`. Itu kejadian pertama di file, sebelum gempa utama mana pun:
+  `main`-nya NULL, jadi tidak ada yang bisa diukur jaraknya. Keempat gempa utama mendapat 0.
+- `main` adalah field yang **tersimpan** di `Calculated`, bukan virtual field: Processing menuliskan nilai setiap
+  fitur. Filter padanya, `"main" = 'us1000g3ub'`, menemukan 58 fitur yang sama dalam 0,001 detik di `Calculated`, dan
+  dalam 0,9 detik di virtual field `lombok_2018`, yang menjalankan agregatnya lagi untuk setiap fitur (ledger L52).
+
+## 3. Garis ke gempa utama
+
+Sekarang jalankan **Geometry by expression** pada `Calculated`:
+
+1. **Input layer**: `Calculated`. **Output geometry type**: **Line**.
+2. **Geometry expression**:
+
+```
+make_line(geometry(get_feature('main shocks', 'id', "main")), $geometry)
+```
+
+![Geometry by expression: tipe geometri baru, dan ekspresi yang membuatnya.](images/14-geometry.png){fig-alt="Dialog algoritme Geometry by expression. Input layer, Selected features only, Output geometry type Line, Output geometry has z dimension dan Output geometry has m values tidak dicentang, Geometry expression berisi ekspresi make_line, dan keluaran Modified geometry diatur ke Create temporary layer, dengan Open output file after running algorithm dicentang. Di kanan, bantuan algoritme itu."}
+
+Simpan keluarannya sebagai `gempa/data/aftershocks.gpkg`: klik **…** di samping **Modified geometry** dan pilih
+sebuah file. Layer baru itu memiliki satu garis untuk setiap kejadian, dari gempa utamanya ke kejadian itu; semua field
+tetap ada, termasuk `km` (ledger L52).
+
+![Garis dari setiap kejadian ke gempa utamanya (bintang merah), abu-abu di jendela peta.](images/14-lines.png){fig-alt="Jendela QGIS di atas Lombok. Titik hitam untuk kejadian-kejadian lombok_2018 dan empat bintang merah untuk gempa utama; garis abu-abu dari setiap titik ke salah satu bintang, kebanyakan pendek, beberapa melintasi pulau ke selatan dan barat daya. Panel Layers memuat Calculated (tidak dicentang), lombok_2018, main shocks, earthquakes (tidak dicentang), aftershocks, dan provinces."}
+
+Dua kejadian tidak menghasilkan garis. `us2000fyae` tidak memiliki gempa utama, dan geometrinya NULL; untuk keempat
+gempa utama, garisnya membentang dari titik ke titik itu sendiri, dan panjangnya 0 (ledger L52). Garis-garisnya
+abu-abu untuk sementara; bagian 6 mewarnainya.
+
+Garis terpanjang, 114,3 km, menuju `us2000haea`, gempa M4,1 *40 km SSW of Lembar*: menurut aturan Bab 11 gempa ini
+menyusul gempa M6,9 tanggal 19 Agustus, tetapi letaknya jauh dari bagian lain rangkaian itu. Aturan itu hanya memakai
+waktu; garis ini menunjukkan artinya di peta (ledger L52).
+
+## 4. Extract by expression
+
+**Extract by expression** mempertahankan fitur yang ekspresinya bernilai true. Ekspresi di Processing dapat melihat
+variabel proyek, jadi variabel `@strong` dari Bab 12 berfungsi di sini: pada `earthquakes`, `"mag" >= @strong`
+mempertahankan 221 kejadian, seperti di Bab 12; `"mag" >= @strong AND "depth" > 300` mempertahankan 20 (ledger L52).
+
+Pada `aftershocks`, `"km" > 30` mempertahankan 48 garis. Salah mengeja nama variabel, `@strongest`, tidak membuat
+algoritmenya berhenti: variabel yang tidak ada bernilai NULL, perbandingannya tidak pernah true, dan keluarannya
+kosong (ledger L52).
+
+## 5. Satu halaman per gempa utama
+
+**Layout cetak** adalah halaman berisi item: peta, label, legenda. **Atlas** mencetak layout itu sekali untuk setiap
+fitur **layer cakupan** (**Coverage layer**), dan item-itemnya dapat mengikuti fitur tersebut.
+
+1. **Project** ▸ **New Print Layout…**, beri nama `Main shocks`. Halamannya A4 lanskap, 297 kali 210 mm (ledger
+   L52).
+2. **Add Item** ▸ **Add Map**, lalu gambar peta yang menutupi sebagian besar halaman. Di **Item Properties**-nya,
+   centang **Controlled by Atlas** (ledger L53).
+3. **Atlas** ▸ **Atlas Settings**. Centang **Generate an atlas**, pilih **Coverage layer** `main shocks`, centang
+   **Sort by** dan pilih `time`. **Output filename expression** juga sebuah ekspresi:
+   `'main_shock_' || @atlas_featurenumber`.
+4. **Add Item** ▸ **Add Label** tiga kali, dengan teks berikut:
+
+```
+[% "title" %]
+```
+
+```
+[% format_date(convert_timezone(datetime_from_epoch("time"), timezone_from_id('Asia/Makassar')),
+               'd MMMM yyyy HH:mm t', 'id') %] - [% "aftershocks" %] events, the farthest
+[% aggregate('aftershocks', 'max', "km", filter:="main" = attribute(@atlas_feature, 'id')) %] km away
+```
+
+```
+Page [% @atlas_featurenumber %] of [% @atlas_totalfeatures %] - made [% format_date(now(), 'd MMMM yyyy') %]
+```
+
+Di dalam label, `"title"` dan `"aftershocks"` adalah field-field **fitur atlas**: gempa utama yang sedang tampil.
+`@atlas_feature` adalah fitur itu secara utuh, dan `attribute(@atlas_feature, 'id')` adalah `id`-nya, yang diperlukan
+agregat atas `aftershocks`, karena di dalam `filter:` field-fieldnya milik garis. Dengan `"id"`, setiap garis
+dibandingkan dengan dirinya sendiri, dan halaman 2 bertuliskan *the farthest 0 km away* (ledger L52).
+
+Aktifkan **Atlas** ▸ **Preview Atlas**, lalu telusuri halaman-halamannya dengan tombol panah. Layer cakupannya berisi
+titik, jadi peta mempertahankan skalanya, sekitar 1:544.000, dan bergeser ke setiap gempa utama (ledger L52, L53).
+
+![Layout di halaman 2 atlas: gempa M6,9 tanggal 5 Agustus, dengan teks label terpilih di Item Properties.](images/14-layout.png){fig-alt="Perancang layout. Halaman menampilkan judul M 6.9 - 36 km NW of Labuan Lombok, Indonesia, baris 5 Agustus 2018 19:46 WITA - 58 events, the farthest 53.6 km away, peta Lombok dengan garis-garis gempa utama ini berwarna merah dan yang lain abu-abu, dan di bawah Page 2 of 4 - made 15 December 2026. Toolbar atlas menunjukkan halaman 2. Di kanan, panel Items dengan foot, detail, title, dan Map 1, serta Item Properties label detail dengan teks ekspresinya, Render as HTML, Insert/Edit Expression…, dan Dynamic Text."}
+
+Kotak teks di **Item Properties** menampilkan ekspresinya; halaman menampilkan nilainya untuk fitur atlas yang sedang
+tampil. **Insert/Edit Expression…** di bawah kotak teks membuka dialog ekspresi untuk label itu (ledger L52).
+
+![Panel Atlas.](images/14-atlas-dock.png){fig-alt="Panel Atlas. Generate an atlas dicentang. Configuration: Coverage layer main shocks, Only render current feature on coverage layer, Hidden coverage layer, Page name, Filter with, Sort by dicentang dengan time. Output: Output filename expression 'main_shock_' || @atlas_featurenumber, Single file export when possible dicentang, Image export format png."}
+
+**Page name**, **Filter with**, dan **Sort by** juga menerima ekspresi: atlas dapat melewati gempa utama di bawah
+M6,5 dengan filter `"mag" >= 6.5`.
+
+## 6. Simbol yang mengikuti atlas
+
+`@atlas_feature` juga berfungsi di simbol. Buka **Symbology** dari `aftershocks`, pilih garisnya, dan atur
+**Stroke color**-nya dengan ekspresi ini (tombol data-defined, ▸ **Edit…**):
+
+```
+if("main" = attribute(@atlas_feature, 'id'), '#d7301f', '#c8c8c8')
+```
+
+Di setiap halaman, garis-garis gempa utama itu berwarna merah dan semua yang lain abu-abu. Di jendela peta tidak ada
+atlas, `@atlas_feature` bernilai NULL, dan semua garis abu-abu.
+
+Keempat halaman itu bertuliskan (ledger L52):
+
+| Halaman | Judul | Baris kedua |
+|---|---|---|
+| 1 | M 6.4 - 33 km NNW of Labuan Lombok, Indonesia | 29 Juli 2018 06:47 WITA - 21 events, the farthest 31.3 km away |
+| 2 | M 6.9 - 36 km NW of Labuan Lombok, Indonesia | 5 Agustus 2018 19:46 WITA - 58 events, the farthest 53.6 km away |
+| 3 | M 6.3 - 19 km NNW of Labuan Lombok, Indonesia | 19 Agustus 2018 12:10 WITA - 5 events, the farthest 19.6 km away |
+| 4 | M 6.9 - 20 km NNW of Labuan Lombok, Indonesia | 19 Agustus 2018 22:56 WITA - 77 events, the farthest 114.3 km away |
+
+**Atlas** ▸ **Export Atlas as Images…** menulis empat file, `main_shock_1.png` sampai `main_shock_4.png`, yang
+dinamai menurut ekspresi nama file (ledger L52).
+
+![Halaman 4 atlas, seperti yang diekspor.](images/14-page-4.png){fig-alt="Halaman atlas hasil ekspor. Judul M 6.9 - 20 km NNW of Labuan Lombok, Indonesia; di bawahnya 19 Agustus 2018 22:56 WITA - 77 events, the farthest 114.3 km away. Peta Lombok dengan titik-titik hitam, garis merah dari gempa utama malam 19 Agustus ke 77 kejadiannya, kebanyakan ke timur, dua garis panjang ke selatan dan barat daya, dan garis-garis gempa utama lainnya berwarna abu-abu. Di bawah Page 4 of 4 - made 15 December 2026."}
+
+**Lihat dulu sebelum lanjut.** Hitungan di halaman-halaman itu, 21, 58, 5, dan 77, menyertakan gempa utamanya sendiri,
+seperti di Bab 11; jarak terjauh tidak pernah menghitungnya, karena jaraknya ke dirinya sendiri 0. Jika sebuah angka di
+halaman mengejutkan Anda, hitung ekspresi yang sama di dialog ekspresi label itu, tempat pratinjaunya memakai fitur
+atlas dari halaman yang sedang tampil.
+
+## Checkpoint
+
+Anda siap untuk Bab 15 bila semua hal ini benar:
+
+1. `gempa/data/aftershocks.gpkg` memiliki 162 fitur: 161 garis dan satu tanpa geometri.
+2. Di `aftershocks`, `"km" > 30` memilih 48 fitur.
+3. Extract by expression dengan `"mag" >= @strong` pada `earthquakes` menghasilkan 221 fitur.
+4. Layout `Main shocks` memiliki empat halaman atlas; halaman 2 bertuliskan `5 Agustus 2018 19:46 WITA - 58 events, the farthest
+   53.6 km away`.
+5. Di setiap halaman, hanya garis-garis gempa utama halaman itu yang berwarna merah.
+
+## Pemecahan masalah
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| `km` NULL untuk banyak kejadian | Layer `main shocks` tidak ada, atau namanya diubah | `get_feature` memerlukan nama layer `main shocks` seperti di Bab 11 |
+| Algoritme berjalan tetapi keluarannya kosong | Sebuah ekspresi tidak pernah true, sering karena nama variabel salah eja | Variabel yang tidak ada bernilai NULL: periksa namanya di grup **Variables** dialog ekspresi |
+| Label menampilkan `"title"`, bukan judulnya | Teksnya tidak berada di dalam `[% %]` | Taruh setiap ekspresi di dalam `[% %]` |
+| Jarak terjauh 0 di setiap halaman | Filter membandingkan `"main"` dengan `"id"`, yang di dalam `filter:` adalah `id` milik garis itu sendiri | Pakai `attribute(@atlas_feature, 'id')` |
+
+## Selanjutnya
+
+Ekspresi kini sudah dipakai di label, simbol, formulir, Processing, dan di halaman peta. Bab 15 menulis fungsi baru
+untuknya dengan Python, dan menyatukan bagian-bagian Bagian IV menjadi penjelajah gempa.

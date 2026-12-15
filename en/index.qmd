@@ -1,26 +1,132 @@
 ---
-title: "Tutorial template"
-description: "A starting point for an OSGeo Indonesia tutorial: a bilingual website of executed notebooks."
+title: "Expressions in QGIS: Earthquakes in Indonesia"
+description: "The expression language of QGIS, from the first operator to your own functions, taught on the USGS catalogue of earthquakes around Indonesia since 1900."
 toc: false
 ---
 
-# Tutorial template
+# Expressions in QGIS: Earthquakes in Indonesia
 
-This is the starting point for a tutorial by OSGeo Indonesia. It is a website of chapters, each a Jupyter
-notebook shown with its outputs or a plain page, in English, in Bahasa Indonesia or in both. Replace this
-page with an introduction to your own tutorial: what it teaches, who it is for, and what readers need
-before they start.
+::: {.lead}
+The expression language of QGIS, end to end, on one earthquake catalogue
+:::
+
+![Every earthquake of the catalogue east of 92° E, the filter of Chapter 5: 46,804 events of magnitude 4.5 or more from 1900 to 2025, coloured by the depth classes of Chapter 2, shallow to 70 km in yellow (32,716), intermediate to 300 km in red (12,276) and deep in purple (1,807), and sized by magnitude as in Chapter 6. Grey lines are the plate boundaries of PB2002 (ledger L56).](../assets/hero/hero.webp){.hero fig-alt="A long horizontal map of Indonesia from Sumatra on the left to Papua on the right, land in pale beige on a pale grey sea. Thousands of small yellow dots follow the west coast of Sumatra and the south of Java and the Nusa Tenggara islands; red dots crowd in the Banda Sea and north Maluku; a chain of purple dots runs under the Java Sea and the Flores Sea. Thin grey lines mark the plate boundaries."}
+
+An **expression** is a short formula that QGIS works out for every feature of a layer. Expressions choose features,
+size and colour symbols, write labels, draw shapes that are not in the data, fill forms and put text on a printed
+page. This tutorial teaches them as a language of their own, from `"mag" + 1` to functions you write yourself.
+
+Everything is done on one dataset: the catalogue of the U.S. Geological Survey of every earthquake of magnitude 4.5
+or more around Indonesia from 1900 to 2025, 46,805 events (ledger L1). Every chapter answers a part of one question:
+**where, how deep and how strong does the ground under Indonesia move, and what time was it on the clock of the
+people who felt it?**
+
+At the end you have an **earthquake explorer**: a QGIS project where every style, label, filter, form, map tip and
+page is an expression, a function of your own written in Python, and a reference card of the 89 function names the
+tutorial uses, out of the 402 functions of QGIS 4.4 (ledger L54).
+
+**Who it is for.** Anyone who knows the QGIS window and wants to do more with it: staff of disaster management
+offices (BPBD), students of geography, geology and geophysics, journalists, analysts. No programming is needed; the
+last chapter introduces a little Python.
+
+## What makes it different
+
+- **One dataset, one product.** No separate toy exercises: the virtual field you make in Chapter 1 is still in the
+  project in Chapter 15.
+- **The language, not the menus.** Expressions are taught as a language: values and `NULL`, operators, text, dates,
+  geometry, aggregates, arrays, maps and variables, each when the question needs it.
+- **Indonesian problems met head on.** Times in UTC that must become WIB, WITA or WIT; a `place` that names a
+  Philippine town for an earthquake on Indonesian land; earthquakes at sea that belong to no province.
+- **Every chapter ends with a check.** A number you should get, and what it means if you do not.
+- **Every number has a source.** Every number in the text was measured by a script that runs in QGIS 4.4.0, and every
+  picture was taken by a script in a fresh QGIS profile, so they show what you see after a new install.
+- **No plugins.** Only what QGIS installs.
+
+## What this tutorial is, and is not
+
+- **A course, not a hazard assessment.** The maps are made from open data to teach a method. They do not say where
+  the next earthquake will strike, and they are not an official source: for that, see BMKG.
+- **One version of QGIS.** The steps and pictures were made with QGIS 4.4.0 on Windows 11. Menus in other versions
+  can differ.
+
+## Software
+
+| Software | What it does here |
+|---|---|
+| QGIS 4.4 | everything you see and click: the expression dialog, styles, labels, forms, map tips, Processing and print layouts |
+| GDAL | reads the GeoPackage, GeoJSON and GeoTIFF files of the chapters; QGIS installs it |
+| Python | comes with QGIS; only Chapter 15 uses it, for one function of your own, with all of its code given |
+
+## The workflow
+
+Each box is a result. Each arrow carries the chapters that take the step. Parts II and III both start from the
+catalogue of Part I, and Part IV brings their results together in the explorer.
+
+```{mermaid}
+%%{init: {"theme": "neutral"}}%%
+flowchart TB
+  A["The catalogue in QGIS<br/>46,805 earthquakes, read as values"] -->|Ch 1 to 5| B["Values you can trust<br/>text, numbers, local times, filters"]
+  B -->|Ch 6 to 9| C["A map that speaks<br/>depth, magnitude, labels, time"]
+  B -->|Ch 10 to 12| D["Features that know each other<br/>provinces, plates, slabs, main shocks, variables"]
+  C -->|Ch 13 to 15| E["The earthquake explorer<br/>forms, map tips, actions, an atlas, a function of your own"]
+  D -->|Ch 13 to 15| E
+```
 
 ## Chapters
 
 {{< include _chapters.md >}}
 
-A chapter written in one language only still appears in the other language's list, on a short page that
-links to the version that exists.
+All fifteen chapters are ready. Each opens with "At a glance": what it builds, what it needs from the chapters
+before it, and how long it takes, between 45 and 60 minutes; about 13 hours in all. Each part answers one question:
+what is in the catalogue, what the map shows, where and why the earthquakes happen, and how to put it all in one
+explorer.
 
 ## Before you start
 
-- **Software:** the environment in [`environment.yml`](https://github.com/osgeoid/tutorial-template/blob/main/environment.yml).
-- **Data:** the first chapter uses a small file in `sample-data/`, included in the repository.
-- **The notebooks:** each chapter is shown with the outputs of the author's run. The "View source" link at the
-  foot of each page opens it on GitHub, where you can download it and run it yourself.
+- **Software:** [QGIS](https://qgis.org/) 4.4, free and open source. If you are new to QGIS, Chapters 1 and 2 of
+  [QGIS Basics: Mapping a Kabupaten](https://osgeo.id/basic-atlas/) show how to install it and find your way in the
+  window.
+- **Tested on:** Windows 11 with QGIS 4.4.0. The chapters have not been run on macOS or Linux yet.
+- **Data:** everything is in `sample-data/` of the repository, so you can follow without an account or a large
+  download.
+- **Order:** follow the chapters in order. Each starts from the project the chapter before it saved, and later
+  chapters use fields, layers and variables made earlier.
+- **Python:** not needed. Chapter 15 writes one short function, and gives all of its code.
+
+## Where the numbers come from
+
+Every number and fact in the chapters comes from a row of the [sources page](sources.qmd), which says how it was
+measured, with which script, or where and when it was read. Which algorithms of the **Processing Toolbox** the
+tutorial uses, 4 of 785, is counted the same way on the [toolbox coverage page](toolbox.qmd).
+
+## Data credits
+
+- **Earthquakes:** U.S. Geological Survey, ComCat earthquake catalogue, as of 15 December 2026; public domain.
+- **Provinces:** Badan Informasi Geospasial (BIG), administrative boundaries, generalized to about 110 m. For
+  non-commercial use only; not a legal reference.
+- **Plates:** Peter Bird (2003), PB2002, in the GeoJSON edition of Hugo Ahlenius, Nordpil. Open Data Commons
+  Attribution License.
+- **Subducting slabs:** U.S. Geological Survey, Slab2 (Hayes 2018); public domain.
+
+The sources, dates and terms of each file are on the [sources page](sources.qmd) and in
+[LICENSE-CONTENT.md](https://github.com/osgeoid/earthquake-expressions/blob/main/LICENSE-CONTENT.md).
+
+## Bahasa Indonesia
+
+The tutorial is written in English first, and all 15 chapters are also in the
+[Indonesian edition](../id/index.qmd). Names of QGIS menus, tools and buttons stay in English there, as QGIS 4.4 shows
+them (ledger L57); when a chapter changes here, its translation follows.
+
+## Repository
+
+Source, issues and history: [github.com/osgeoid/earthquake-expressions](https://github.com/osgeoid/earthquake-expressions).
+Corrections and translations are welcome: see
+[how to contribute](https://github.com/osgeoid/earthquake-expressions/blob/main/CONTRIBUTING.md).
+Maintainer: Benny Istanto. Part of the tutorials of [OSGeo Indonesia](https://osgeo.id/).
+
+## Licence and citation
+
+Code under the [Mozilla Public License 2.0](https://github.com/osgeoid/earthquake-expressions/blob/main/LICENSE),
+text and figures under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The data keep their own terms,
+listed above and on the [sources page](sources.qmd). To cite the tutorial, use the
+[citation file](https://github.com/osgeoid/earthquake-expressions/blob/main/CITATION.cff) of the repository.

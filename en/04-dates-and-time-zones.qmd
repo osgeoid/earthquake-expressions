@@ -1,0 +1,247 @@
+---
+title: "Chapter 4: Dates and time zones"
+glance:
+  build: "two virtual fields that write the time of every earthquake so that it cannot be misread, in UTC and in Western Indonesia Time"
+  needs: "the project `gempa.qgz` of Chapter 3"
+  time: "about 50 minutes"
+  level: "beginner; Chapters 1 to 3 done"
+---
+
+# Chapter 4: Dates and time zones
+
+On the evening of Saturday 28 July 2018, by the clock of Greenwich, an earthquake of magnitude 6.4 struck under
+Lombok. On Lombok it was Sunday morning. Both are true, and the catalogue gives only the first: USGS records every
+time in UTC (ledger L14). Anyone who reports, maps or counts earthquakes for people in Indonesia has to turn that
+time into the time on their clocks, and has to know when the date changes on the way.
+
+This chapter is about the `time` field: what kind of value it holds, how to write it so that it cannot be misread,
+how to move it into the time zones of Indonesia, and how to compare and count with it. On the way, two traps that do
+not announce themselves: a time zone that QGIS takes from your computer, and comparisons that ignore time zones.
+
+**Learning objectives.** By the end of this chapter you will be able to:
+
+- take a date and time apart with `year`, `month`, `day`, `hour` and `day_of_week`;
+- write a date in any form with `format_date`, in English or Indonesian;
+- convert a time to WIB, WITA or WIT with `convert_timezone` and `timezone_from_id`;
+- tell a converted time from a shifted one;
+- filter on dates without being caught by time zones;
+- measure how long ago something happened with `age`, and read times given as numbers with `datetime_from_epoch`.
+
+**Before running** this chapter, open `gempa.qgz` from Chapter 3. The display name of `earthquakes` is `place`.
+
+## 1. What is in `time`
+
+Open the attribute table and widen the column `time`. The first earthquake reads `1/5/00 19:00:00 (UTC)`
+(ledger L27). The `(UTC)` says that QGIS knows the time zone of the value. The short date, month first and with two
+digits for the year, is the form of the computer's settings (Chapter 1).
+
+The value itself is not that text. `time` is a **Date & Time** field (ledger L26): a moment, stored as a date, a time
+and a time zone. Turn it into text and you see its full form. In the field calculator, choose the Lombok main shock
+in the **Feature** box (type `36 km NW of Labuan Lombok`, as in Chapter 3), and type `"time" || ''`:
+
+```
+'2018-08-05T11:46:38.630Z'
+```
+
+Year, month, day, `T`, hours, minutes, seconds and milliseconds, and `Z` for UTC (ledger L26). The largest unit comes
+first, so the text sorts in the order of time, and it cannot be misread.
+
+The parts come out with functions:
+
+| Expression | Lombok M6.9 (ledger L26) |
+|---|---|
+| `year("time")` | 2018 |
+| `month("time")` | 8 |
+| `day("time")` | 5 |
+| `hour("time")` | 11 |
+| `minute("time")` | 46 |
+| `day_of_week("time")` | 0 |
+
+`day_of_week` counts from Sunday, which is 0, to Saturday, 6: the M6.4 of 28 July is a 6 (ledger L26).
+
+## 2. Writing a date
+
+`format_date` writes a date in the form you describe with letters:
+
+| Expression | Result (ledger L26) |
+|---|---|
+| `format_date("time", 'yyyy-MM-dd HH:mm:ss')` | `'2018-08-05 11:46:38'` |
+| `format_date("time", 'dd/MM/yyyy')` | `'05/08/2018'` |
+| `format_date("time", 'd MMMM yyyy')` | `'5 August 2018'` |
+| `format_date("time", 'dddd d MMMM yyyy', 'id')` | `'Minggu 5 Agustus 2018'` |
+
+`yyyy` is the year with four digits; `MM` the month with two, `MMMM` its name; `dd` the day with two digits, `d` with
+as many as it needs, `dddd` the name of the day; `HH`, `mm` and `ss` the hours (0 to 23), minutes and seconds. The
+third value names a language: with `'id'`, the names are Indonesian.
+
+Fix the short dates of Chapter 1 with a virtual field. In the field calculator:
+
+1. **Output field name**: `utc_text`; **Output field type**: **Text (string)**.
+2. Expression: `format_date("time", 'yyyy-MM-dd HH:mm:ss t')`.
+3. **OK**.
+
+The `t` at the end writes the time zone: `UTC` (ledger L27). The first earthquake is now `1900-01-05 19:00:00 UTC`,
+and nobody will read it as 2000.
+
+## 3. Time zones
+
+Indonesia has three time zones, set by Keputusan Presiden 41/1987 from 1 January 1988 (ledger L12):
+
+| Zone | Ahead of UTC | Regions in the Keppres |
+|---|---|---|
+| WIB, Waktu Indonesia Barat | 7 hours | Sumatera, Jawa and Madura, Kalimantan Barat and Kalimantan Tengah |
+| WITA, Waktu Indonesia Tengah | 8 hours | Kalimantan Timur and Selatan, Bali, Nusa Tenggara Barat and Timur, Sulawesi |
+| WIT, Waktu Indonesia Timur | 9 hours | Maluku and Irian Jaya |
+
+The M6.9 of 5 August lies in the province Nusa Tenggara Barat (ledger L26), so the clocks around it show WITA.
+
+`convert_timezone` moves a time into another zone. It needs the zone as a value, which `timezone_from_id` makes from
+a name. The names are those of the international time zone database (ledger L25): `Asia/Jakarta` for WIB,
+`Asia/Makassar` for WITA, `Asia/Jayapura` for WIT. `timezone_from_id('WITA')` does not work: "'WITA' is not a valid
+time zone ID" (ledger L26).
+
+Choose the M6.4 of 28 July in the **Feature** box: type `33 km NNW of Labuan Lombok`. Then type
+
+```
+format_date(
+  convert_timezone("time", timezone_from_id('Asia/Makassar')),
+  'dddd d MMMM yyyy, HH:mm t', 'id')
+```
+
+In the field calculator, search for `convert_timezone` and click it to read its help.
+
+![The M6.4 foreshock on the clocks of Lombok: Sunday 29 July 2018, 06:47 WITA.](images/04-convert.png){fig-alt="The Field Calculator. The expression box holds format_date(convert_timezone(\"time\", timezone_from_id('Asia/Makassar')), 'dddd d MMMM yyyy, HH:mm t', 'id'). Feature: 33 km NNW of Labuan Lombok, Indonesia; Preview: 'Minggu 29 Juli 2018, 06:47 WITA'. In the middle, the Date and Time group is open with convert_timezone highlighted. The help on the right: function convert_timezone, converts a datetime object to a different timezone; syntax convert_timezone(datetime, timezone); an example converting to UTC+10."}
+
+`'Minggu 29 Juli 2018, 06:47 WITA'` (ledger L27). In UTC the same earthquake is on Saturday 28 July, at 22:47
+(ledger L26). A report dated in UTC puts it on a day the people of Lombok did not live it.
+
+### The name of the zone
+
+With the language `'id'`, the `t` writes `WITA`. Without a language, or with `'en'`, it writes `GMT+8` (ledger L27).
+For a label or a report, do not leave the name to `t`: write it yourself.
+
+```
+format_date(convert_timezone("time", timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd HH:mm') || ' WIB'
+```
+
+Make it a virtual field: **Output field name** `wib_text`, **Text (string)**. It gives every earthquake the time on
+the clocks of Jakarta. Why Jakarta for all of them? Because the right zone for each earthquake depends on the
+province it lies in, and a sea has no province. Chapter 10 finds the province of each earthquake; until then, one
+clock for the whole catalogue keeps the times comparable.
+
+Filter the attribute table with `"place" ILIKE '%lombok%' AND year("time") = 2018`.
+
+![The Lombok earthquakes of 2018 in UTC and in WIB. The foreshock of 22:47 UTC on 28 July is on 29 July in Jakarta.](images/04-table-after.png){fig-alt="The attribute table with the columns time, utc_text, wib_text and mag. First row: 3/30/18 16:10:45 (UTC), 2018-03-30 16:10:45 UTC, 2018-03-30 23:10 WIB, 4.6. Second row: 7/28/18 22:47:38 (UTC), 2018-07-28 22:47:38 UTC, 2018-07-29 05:47 WIB, 6.4. The following rows are aftershocks of 28 and 29 July, magnitudes 4.7 to 5.4, all on 29 July in WIB."}
+
+The date changes for every earthquake after 17:00 UTC: 13,812 of the 46,805 have another date in WIB than in UTC,
+and 34 even another year (ledger L26).
+
+### Converting is not adding
+
+Try `"time" + to_interval('8 hours')` for the M6.9. It shows 19:46:38, the right clock time for Lombok, but still
+marked UTC (ledger L26). That is a different moment: eight hours after the earthquake. `convert_timezone` keeps the
+moment and changes the clock it is read on; the converted time minus `"time"` is 0 milliseconds (ledger L26). Use
+`convert_timezone`, and add intervals only to say "eight hours later".
+
+### Old earthquakes
+
+The zones of the Keppres date from 1988, and clocks in Indonesia were set differently before. The international time
+zone database records it: Jakarta's clocks were 7 hours 7 minutes 12 seconds ahead of Greenwich until 1923, and
+changed seven times before settling on WIB, 7 hours, in 1964; Kalimantan Barat kept WITA until 1 January 1988
+(ledger L25). QGIS, in the tests for this chapter, adds 7 hours for Asia/Jakarta to every date from 1900 to 2018
+(ledger L27). So for an earthquake before 1964, `wib_text` is the time in today's WIB, not what the clocks of the
+time showed.
+
+## 4. Comparing dates
+
+### Dates in filters
+
+A date can be written as text in a filter: `"time" >= '2018-08-05'` keeps 7,880 earthquakes (ledger L26), those from
+midnight UTC on 5 August 2018.
+
+`make_datetime(2018, 8, 5, 0, 0, 0)` and `to_datetime('2018-08-05')` build the same date, but **in the time zone of
+your computer**. On the computer that made this tutorial, that was GMT+7 (ledger L26); on yours it may be another.
+Write the zone into the text, and the date is the same everywhere: `to_datetime('2018-08-05T00:00:00Z')` is midnight
+UTC (ledger L26).
+
+### Comparisons ignore the time zone
+
+Type these two in the preview:
+
+```
+to_datetime('2018-08-05T07:00:00+07:00') - to_datetime('2018-08-05T00:00:00Z')
+to_datetime('2018-08-05T07:00:00+07:00') = to_datetime('2018-08-05T00:00:00Z')
+```
+
+07:00 in a zone 7 hours ahead is midnight UTC: the same moment. The difference is 0 milliseconds, but `=` says false,
+and `>` says true (ledger L26). In QGIS 4.4.0, `=`, `<` and `>` between two times compare what the clocks read and
+leave out the zone. So `"time" >= make_datetime(2018, 8, 5, 0, 0, 0)` keeps 7,880, the same as the filter on text,
+although on this computer that `make_datetime` is 17:00 UTC on 4 August, and the earthquakes from 17:00 UTC would be
+7,882 (ledger L26).
+
+The rule that keeps you safe: **compare times read on the same clock**. Keep `"time"` in UTC and write the limits in
+UTC. To ask about a date on Indonesian clocks, convert `"time"` and compare it with that date:
+
+```
+convert_timezone("time", timezone_from_id('Asia/Jakarta')) >= '2018-08-05'
+```
+
+keeps 7,882 (ledger L26): two more, which struck before midnight UTC but after midnight in Jakarta.
+
+### Parts of dates in filters
+
+For whole years and months, the parts are simplest. `"place" ILIKE '%lombok%' AND year("time") = 2018` keeps 58
+earthquakes, and with `AND month("time") = 8`, 35: the August of the Lombok sequence (ledger L26).
+
+## 5. How long ago
+
+`age` gives the time between two moments, as an **interval**. `now()` is this moment:
+
+```
+age(now(), "time")
+```
+
+An interval is not a number, but `year`, `day` and `hour` turn it into one: `year(age(now(), "time"))` is the age in
+years, with decimals. Measured from 15 December 2026, the M6.9 was 8.36 years old, and `floor` of that is 8
+(ledger L26). Because
+`now()` moves, so does the result; an expression with `now()` gives another answer tomorrow.
+
+`to_interval` writes an interval as text. `age(now(), "time") < to_interval('10 years')` selects the earthquakes of
+the last ten years; measured from 15 December 2026, that is 9,422 (ledger L26).
+
+### Times as numbers
+
+Some data stores a time as a count of milliseconds since 1 January 1970 UTC. The GeoJSON file of the Lombok sequence
+in `sample-data/` does (ledger L7). `epoch("time")` gives that number for the M6.9, 1533469598630, and
+`datetime_from_epoch(1533469598630)` turns it back into a date (ledger L26). Like `make_datetime`, `datetime_from_epoch`
+shows the result in the time zone of the computer: 18:46:38 on a computer in WIB, the same moment as 11:46:38 UTC.
+
+Save the project.
+
+## Checkpoint
+
+You are ready for Chapter 5 when all of these are true:
+
+1. `utc_text` of the first earthquake reads `1900-01-05 19:00:00 UTC`.
+2. For the M6.4 of `33 km NNW of Labuan Lombok`, the preview of section 3 says `'Minggu 29 Juli 2018, 06:47 WITA'`.
+3. `wib_text` of the same earthquake reads `2018-07-29 05:47 WIB`.
+4. `"time" >= '2018-08-05'` selects 7,880, and the same filter on Jakarta time 7,882.
+5. `"place" ILIKE '%lombok%' AND year("time") = 2018 AND month("time") = 8` selects 35.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `timezone_from_id` gives an error | `'WITA'`, `'WIB'` are not zone names | `'Asia/Makassar'`, `'Asia/Jakarta'`, `'Asia/Jayapura'` |
+| The local time is right but marked UTC | An interval was added instead of converting | Use `convert_timezone` |
+| The zone shows as GMT+8 | `t` names the zone in the language of QGIS | Add `'id'`, or write `' WITA'` yourself |
+| A date filter keeps a few earthquakes too many or too few | The limit is in another zone than the field | Compare UTC with UTC, or converted with converted |
+| Another computer gets other counts with `make_datetime` | `make_datetime` uses the computer's time zone | Write the date as `'2018-08-05T00:00:00Z'` |
+| `day_of_week` is one too small | It counts from Sunday = 0 | Sunday is 0, Monday 1, Saturday 6 |
+| A local time for 1930 differs from old records | QGIS uses today's offset for every date | See section 3, "Old earthquakes" |
+
+## What comes next
+
+The catalogue now has a sentence, a town, a country and two clocks for every earthquake. Chapter 5 closes Part I with
+selections and filters: it removes the earthquake from California for good, saves expressions for reuse, and counts
+earthquakes by decade, to see when the catalogue begins to be complete.

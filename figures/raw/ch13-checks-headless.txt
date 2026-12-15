@@ -1,0 +1,30 @@
+--- 1. the layer reports
+   fields: [('fid', 'Integer64'), ('reported', 'DateTime'), ('shaking', 'String'), ('province', 'String'), ('quake', 'String'), ('km', 'Real')]
+--- 2. new features, as the Add Point Feature tool makes them
+   Lombok (116.1 E, 8.58 S): {'reported': '2026-12-15 18:57 GMT+7', 'province': 'Nusa Tenggara Barat', 'quake': 'M 6.9 - 36 km NW of Labuan Lombok, Indonesia', 'km': 51.5}
+      shaking None: reported ok; shaking ['weak, strong or damage check failed', 'value is NULL']; province ok
+      shaking 'strong': reported ok; shaking ok; province ok
+      shaking 'very strong': reported ok; shaking ['weak, strong or damage check failed']; province ok
+   at sea (116.4 E, 8.2 S): {'reported': '2026-12-15 18:57 GMT+7', 'province': None, 'quake': 'M 6.9 - 36 km NW of Labuan Lombok, Indonesia', 'km': 7.6}
+      shaking None: reported ok; shaking ['weak, strong or damage check failed', 'value is NULL']; province ['Reports must be on land, in a province check failed']
+      shaking 'strong': reported ok; shaking ok; province ['Reports must be on land, in a province check failed']
+      shaking 'very strong': reported ok; shaking ['weak, strong or damage check failed']; province ['Reports must be on land, in a province check failed']
+   km check, expression on its own: None
+   M6+ titles: [('M 6.4 - 33 km NNW of Labuan Lombok, Indonesia', 116.508, -8.2395), ('M 6.9 - 36 km NW of Labuan Lombok, Indonesia', 116.4375, -8.2581), ('M 6.3 - 19 km NNW of Labuan Lombok, Indonesia', 116.5993, -8.3366), ('M 6.9 - 20 km NNW of Labuan Lombok, Indonesia', 116.6272, -8.319)]
+   addFeature: True | commit: True | features: 1
+   moved to 115.20 E, 8.65 S: province 'Nusa Tenggara Barat' | there: ['Bali']
+--- 3. map tip on lombok_2018:
+   <b>[% "title" %]</b><br>
+   [% format_date(convert_timezone(datetime_from_epoch("time"), timezone_from_id('Asia/Makassar')), 'd MMMM yyyy HH:mm t', 'id') %]<br>
+   Depth [% format_number(z($geometry), 0) %] km, [% coalesce("felt", 0) %] Did You Feel It? reports
+   expanded on us1000g3ub: '<b>M 6.9 - 36 km NW of Labuan Lombok, Indonesia</b><br>\n5 Agustus 2018 19:46 WITA<br>\nDepth 34 km, 802 Did You Feel It? reports'
+   felt on us1000g3ub: 802
+   cdi on us1000g3ub: 9.0
+   mmi on us1000g3ub: 8.052
+   url on us1000g3ub: 'https://earthquake.usgs.gov/earthquakes/eventpage/us1000g3ub'
+   alert on us1000g3ub: 'orange'
+   tsunami on us1000g3ub: 0
+   felt NULL in lombok_2018: 107 of 162
+--- 4. action
+   expanded on us1000g3ub: 'https://earthquake.usgs.gov/earthquakes/eventpage/us1000g3ub'
+   action types: ['Generic', 'GenericPython', 'Mac', 'Windows', 'Unix', 'OpenUrl', 'SubmitUrlEncoded', 'SubmitUrlMultipart']

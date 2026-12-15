@@ -1,0 +1,65 @@
+QGIS 4.4.0-Auckland
+algorithms: 785 deprecated: 28
+  provider 3d: 1
+  provider gdal: 59
+  provider grass: 307
+  provider native: 368
+  provider pdal: 24
+  provider qgis: 26
+not deprecated: 757
+take an expression parameter: 34 (not deprecated: 27 )
+    native:addautoincrementalfield	Add autoincremental field	Vector table
+    native:aggregate	Aggregate	Vector geometry
+    native:atlaslayouttoimage	Export atlas layout as image	Cartography
+    native:atlaslayouttomultiplepdf	Export atlas layout as PDF (multiple files)	Cartography
+    native:atlaslayouttopdf	Export atlas layout as PDF (single file)	Cartography
+    native:categorizeusingstyle	Create categorized renderer from styles	Cartography
+    native:extractbinary	Extract binary field	Vector table
+    native:extractbyexpression	Extract by expression	Vector selection
+    native:fieldcalculator	Field calculator	Vector table
+    native:geometrybyexpression	Geometry by expression	Vector geometry
+    native:layertobookmarks	Convert layer to spatial bookmarks	Vector general
+    native:modelerrastercalc	Raster calculator	Raster analysis  (deprecated)
+    native:modelervirtualrastercalc	Raster calculator (virtual)	Raster analysis  (deprecated)
+    native:orderbyexpression	Order by expression	Vector general
+    native:pointstopath	Points to path	Vector creation
+    native:raiseexception	Raise exception	Modeler tools  (deprecated)
+    native:raisemessage	Raise message	Modeler tools  (deprecated)
+    native:raisewarning	Raise warning	Modeler tools  (deprecated)
+    native:rastercalc	Raster calculator	Raster analysis  (deprecated)
+    native:selectbyexpression	Select by expression	Vector selection
+    native:virtualrastercalc	Raster calculator (virtual)	Raster analysis  (deprecated)
+    pdal:boundary	Boundary	Point cloud extraction
+    pdal:clip	Clip point cloud	Point cloud data management
+    pdal:compare	Compare point clouds	Point cloud data management
+    pdal:density	Point cloud density	Point cloud extraction
+    pdal:exportraster	Export point cloud to raster	Point cloud conversion
+    pdal:exportrastertin	Export point cloud to raster (using triangulation)	Point cloud conversion
+    pdal:exportvector	Export point cloud to vector	Point cloud conversion
+    pdal:filter	Filter point cloud	Point cloud extraction
+    pdal:merge	Merge point cloud	Point cloud data management
+    pdal:thinbydecimate	Thin (by skipping points)	Point cloud data management
+    pdal:thinbyradius	Thin (by sampling radius)	Point cloud data management
+    qgis:randompointsinsidepolygons	Random points inside polygons	Vector creation
+    qgis:vectorlayerscatterplot	Vector layer scatterplot	Plots
+have a data-defined parameter: 53
+
+chapters:
+  Ch 01: bold names that only share a name with an algorithm: ['field calculator']
+  Ch 07: bold names that only share a name with an algorithm: ['buffer']
+  Ch 08: bold names that only share a name with an algorithm: ['rename layer']
+  Ch 10: native:joinbynearest (Join attributes by nearest)
+  Ch 10: bold names that only share a name with an algorithm: ['field calculator']
+  Ch 11: bold names that only share a name with an algorithm: ['field calculator']
+  Ch 12: bold names that only share a name with an algorithm: ['field calculator']
+  Ch 14: native:extractbyexpression (Extract by expression)
+  Ch 14: native:fieldcalculator (Field calculator)
+  Ch 14: native:geometrybyexpression (Geometry by expression)
+  Ch 15: bold names that only share a name with an algorithm: ['field calculator']
+
+used: 4 of 785 algorithms; 3 of 34 that take an expression
+  native:joinbynearest	Join attributes by nearest	Vector general	chapters [10]	expression=no
+  native:extractbyexpression	Extract by expression	Vector selection	chapters [14]	expression=yes
+  native:fieldcalculator	Field calculator	Vector table	chapters [14]	expression=yes
+  native:geometrybyexpression	Geometry by expression	Vector geometry	chapters [14]	expression=yes
+wrote qgis/algorithms-qgis-4.4.tsv

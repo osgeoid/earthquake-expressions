@@ -1,0 +1,264 @@
+---
+title: "Bab 11: Relasi dan array"
+glance:
+  build: "rangkaian gempa Lombok 2018 yang dibagi menjadi empat gempa utama dan gempa susulannya, relasi yang menampilkan gempa susulan di formulir setiap gempa utama, ringkasan per gempa utama yang disusun dari array, dan slab terdekat untuk setiap gempa"
+  needs: "proyek `gempa.qgz` dari Bab 10, dan `lombok_2018.geojson` dari `sample-data/`"
+  time: "sekitar 60 menit"
+  level: "menengah; Bab 1 sampai 10 sudah selesai"
+translated-from: 614c58a59914
+---
+
+# Bab 11: Relasi dan array
+
+Bab 10 menanyai layer lain tentang satu gempa demi satu gempa. Bab ini menghubungkan gempa dengan gempa lain. Pada
+Juli dan Agustus 2018, Lombok diguncang empat gempa bermagnitudo 6 atau lebih dan lebih dari seratus gempa yang lebih
+kecil. Gempa kecil itu masing-masing menyusul yang mana dari keempatnya? Berapa banyak yang menyusul setiap gempa
+utama, seberapa kuat, dan seberapa cepat?
+
+Jawabannya berupa daftar: produk sebuah kejadian, gempa susulan sebuah gempa utama, slab di bawah sebuah gempa. QGIS
+menyimpan daftar dalam **array**, dan menghubungkan satu fitur dengan banyak fitur lain melalui **relasi**.
+
+**Tujuan pembelajaran.** Setelah menyelesaikan bab ini, Anda akan dapat:
+
+- memecah teks menjadi array, lalu memfilter, mengurutkan, memotong, dan mengubah array dengan `array_filter`,
+  `array_sort`, `array_slice`, dan `array_foreach`;
+- mengumpulkan nilai dari banyak fitur ke dalam satu array dengan `aggregate(..., 'array_agg', ...)`;
+- membuat relasi satu-ke-banyak di **Project Properties** dan melihatnya di formulir sebuah fitur;
+- meringkas fitur-fitur yang berelasi dengan `relation_aggregate`;
+- membaca semua band sebuah raster dalam satu ekspresi, dan menjaga agar NULL tidak merusak array.
+
+**Sebelum menjalankan** bab ini, buka `gempa.qgz` dari Bab 10. Salin `lombok_2018.geojson` dari `sample-data/` ke
+`gempa/data`.
+
+## 1. Katalog dalam GeoJSON
+
+`lombok_2018.geojson` adalah katalog USGS untuk kawasan Lombok dari Juli sampai September 2018, dalam GeoJSON, bukan
+CSV: 162 kejadian mulai dari M3,8, lebih kecil daripada batas M4,5 di `earthquakes` (ledger L7). Seret file itu dari
+`gempa/data` di **Browser** ke panel **Layers**. Buka tabel atributnya dan perhatikan tiga field (ledger L44):
+
+- `time` adalah bilangan bulat, 1533469598630 untuk gempa M6,9 tanggal 5 Agustus: milidetik sejak 1970 dalam UTC.
+  Bab 4 membaca angka seperti ini dengan `datetime_from_epoch`. Fungsi itu menampilkan waktu menurut jam komputer
+  Anda: pada komputer yang diatur ke WIB, 18:46:38 WIB, saat yang sama dengan 19:46:38 WITA dan 11:46:38 UTC.
+- Kedalaman bukan field. Kedalaman adalah koordinat ketiga setiap titik, `z($geometry)`: 34 km untuk gempa M6,9.
+- `types` mendaftar produk yang dibuat USGS untuk kejadian itu, di antara tanda koma:
+  `,dyfi,general-text,ground-failure,…,shakemap,`.
+
+`types` adalah satu teks, tetapi artinya sebuah daftar. Pilih `lombok_2018`, buka **Field Calculator**, pilih gempa
+M6,9 di kotak **Feature** (judulnya `M 6.9 - 36 km NW of Labuan Lombok, Indonesia`), lalu ketik:
+
+```
+string_to_array("types", ',')
+```
+
+Pratinjaunya adalah array berisi 11 elemen, dan elemen pertama serta terakhir adalah teks kosong `''`, karena `types`
+diawali dan diakhiri tanda koma (ledger L44). Pertahankan hanya elemen yang tidak kosong:
+
+```
+array_filter(string_to_array("types", ','), @element <> '')
+```
+
+![Produk gempa M6,9, sebagai array tanpa ujung-ujung yang kosong.](images/11-types.png){fig-alt="Kotak ekspresi Field Calculator dengan array_filter(string_to_array(\"types\", ','), @element <> ''). Feature: 36 km NW of Labuan Lombok, Indonesia. Preview: [ 'dyfi', 'general-text', 'ground-failure', 'impact-text',... ]."}
+
+`array_filter` menjalankan ekspresi setelah tanda koma pada setiap elemen, dengan elemen itu di `@element`, dan
+mempertahankan elemen yang hasilnya benar. Tersisa sembilan produk.
+`array_contains(string_to_array("types", ','), 'shakemap')` menanyakan apakah ShakeMap dibuat: benar untuk 10 dari
+162 kejadian (ledger L44).
+
+Field Calculator memperingatkan bahwa layer tidak dalam mode edit: GeoJSON dapat diedit, sehingga QGIS menawarkan
+untuk menulis field sungguhan ke dalam file. Di bab ini, selalu centang **Create virtual field**.
+
+## 2. Gempa utama yang mana?
+
+Sebut empat kejadian bermagnitudo 6 atau lebih sebagai **gempa utama**, dan tetapkan bahwa setiap kejadian menyusul
+gempa utama terakhir pada saat kejadian itu atau sebelumnya. Ini aturan sederhana yang dipilih untuk tutorial ini,
+bukan metode seismologi, tetapi mudah diperiksa secara manual.
+
+Empat gempa utama, berurutan (ledger L44):
+
+| id | M | time (UTC) |
+|---|---|---|
+| `us2000ggbs` | 6,4 | 2018-07-28 22:47:38 |
+| `us1000g3ub` | 6,9 | 2018-08-05 11:46:38 |
+| `us1000gcvr` | 6,3 | 2018-08-19 04:10:22 |
+| `us1000gda5` | 6,9 | 2018-08-19 14:56:27 |
+
+`aggregate` dari Bab 10 dapat mengumpulkan nilai, bukan hanya menghitungnya. Dengan gempa M6,9 tanggal 5 Agustus
+masih di kotak **Feature**, ketik:
+
+```
+aggregate('lombok_2018', 'array_agg', "id",
+  filter:="mag" >= 6 AND "time" <= attribute(@parent, 'time'), order_by:="time")
+```
+
+![Gempa-gempa utama sampai gempa M6,9 tanggal 5 Agustus, menurut urutan waktu.](images/11-main-array.png){fig-alt="Kotak ekspresi dengan aggregate('lombok_2018', 'array_agg', \"id\", filter:=\"mag\" >= 6 AND \"time\" <= attribute(@parent, 'time'), order_by:=\"time\"). Feature: 36 km NW of Labuan Lombok, Indonesia. Preview: [ 'us2000ggbs', 'us1000g3ub' ]."}
+
+Di dalam `filter:`, `"time"` adalah waktu setiap fitur yang sedang diperiksa, dan `@parent` adalah fitur yang
+bertanya; jadi `attribute(@parent, 'time')` adalah waktu gempa M6,9. Pratinjau menampilkan gempa-gempa utama sampai
+saat itu, yang tertua lebih dahulu: `[ 'us2000ggbs', 'us1000g3ub' ]`. Yang terakhir adalah elemen terakhir:
+
+```
+array_last(aggregate('lombok_2018', 'array_agg', "id",
+  filter:="mag" >= 6 AND "time" <= attribute(@parent, 'time'), order_by:="time"))
+```
+
+Tambahkan sebagai virtual field `main` (**Text (string)**). Di **Symbology**, pilih **Categorized** dengan `main`
+sebagai **Value**, lalu klik **Classify**.
+
+![Rangkaian gempa Lombok 2018, diwarnai menurut gempa utamanya.](images/11-sequence.png){fig-alt="Jendela QGIS di atas Lombok. Titik-titik berwarna memenuhi bagian utara pulau dan laut di utaranya. Legenda lombok_2018 [162]: us2000ggbs [21] biru, us1000g3ub [58] merah, us1000gcvr [5] hijau, us1000gda5 [77] ungu, dan satu nilai kosong [1] abu-abu. Titik merah menyebar ke barat di sepanjang pantai barat laut, titik biru dan hijau di utara, titik ungu di timur laut dan di laut antara Lombok dan Sumbawa. Satu titik abu-abu terletak di tengah pulau."}
+
+Ke-162 kejadian terbagi menjadi 21, 58, 5, dan 77, dan satu tidak memiliki gempa utama: kejadian pertama di bulan
+Juli, sebelum ada gempa M6 (ledger L44). Hitungan dengan Python biasa memakai aturan yang sama memberi angka yang
+sama. Setiap gempa utama memiliki wilayahnya sendiri di peta: gempa susulan 5 Agustus menyebar ke barat, gempa
+susulan malam 19 Agustus ke timur.
+
+## 3. Relasi
+
+**Relasi** menghubungkan satu fitur induk dengan banyak fitur anak melalui nilai yang sama. Di sini induknya adalah
+gempa utama, dan anak-anaknya adalah kejadian yang `main`-nya sama dengan `id` gempa utama itu.
+
+1. Seret `lombok_2018.geojson` ke panel **Layers** untuk kedua kalinya. Ganti nama salinannya menjadi `main shocks`,
+   dan beri filter `"mag" >= 6` (Bab 5). Layer ini memiliki 4 fitur.
+2. **Project** ▸ **Properties** ▸ **Relations**, klik **Add Relation**, dan isi dialognya sehingga daftarnya
+   terbaca seperti pada gambar di bawah: nama `aftershocks`, layer yang dirujuk (induk) `main shocks` dengan field
+   `id`, layer yang merujuk (anak) `lombok_2018` dengan field `main`, id `main_shock`, strength **Association**.
+   Klik **OK**.
+
+![Relasi di Project Properties.](images/11-relations.png){fig-alt="Project Properties di halaman Relations. Satu baris: Name aftershocks, Referenced Layer main shocks, Referenced Field(s) id, Referencing Layer lombok_2018, Referencing Field(s) main, Id main_shock, Strength Association. Di bawah daftar, tombol Add Relation, Discover Relations, dan Remove Relation."}
+
+Field yang merujuk, `main`, adalah virtual field, dan relasinya tetap berfungsi (ledger L44). Sekarang klik gempa
+M6,9 tanggal 5 Agustus di `main shocks` dengan **Identify Features**, dan buka formulirnya.
+
+![Bagian `aftershocks` di bawah formulir gempa M6,9 tanggal 5 Agustus: 58 kejadian yang berelasi di kiri, yang pertama di kanan.](images/11-form.png){fig-alt="Bagian bawah formulir atribut gempa utama M6,9, digulir sampai bagian aftershocks. Di kiri, daftar kejadian lombok_2018 yang berelasi dengan kotak centang: M 5.1 - 6 km W of Gili Air, Indonesia, M 4.5 - 12 km NE of Mataram, Indonesia, dan seterusnya; di bawah daftar, navigasi 1 / 58. Di kanan, formulir kejadian pertama yang berelasi, yaitu gempa M6.9 itu sendiri: mag 6.9, time 1533469598630, felt 802, types, title, dan terakhir field main, yang tampil sebagai daftar pilihan dengan M 6.9 - 36 km NW of Labuan Lombok, Indonesia."}
+
+Gulir ke bagian bawah formulir. Bagian `aftershocks` menampilkan 58 kejadian yang menyusul gempa utama ini: daftarnya
+di kiri, formulir kejadian yang dipilih di kanan. Yang pertama adalah gempa utama itu sendiri, karena gempa itu
+adalah gempa M6+ terakhir pada saatnya sendiri; di formulirnya, `main` menampilkan judul gempa utamanya, bukan
+id-nya saja (ledger L45).
+
+## 4. Array dari fitur yang berelasi
+
+`relation_aggregate` adalah `aggregate` melalui relasi: fungsi ini hanya melihat anak-anak dari induk yang sedang
+dihitung. Di `main shocks`, tambahkan tiga virtual field:
+
+1. `aftershocks` (**Integer (32 bit)**):
+
+   ```
+   relation_aggregate('main_shock', 'count', "id")
+   ```
+
+2. `largest` (**Text (string)**), lima magnitudo terbesar:
+
+   ```
+   array_to_string(
+     array_foreach(
+       array_slice(array_sort(relation_aggregate('main_shock', 'array_agg', "mag"), ascending:=false), 0, 4),
+       format_number(@element, 1)),
+     ', ')
+   ```
+
+   Bacalah dari dalam ke luar: kumpulkan magnitudo anak-anaknya ke dalam array, urutkan dari yang terbesar,
+   pertahankan elemen 0 sampai 4 (array dihitung mulai dari 0), tulis masing-masing dengan satu desimal, lalu
+   sambungkan dengan koma.
+
+3. `first_day` (**Integer (32 bit)**), berapa banyak yang menyusul dalam 24 jam:
+
+   ```
+   array_length(array_filter(relation_aggregate('main_shock', 'array_agg', "time"),
+                             @element - "time" < 86400000))
+   ```
+
+   Kedua waktu itu dalam milidetik, jadi satu hari adalah 24 × 60 × 60 × 1000 = 86.400.000. Di luar `array_filter`,
+   dan juga di dalamnya, `"time"` adalah waktu gempa utama; `@element` adalah waktu satu anak.
+
+Buka tabel atribut `main shocks`. Perlu beberapa saat.
+
+![Empat gempa utama dan gempa susulannya.](images/11-main-table.png){fig-alt="Tabel atribut main shocks dengan kolom mag, title, aftershocks, largest, dan first_day. M6.4: 21, 6.4, 5.4, 5.3, 4.9, 4.9, 18. M6.9 tanggal 5 Agustus: 58, 6.9, 5.9, 5.5, 5.4, 5.3, 35. M6.3: 5, 6.3, 4.7, 4.7, 4.3, 4.3, 5. M6.9 tanggal 19 Agustus: 77, 6.9, 5.8, 5.6, 5.5, 5.5, 37."}
+
+Setiap gempa utama menghitung dirinya sendiri, sehingga yang terbesar adalah gempa utama itu. 35 dari 58 kejadian
+setelah gempa M6,9 tanggal 5 Agustus terjadi dalam satu hari; gempa M6,3 tanggal 19 Agustus hanya diikuti 5, karena
+gempa M6,9 berikutnya datang kurang dari 11 jam kemudian dan mengambil alih (ledger L44).
+
+Dua batasan yang perlu diketahui (ledger L44):
+
+- `relation_aggregate` tidak memiliki `filter:`. Untuk menghitung hanya sebagian anak, kumpulkan array lalu filter
+  array itu, seperti pada `first_day`.
+- **Relasi pada virtual field lambat.** Untuk menemukan anak-anaknya, QGIS menghitung `main` untuk ke-162 kejadian,
+  yang memakan waktu sekitar 0,9 detik di komputer yang dipakai untuk tutorial ini. Itu tidak masalah untuk 4 gempa
+  utama. Jangan pasang relasi seperti ini di `earthquakes`: sekali untuk setiap fiturnya yang berjumlah 46.804,
+  waktunya bisa berjam-jam.
+
+## 5. Keenam slab
+
+Bab 10 membaca band 1 dari `slab2_depth.tif`, slab di bawah Sumatra dan Jawa. Lima band lainnya memuat slab
+Sulawesi, Halmahera, Filipina, Cotabato, dan Nugini (ledger L11). Sebuah array membaca semuanya. Di
+`earthquakes`, coba:
+
+```
+array_foreach(generate_series(1, 6), raster_value('slab2_depth', @element, $geometry))
+```
+
+`generate_series(1, 6)` adalah array `[1, 2, 3, 4, 5, 6]`, nomor-nomor band; `array_foreach` mengganti setiap nomor
+dengan nilai band itu di bawah gempa. Untuk gempa M9,1 tahun 2004 hasilnya `[-34.88…, NULL, NULL, NULL, NULL, NULL]`.
+41.922 gempa memiliki paling sedikit satu slab di bawahnya, dibanding 23.596 jika hanya dengan band 1. 3.092 memiliki
+dua, semuanya di tempat slab Halmahera terletak di atas atau di bawah slab Sulawesi, Filipina, atau Cotabato
+(ledger L44).
+
+Slab mana yang terdekat kedalamannya? Ambil selisih antara gempa dan setiap slab, `abs("depth" + @element)` (kedalaman
+slab bernilai negatif), lalu cari yang terkecil. Tetapi `array_min` dari array yang memuat NULL adalah NULL
+(ledger L44), jadi buang dulu NULL-nya dengan `array_filter`, lalu cari letak nilai terkecil itu:
+
+```
+with_variable('gaps', array_foreach(
+    array_foreach(generate_series(1, 6), raster_value('slab2_depth', @element, $geometry)),
+    abs("depth" + @element)),
+with_variable('least', array_min(array_filter(@gaps, @element IS NOT NULL)),
+  CASE WHEN @least IS NOT NULL
+       THEN array('Sumatra-Java', 'Sulawesi', 'Halmahera', 'Philippines', 'Cotabato', 'New Guinea')
+            [array_find(@gaps, @least)]
+  END))
+```
+
+`array_find` memberi posisi selisih terkecil, mulai dari 0, dan posisi yang sama di array nama adalah slabnya.
+Gandakan `earthquakes`, beri nama salinannya `nearest slab`, dan jadikan **Categorized** dengan ekspresi ini sebagai
+**Value**.
+
+![Setiap gempa diwarnai menurut slab yang kedalamannya paling dekat dengannya.](images/11-slabs.png){fig-alt="Jendela QGIS di atas Indonesia. Titik merah, Sumatra-Java, memenuhi lengkung panjang dari Sumatra bagian utara di sepanjang Jawa sampai Laut Banda. Di timur laut, titik hijau Halmahera memenuhi Laut Maluku, dengan pita biru Sulawesi di baratnya, titik jingga Philippines di sepanjang sisi timur, dan sepetak cokelat Cotabato di utara. Titik ungu New Guinea menutupi bagian utara Papua. Legenda nearest slab [46804]: Sumatra-Java [23594], Sulawesi [1076], Halmahera [10289], Philippines [2620], Cotabato [547], New Guinea [3791]."}
+
+Sumatra-Java memiliki 23.594, Halmahera 10.289, New Guinea 3.791; 4.887 tidak memiliki slab atau kedalaman
+(ledger L44). Gempa M8,1 tahun 1939 di Sulawesi, sedalam 150 km, terletak di atas dua slab, pada 158 dan 173 km;
+yang terdekat adalah Sulawesi, berjarak 8 km. Diukur terhadap slab terdekat, bukan band 1, 1.740 dari 1.818 gempa
+pada kedalaman 300 km atau lebih di atas sebuah slab terletak di bawah permukaan slab itu.
+
+**Lihat dulu sebelum lanjut.** Array mudah keliru tanpa tanda apa pun. Sebelum Anda memercayainya, lihat array itu
+seutuhnya di pratinjau: adakah teks kosong di ujung-ujungnya, NULL di tengahnya, apakah elemen-elemennya berurutan
+seperti yang Anda kira? Lalu hitung hal yang sama dengan cara kedua: di sini, angka 21, 58, 5, dan 77 di legenda
+kategori sama dengan `aftershocks` di tabel.
+
+## Checkpoint
+
+Anda siap untuk Bab 12 bila semua hal ini benar:
+
+1. Pada gempa M6,9 tanggal 5 Agustus, `array_filter(string_to_array("types", ','), @element <> '')` memiliki 9
+   elemen.
+2. `lombok_2018` memiliki virtual field `main`; kategorinya berjumlah 21, 58, 5, 77, dan 1.
+3. Relasi `aftershocks` menampilkan 58 kejadian di formulir gempa M6,9 tanggal 5 Agustus.
+4. Tabel `main shocks` menampilkan `first_day` 18, 35, 5, dan 37.
+5. Layer `nearest slab` menampilkan enam slab, dengan 23.594 untuk Sumatra-Java.
+
+## Pemecahan masalah
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| Teks kosong `''` di dalam array | Teksnya diawali atau diakhiri pemisah | `array_filter(..., @element <> '')` |
+| Field Calculator ingin menyalakan mode edit | GeoJSON dapat diedit | Centang **Create virtual field** |
+| `main` bernilai `us1000gda5` untuk setiap kejadian | `"time"` dipakai sebagai pengganti `attribute(@parent, 'time')` di filter | Di dalam `filter:`, `"time"` adalah fitur yang sedang diperiksa; `@parent` adalah fitur yang bertanya |
+| Galat: Cannot find relation with id | Id adalah **Id** relasi, bukan namanya | `'main_shock'`, seperti di **Project Properties** |
+| Galat tentang `filter` di `relation_aggregate` | Fungsi ini tidak memiliki `filter:` | Filter array hasil `array_agg` |
+| `first_day` menghitung semuanya atau tidak satu pun | Milidetik dibandingkan dengan satu hari dalam satuan lain | `86400000`, atau `datetime_from_epoch` pada keduanya dan `to_interval('1 day')` |
+| Slab terdekat bernilai NULL di mana-mana | `array_min` dari array yang memuat NULL adalah NULL | `array_filter(@gaps, @element IS NOT NULL)` lebih dahulu |
+| Tabel `main shocks` lambat | Setiap pencarian menghitung `main` untuk semua kejadian | Pasang relasi pada virtual field hanya untuk layer induk yang kecil |
+
+## Selanjutnya
+
+Array dan relasi menghubungkan gempa satu dengan yang lain dan dengan setiap slab di bawahnya. Bab 12 beralih ke peta
+itu sendiri: variabel peta, layer, dan proyek, serta ekspresi yang berubah mengikuti skala.

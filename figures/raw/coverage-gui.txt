@@ -1,0 +1,11 @@
+algorithms in the Processing registry: 785
+  provider 3d: 1 (QGIS (3D), active True)
+  provider gdal: 59 (GDAL, active True)
+  provider grass: 307 (GRASS, active True)
+  provider model: 0 (Models, active True)
+  provider native: 368 (QGIS (native c++), active True)
+  provider pdal: 24 (QGIS (PDAL), active True)
+  provider project: 0 (Project models, active True)
+  provider qgis: 26 (QGIS, active True)
+  provider script: 0 (Scripts, active True)
+active plugins: MetaSearch, db_manager, gdalprovider, grassprovider, processing, qgisprovider

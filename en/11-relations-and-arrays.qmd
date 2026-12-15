@@ -1,0 +1,256 @@
+---
+title: "Chapter 11: Relations and arrays"
+glance:
+  build: "the Lombok sequence of 2018 split into four main shocks and their aftershocks, a relation that lists the aftershocks in the form of each main shock, a summary per main shock built from arrays, and the slab nearest to every earthquake"
+  needs: "the project `gempa.qgz` of Chapter 10, and `lombok_2018.geojson` from `sample-data/`"
+  time: "about 60 minutes"
+  level: "intermediate; Chapters 1 to 10 done"
+---
+
+# Chapter 11: Relations and arrays
+
+Chapter 10 asked other layers about one earthquake at a time. This chapter links earthquakes to each other. In
+July and August 2018, Lombok was shaken by four earthquakes of magnitude 6 or more and by more than a hundred
+smaller ones. Which of the four did each small one follow? How many followed each, how strong, and how soon?
+
+The answers are lists: the products of an event, the aftershocks of a main shock, the slabs under an earthquake.
+QGIS holds lists in **arrays**, and links one feature to many others through a **relation**.
+
+**Learning objectives.** By the end of this chapter you will be able to:
+
+- split a text into an array, and filter, sort, slice and transform an array with `array_filter`, `array_sort`,
+  `array_slice` and `array_foreach`;
+- collect the values of many features into one array with `aggregate(..., 'array_agg', ...)`;
+- set up a one-to-many relation in **Project Properties** and see it in a feature's form;
+- summarise related features with `relation_aggregate`;
+- read all bands of a raster in one expression, and keep NULL from spoiling an array.
+
+**Before running** this chapter, open `gempa.qgz` from Chapter 10. Copy `lombok_2018.geojson` from
+`sample-data/` into `gempa/data`.
+
+## 1. A catalogue in GeoJSON
+
+`lombok_2018.geojson` is the USGS catalogue for the Lombok area from July to September 2018, in GeoJSON
+instead of CSV: 162 events from M3.8, smaller than the M4.5 of `earthquakes` (ledger L7). Drag it from
+`gempa/data` in the **Browser** into the **Layers** panel. Open its attribute table and look at three fields
+(ledger L44):
+
+- `time` is a whole number, 1533469598630 for the M6.9 of 5 August: milliseconds since 1970 in UTC. Chapter 4 read
+  such numbers with `datetime_from_epoch`. That function shows the time on the clock of your computer: on one set
+  to WIB, 18:46:38 WIB, the same moment as 19:46:38 WITA and 11:46:38 UTC.
+- The depth is not a field. It is the third coordinate of each point, `z($geometry)`: 34 km for the M6.9.
+- `types` lists the products USGS made for the event, between commas:
+  `,dyfi,general-text,ground-failure,…,shakemap,`.
+
+`types` is one text, but it means a list. Select `lombok_2018`, open the **Field Calculator**, choose the M6.9 in
+the **Feature** box (its title is `M 6.9 - 36 km NW of Labuan Lombok, Indonesia`), and type:
+
+```
+string_to_array("types", ',')
+```
+
+The preview is an array of 11 elements, and the first and the last are empty texts `''`, because `types` starts and
+ends with a comma (ledger L44). Keep only the elements that are not empty:
+
+```
+array_filter(string_to_array("types", ','), @element <> '')
+```
+
+![The products of the M6.9, as an array without the empty ends.](images/11-types.png){fig-alt="The expression box of the Field Calculator with array_filter(string_to_array(\"types\", ','), @element <> ''). Feature: 36 km NW of Labuan Lombok, Indonesia. Preview: [ 'dyfi', 'general-text', 'ground-failure', 'impact-text',... ]."}
+
+`array_filter` runs the expression after the comma on each element, with the element in `@element`, and keeps those
+for which it is true. Nine products are left. `array_contains(string_to_array("types", ','), 'shakemap')` asks
+whether a ShakeMap was made: true for 10 of the 162 events (ledger L44).
+
+The Field Calculator warns that the layer is not in edit mode: GeoJSON can be edited, so QGIS offers to write a real
+field into the file. In this chapter, always tick **Create virtual field**.
+
+## 2. Which main shock?
+
+Call the four events of M6 or more the **main shocks**, and say that each event follows the latest main shock at or
+before its time. This is a simple rule chosen for this tutorial, not a method from seismology, but it is easy to
+check by hand.
+
+Four main shocks, in order (ledger L44):
+
+| id | M | time (UTC) |
+|---|---|---|
+| `us2000ggbs` | 6.4 | 2018-07-28 22:47:38 |
+| `us1000g3ub` | 6.9 | 2018-08-05 11:46:38 |
+| `us1000gcvr` | 6.3 | 2018-08-19 04:10:22 |
+| `us1000gda5` | 6.9 | 2018-08-19 14:56:27 |
+
+`aggregate` from Chapter 10 can collect values instead of counting them. With the M6.9 of 5 August still in the
+**Feature** box, type:
+
+```
+aggregate('lombok_2018', 'array_agg', "id",
+  filter:="mag" >= 6 AND "time" <= attribute(@parent, 'time'), order_by:="time")
+```
+
+![The main shocks up to the M6.9 of 5 August, in time order.](images/11-main-array.png){fig-alt="The expression box with aggregate('lombok_2018', 'array_agg', \"id\", filter:=\"mag\" >= 6 AND \"time\" <= attribute(@parent, 'time'), order_by:=\"time\"). Feature: 36 km NW of Labuan Lombok, Indonesia. Preview: [ 'us2000ggbs', 'us1000g3ub' ]."}
+
+Inside `filter:`, `"time"` is the time of each feature looked at, and `@parent` is the feature that asks; so
+`attribute(@parent, 'time')` is the time of the M6.9. The preview lists the main shocks up to then, oldest first:
+`[ 'us2000ggbs', 'us1000g3ub' ]`. The latest is the last element:
+
+```
+array_last(aggregate('lombok_2018', 'array_agg', "id",
+  filter:="mag" >= 6 AND "time" <= attribute(@parent, 'time'), order_by:="time"))
+```
+
+Add it as a virtual field `main` (**Text (string)**). On **Symbology**, choose **Categorized** with `main` as
+**Value**, and click **Classify**.
+
+![The Lombok sequence of 2018, coloured by main shock.](images/11-sequence.png){fig-alt="The QGIS window over Lombok. Coloured dots fill the north of the island and the sea north of it. The legend of lombok_2018 [162]: us2000ggbs [21] blue, us1000g3ub [58] red, us1000gcvr [5] green, us1000gda5 [77] purple, and an empty value [1] grey. Red dots spread west along the north-west coast, blue and green ones in the north, purple ones in the north-east and the sea between Lombok and Sumbawa. One grey dot lies in the middle of the island."}
+
+The 162 events split into 21, 58, 5 and 77, and one has no main shock: the first event of July, before any M6 (ledger
+L44). A count in plain Python with the same rule gives the same numbers. Each main shock has its own place on the
+map: the aftershocks of 5 August spread west, those of the evening of 19 August east.
+
+## 3. A relation
+
+A **relation** links a parent feature to many child features through a shared value. Here the parent is a main
+shock, the children are the events whose `main` is its `id`.
+
+1. Drag `lombok_2018.geojson` into the **Layers** panel a second time. Rename the copy `main shocks`, and give it the
+   filter `"mag" >= 6` (Chapter 5). It has 4 features.
+2. **Project** ▸ **Properties** ▸ **Relations**, click **Add Relation**, and fill in the dialog so that the list
+   reads as in the picture below: name `aftershocks`, referenced (parent) layer `main shocks` with field `id`,
+   referencing (child) layer `lombok_2018` with field `main`, id `main_shock`, strength **Association**. Click
+   **OK**.
+
+![The relation in Project Properties.](images/11-relations.png){fig-alt="Project Properties on the Relations page. One row: Name aftershocks, Referenced Layer main shocks, Referenced Field(s) id, Referencing Layer lombok_2018, Referencing Field(s) main, Id main_shock, Strength Association. Below the list the buttons Add Relation, Discover Relations and Remove Relation."}
+
+The referencing field `main` is a virtual field, and the relation works with it (ledger L44). Now click the M6.9
+of 5 August on `main shocks` with **Identify Features**, and open its form.
+
+![The section `aftershocks` at the bottom of the form of the M6.9 of 5 August: the 58 related events on the left, the first of them on the right.](images/11-form.png){fig-alt="The bottom of the attribute form of the M6.9 main shock, scrolled down to its aftershocks section. On the left, a list of related events of lombok_2018 with check boxes: M 5.1 - 6 km W of Gili Air, Indonesia, M 4.5 - 12 km NE of Mataram, Indonesia, and more; below the list the navigation 1 / 58. On the right, the form of the first related event, the M6.9 itself: mag 6.9, time 1533469598630, felt 802, types, title, and last the field main, shown as a drop-down with M 6.9 - 36 km NW of Labuan Lombok, Indonesia."}
+
+Scroll to the bottom of the form. The section `aftershocks` lists the 58 events that follow this main shock: the
+list on the left, the form of the selected one on the right. The first is the main shock itself, because it is the
+latest M6+ at its own time; in its form, `main` shows the title of its main shock, not the bare id (ledger L45).
+
+## 4. Arrays of related features
+
+`relation_aggregate` is `aggregate` through a relation: it looks only at the children of the current parent. On
+`main shocks`, add three virtual fields:
+
+1. `aftershocks` (**Integer (32 bit)**):
+
+   ```
+   relation_aggregate('main_shock', 'count', "id")
+   ```
+
+2. `largest` (**Text (string)**), the five largest magnitudes:
+
+   ```
+   array_to_string(
+     array_foreach(
+       array_slice(array_sort(relation_aggregate('main_shock', 'array_agg', "mag"), ascending:=false), 0, 4),
+       format_number(@element, 1)),
+     ', ')
+   ```
+
+   Read it from the inside out: collect the magnitudes of the children into an array, sort it from the largest,
+   keep elements 0 to 4 (arrays count from 0), write each with one decimal, and join them with commas.
+
+3. `first_day` (**Integer (32 bit)**), how many followed within 24 hours:
+
+   ```
+   array_length(array_filter(relation_aggregate('main_shock', 'array_agg', "time"),
+                             @element - "time" < 86400000))
+   ```
+
+   Both times are milliseconds, so a day is 24 × 60 × 60 × 1000 = 86,400,000. Outside `array_filter`, and inside it
+   too, `"time"` is the time of the main shock; `@element` is the time of one child.
+
+Open the attribute table of `main shocks`. It takes a moment.
+
+![The four main shocks and their aftershocks.](images/11-main-table.png){fig-alt="The attribute table of main shocks with the columns mag, title, aftershocks, largest and first_day. M6.4: 21, 6.4, 5.4, 5.3, 4.9, 4.9, 18. M6.9 of 5 August: 58, 6.9, 5.9, 5.5, 5.4, 5.3, 35. M6.3: 5, 6.3, 4.7, 4.7, 4.3, 4.3, 5. M6.9 of 19 August: 77, 6.9, 5.8, 5.6, 5.5, 5.5, 37."}
+
+Each main shock counts itself, so the largest is the main shock. 35 of the 58 events after the M6.9 of 5 August came
+within a day; the M6.3 of 19 August had only 5, because the next M6.9 came less than 11 hours later and took over
+(ledger L44).
+
+Two limits to know (ledger L44):
+
+- `relation_aggregate` has no `filter:`. To count only some children, collect an array and filter it, as for
+  `first_day`.
+- **Relations on virtual fields are slow.** To find the children, QGIS computes `main` for all 162 events, which
+  takes about 0.9 seconds on the computer used for this tutorial. That is fine for 4 main shocks. Do not put such a
+  relation on `earthquakes`: once for each of its 46,804 features, it would take hours.
+
+## 5. All six slabs
+
+Chapter 10 read band 1 of `slab2_depth.tif`, the slab under Sumatra and Java. The other five bands hold the slabs of
+Sulawesi, Halmahera, the Philippines, Cotabato and New Guinea (ledger L11). An array reads them all. On
+`earthquakes`, try:
+
+```
+array_foreach(generate_series(1, 6), raster_value('slab2_depth', @element, $geometry))
+```
+
+`generate_series(1, 6)` is the array `[1, 2, 3, 4, 5, 6]`, the band numbers; `array_foreach` replaces each with the
+value of that band under the earthquake. For the M9.1 of 2004 the result is `[-34.88…, NULL, NULL, NULL, NULL, NULL]`.
+41,922 earthquakes have at least one slab under them, against 23,596 with band 1 alone. 3,092 have two, all where
+the Halmahera slab lies over or under the Sulawesi, Philippine or Cotabato slab (ledger L44).
+
+Which slab is nearest in depth? Take the gap between the earthquake and each slab, `abs("depth" + @element)` (the
+slab depths are negative), and look for the smallest. But `array_min` of an array that holds a NULL is NULL
+(ledger L44), so drop the NULLs first with `array_filter`, then find where the smallest one sits:
+
+```
+with_variable('gaps', array_foreach(
+    array_foreach(generate_series(1, 6), raster_value('slab2_depth', @element, $geometry)),
+    abs("depth" + @element)),
+with_variable('least', array_min(array_filter(@gaps, @element IS NOT NULL)),
+  CASE WHEN @least IS NOT NULL
+       THEN array('Sumatra-Java', 'Sulawesi', 'Halmahera', 'Philippines', 'Cotabato', 'New Guinea')
+            [array_find(@gaps, @least)]
+  END))
+```
+
+`array_find` gives the position of the smallest gap, from 0, and the same position in the array of names is its
+slab. Duplicate `earthquakes`, call the copy `nearest slab`, and make it **Categorized** with this expression as
+**Value**.
+
+![Every earthquake coloured by the slab nearest to it in depth.](images/11-slabs.png){fig-alt="The QGIS window over Indonesia. Red dots, Sumatra-Java, fill a long arc from northern Sumatra along Java to the Banda Sea. In the north-east, green Halmahera dots fill the Molucca Sea, with a blue Sulawesi band west of them, orange Philippines dots along the east and a brown Cotabato patch in the north. Purple New Guinea dots cover the north of New Guinea. The legend of nearest slab [46804]: Sumatra-Java [23594], Sulawesi [1076], Halmahera [10289], Philippines [2620], Cotabato [547], New Guinea [3791]."}
+
+Sumatra-Java has 23,594, Halmahera 10,289, New Guinea 3,791; 4,887 have no slab or no depth (ledger L44). The M8.1
+of 1939 in Sulawesi, 150 km deep, lies over two slabs, at 158 and 173 km; the nearest is Sulawesi, 8 km away.
+Measured against the nearest slab instead of band 1, 1,740 of the 1,818 earthquakes at 300 km or deeper over a slab
+lie below its surface.
+
+**Look before moving on.** An array is easy to get wrong silently. Before you trust one, look at it whole in the
+preview: are there empty texts at the ends, NULLs in the middle, the elements in the order you think? Then count
+the same thing a second way: here, the 21, 58, 5 and 77 of the categorized legend are the same as `aftershocks` in
+the table.
+
+## Checkpoint
+
+You are ready for Chapter 12 when all of these are true:
+
+1. On the M6.9 of 5 August, `array_filter(string_to_array("types", ','), @element <> '')` has 9 elements.
+2. `lombok_2018` has a virtual field `main`; its categories count 21, 58, 5, 77 and 1.
+3. The relation `aftershocks` lists 58 events in the form of the M6.9 of 5 August.
+4. The table of `main shocks` shows `first_day` 18, 35, 5 and 37.
+5. The layer `nearest slab` shows six slabs, with 23,594 for Sumatra-Java.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Empty texts `''` in the array | The text starts or ends with the separator | `array_filter(..., @element <> '')` |
+| The Field Calculator wants to turn on edit mode | GeoJSON can be edited | Tick **Create virtual field** |
+| `main` is `us1000gda5` for every event | `"time"` used instead of `attribute(@parent, 'time')` in the filter | Inside `filter:`, `"time"` is the feature looked at; `@parent` is the one asking |
+| Error: Cannot find relation with id | The id is the relation's **Id**, not its name | `'main_shock'`, as in **Project Properties** |
+| Error about `filter` in `relation_aggregate` | It has no `filter:` | Filter the array of `array_agg` |
+| `first_day` counts everything or nothing | Milliseconds compared with a day in another unit | `86400000`, or `datetime_from_epoch` on both and `to_interval('1 day')` |
+| The nearest slab is NULL everywhere | `array_min` of an array with a NULL is NULL | `array_filter(@gaps, @element IS NOT NULL)` first |
+| The table of `main shocks` is slow | Every lookup computes `main` for all events | Keep relations on virtual fields to small parent layers |
+
+## What comes next
+
+Arrays and relations linked earthquakes to each other and to every slab under them. Chapter 12 turns to the map
+itself: variables of the map, the layer and the project, and expressions that change with the scale.

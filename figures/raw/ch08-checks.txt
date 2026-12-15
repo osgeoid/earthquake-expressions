@@ -1,0 +1,14 @@
+action mActionMeasure 'Measure Line' shortcut 'Ctrl+Shift+M'
+action mActionMeasureArea 'Measure Area' shortcut 'Ctrl+Shift+J'
+action mActionDuplicateLayer 'Duplicate Layer(s)' shortcut ''
+new project: ellipsoid 'EPSG:7030', distance units 0, crs EPSG:4326
+style size expression: coalesce(scale_polynomial("mag", 4.5, 9.1, 1, 8, 2), 0)
+legend after style: Magnitude [0] | None | shallow [32716] | intermediate [12276] | deep [1807] | unknown [5]
+rings layer: 221 features
+symbol tree: Marker > Geometry Generator
+generator combos: cboLayerType: ['Animated Marker', 'Ellipse Marker', 'Filled Marker', 'Font Marker', 'Geometry Generator', 'Mask', 'Raster Image Marker', 'Simple Marker', 'SVG Marker', 'Vector Field Marker'] current 'Geometry Generator' | mUnitCombo: ['Millimeters', 'Points', 'Pixels', 'Map Units', 'Inches'] current 'Map Units' | cbxGeometryType: ['Polygon / MultiPolygon', 'LineString / MultiLineString', 'Point / MultiPoint'] current 'Polygon / MultiPolygon'
+generator labels: Symbol layer type | Units | Geometry type
+generator buttons: Add symbol layer [btnAddLayer] | Remove symbol layer [btnRemoveLayer] | Duplicate symbol layer [btnDuplicate] | Move up [btnUp] | Move down [btnDown] | Lock symbol layer's color [btnLock] |  [] | Enable symbol layer [mEnabledCheckBox] | … [mEnabledDDBtn] | Draw effects [] | Customize effects [] | OK [] | Cancel [] | Help []
+2004 centre 95.982, 3.295; ring vertex furthest east 96.8805, 3.2919
+measure dialog 'Measure': labels ['Total']; edits ['99519.638 m']; combos ['meters']; rows ['95.98025 / 3.29794 / ', '96.87572 / 3.29794 / 99519.638']
+depth lines layer: 1734 features

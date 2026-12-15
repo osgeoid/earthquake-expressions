@@ -1,0 +1,340 @@
+---
+title: "Bab 2: Operator dan kondisi"
+glance:
+  build: "seleksi dengan ekspresi, virtual field `depth_class` yang dibuat dengan `CASE`, dan peta gempa yang diwarnai menurut kedalaman"
+  needs: "proyek `gempa.qgz` dari Bab 1"
+  time: "sekitar 50 menit"
+  level: "pemula; Bab 1 sudah selesai"
+translated-from: 8ac8399f3a9f
+---
+
+# Bab 2: Operator dan kondisi
+
+Bab 1 menanyakan isi katalog. Bab ini mengajukan pertanyaan kepadanya: gempa mana yang dalam, mana yang kuat, mana
+yang diukur dengan cara yang sama. Setiap pertanyaan adalah sebuah **kondisi**: ekspresi yang jawabannya, untuk setiap
+gempa, benar atau salah. QGIS memakai kondisi di mana-mana: untuk memilih fitur, untuk menyaring tabel atau layer,
+untuk menentukan aturan gaya mana yang menggambar sebuah fitur, dan label mana yang ditampilkan.
+
+Di akhir bab, setiap gempa memiliki kelas kedalaman, dan peta menunjukkan di mana gempa dangkal, menengah, dan dalam
+berada. Peta itu sudah memuat gagasan utama Bagian III tutorial ini.
+
+**Tujuan pembelajaran.** Setelah menyelesaikan bab ini, Anda akan dapat:
+
+- menghitung dengan `+ - * / ^ // %`, dan menyebutkan urutan QGIS mengerjakannya;
+- membandingkan nilai dengan `= <> < > <= >=`, dan mengetahui apa hasil sebuah perbandingan;
+- memilih fitur dengan ekspresi;
+- menggabungkan kondisi dengan `AND`, `OR`, dan `NOT`, dengan tanda kurung di tempat yang perlu;
+- menguji terhadap daftar dengan `IN`, terhadap pola dengan `LIKE` dan `ILIKE`, dan terhadap rentang dengan
+  `BETWEEN`;
+- memilah fitur ke dalam kelas dengan `CASE` dan `if`, dan mengubah sebuah nilai menjadi `NULL` dengan `nullif`;
+- mewarnai layer menurut virtual field.
+
+**Sebelum menjalankan** bab ini, buka `gempa.qgz` dari Bab 1. Proyek itu memuat `earthquakes` (46.805 fitur) dengan
+virtual field `depth_text`, di atas `provinces`.
+
+## 1. Satu gempa yang terlalu jauh
+
+Saat Anda menambahkan katalog di Bab 1, peta mula-mula menampilkan seluruh layer, dan peta itu menjangkau jauh di
+luar Indonesia (ledger L21).
+
+![Seluruh katalog, sebelum diperbesar. Indonesia adalah kumpulan titik di kanan; satu titik (1) terletak sendirian, jauh di kiri.](images/02-whole-layer.png){fig-alt="Jendela QGIS hanya dengan layer earthquakes. Peta sebagian besar putih. Di ujung kanan, gempa-gempa Indonesia membentuk gugus kecil berwarna cokelat. Di ujung kiri, di tengah ketinggian, satu titik cokelat dilingkari merah dan ditandai 1."}
+
+Katalog ini diunduh untuk kotak dari 92° sampai 143° BT (ledger L1). Titik di sebelah kiri 92° seharusnya tidak ada.
+Temukan titik itu dengan sebuah kondisi:
+
+1. Pilih `earthquakes` di panel **Layers**.
+2. Pilih **Edit > Select > Select Features by Expression…** (Ctrl+F3).
+3. Ketik `"longitude" < 92`. Pratinjau menunjukkan 0 untuk gempa pertama: bujurnya, 102, tidak kurang dari 92.
+4. Klik **Select Features**, lalu **Close**.
+
+![Select by Expression: dialog ekspresi yang sama seperti di kalkulator field, dengan Zoom to Features dan Select Features di bagian bawah.](images/02-select-dialog.png){fig-alt="Dialog earthquakes - Select by Expression. Di kiri, kotak ekspresi berisi \"magType\" ILIKE 'mb'; di bawahnya tombol-tombol operator, Feature: ms, dan Preview: 0. Di tengah kotak pencarian dan grup-grup fungsi. Di bawah: Help di kiri, dan Zoom to Features, Select Features dengan panah kecil, serta Close di kanan."}
+
+Satu gempa terpilih (ledger L20). Buka tabel atribut, dan di kiri bawah ganti **Show All Features** menjadi
+**Show Selected Features**: `nc21364840`, 17 Mei 2004, magnitudo 3,38 `ml`, "12 km NNE of Cayucos, California"
+(ledger L20). Inilah satu-satunya gempa di file ini dengan magnitudo di bawah 4,5, dan satu-satunya di luar kotak
+(ledger L3). Unduhan tidak meminta keduanya; katalog tetap memberikannya. Ingat gempa ini: Bab 5 membuangnya untuk
+selamanya.
+
+Hapus seleksi: **Edit > Select > Deselect Features from All Layers**, atau Ctrl+Alt+A.
+
+### Apa yang dihasilkan sebuah kondisi
+
+Di pratinjau, sebuah kondisi menunjukkan 1 jika benar dan 0 jika salah. QGIS menganggap 1 sebagai benar dan 0 sebagai
+salah; **Select Features** mempertahankan setiap fitur yang ekspresinya menghasilkan benar. Dan seperti yang
+ditunjukkan Bab 1, kondisi tentang nilai `NULL` menghasilkan `NULL`, yang bukan benar, sehingga fitur itu tidak pernah
+terpilih.
+
+## 2. Menghitung
+
+Sebelum membandingkan, sekilas tentang menghitung. Di kotak **Feature** pada dialog, gempa-gempa didaftar menurut
+tipe magnitudonya (ledger L21). Untuk mencoba operator pada satu gempa yang Anda kenal, saring tabel atribut dengan
+`"mag" >= 9`: tersisa satu, gempa 26 Desember 2004 yang oleh katalog disebut "2004 Great Sumatra-Andaman Islands
+Earthquake", M9,1 pada kedalaman 30 km (ledger L20). Hasil-hasil di bawah ini untuk gempa itu.
+
+| Ekspresi | Hasil (ledger L20) | Operator |
+|---|---|---|
+| `"mag" + 1` | 10.1 | tambah |
+| `"mag" / 2` | 4.55 | bagi |
+| `"mag" ^ 2` | 82.80999999999999 | pangkat: 9,1 kuadrat |
+| `"depth" // 10` | 3 | bagi, ambil bilangan bulatnya |
+| `"depth" % 10` | 0 | sisa pembagian |
+| `"mag" - 4.5 * 2` | 0.09999999999999964 | kali dulu, lalu kurang |
+| `("mag" - 4.5) * 2` | 9.2 | tanda kurung dulu |
+
+Dua hal yang perlu diperhatikan:
+
+- **Urutan.** Seperti aritmetika di sekolah, `^` dikerjakan lebih dulu, lalu `* / // %`, lalu `+ -`.
+  `"mag" - 4.5 * 2` adalah 9,1 dikurangi 9. Pasang tanda kurung setiap kali Anda menginginkan urutan lain, dan setiap
+  kali Anda ragu.
+- **Desimal yang panjang.** 9,1 kuadrat adalah 82,81, tetapi pratinjau menunjukkan 82.80999999999999. Komputer
+  menyimpan bilangan desimal dalam bentuk biner, dan di situ 9,1 tidak dapat disimpan dengan tepat, sehingga sebuah
+  perhitungan bisa berakhir selangkah kecil dari nilai sebenarnya. Untuk peta hal ini tidak berarti; Bab 3
+  membulatkan angka sebelum ditampilkan.
+
+## 3. Membandingkan
+
+Perbandingan menyandingkan dua nilai dan menjawab benar atau salah.
+
+| Operator | Artinya | Contoh |
+|---|---|---|
+| `=` | sama dengan | `"mag" = 7` menyisakan 35 gempa |
+| `<>` | tidak sama dengan | `"mag" <> 7` menyisakan 46.770 |
+| `<`, `>` | kurang dari, lebih dari | `"longitude" < 92` menyisakan 1 |
+| `<=`, `>=` | kurang dari atau sama dengan, lebih dari atau sama dengan | `"mag" >= 7` menyisakan 221 |
+
+Hitungan ini berasal dari ledger L20. 35 dan 46.770 berjumlah 46.805: `mag` tidak memiliki `NULL`, sehingga sebuah
+kondisi dan lawannya mencakup seluruh layer. Dengan `depth`, seperti ditunjukkan Bab 1, tidak demikian.
+
+**Bandingkan angka dengan angka, dan teks dengan teks.** Teks dibandingkan huruf demi huruf, seperti kata-kata di
+kamus. `'9' < '10'` salah, karena huruf 9 datang sesudah huruf 1; `9 < 10` benar (ledger L20). QGIS mengubah teks
+menjadi angka jika salah satu sisinya angka, jadi `"mag" > '8'` tetap jalan, tetapi tulislah `"mag" > 8` agar tidak
+ada yang perlu ditebak.
+
+### Huruf kapital diperhitungkan
+
+Bab 1 menemukan tiga tipe magnitudo yang hanya berbeda di huruf kapital: `mb`, `mB`, dan `Mb`. Lakukan seleksi
+dengan ekspresi untuk masing-masing:
+
+| Ekspresi | Memilih (ledger L20) |
+|---|---|
+| `"magType" = 'mb'` | 38.305 |
+| `"magType" = 'mB'` | 9 |
+| `"magType" = 'Mb'` | 1 |
+| `"magType" ILIKE 'mb'` | 38.315 |
+
+`=` membandingkan teks dengan persis, termasuk huruf kapital. `ILIKE` membandingkan tanpa memedulikan huruf kapital,
+sehingga ketiganya terpilih: 38.305 + 9 + 1 = 38.315. `lower("magType") = 'mb'` memberi 38.315 yang sama (ledger L20):
+`lower` mengubah setiap huruf menjadi huruf kecil sebelum membandingkan.
+
+Apakah ketiganya satu metode adalah pertanyaan tentang katalog, bukan tentang QGIS. USGS menjelaskan `mb` sebagai
+magnitudo gelombang badan periode pendek, yang dipakai untuk sebagian besar gempa sekitar M4 sampai 6,5; halamannya
+tentang tipe magnitudo tidak mencantumkan `mB` (ledger L18). Di file ini, kesembilan gempa `mB` berasal dari 1905
+sampai 1917 dan dari sumber historis yang sama, dan satu-satunya `Mb` berasal dari 2013 (ledger L20). Yang diberikan
+QGIS kepada Anda adalah pilihan: `=` jika huruf kapital penting, `ILIKE` jika tidak.
+
+Setelah setiap seleksi, bilah status di bagian bawah jendela menyebutkan berapa fitur yang terpilih.
+
+![Setelah memilih dengan "magType" ILIKE 'mb': gempa yang terpilih berwarna kuning, dan bilah status (1) menghitungnya.](images/02-status-count.png){fig-alt="Jendela QGIS dengan earthquakes di atas provinces. Hampir setiap gempa di peta berwarna kuning, beberapa abu-abu. Di kiri bawah, di samping kotak pencarian Type to locate, bilah status bertuliskan abu-abu: 38315 features selected on layer earthquakes. Angka merah 1 menandainya."}
+
+## 4. AND, OR, NOT
+
+Kondisi dapat digabung menjadi kondisi yang lebih besar:
+
+- `A AND B` benar jika keduanya benar.
+- `A OR B` benar jika paling sedikit satu benar.
+- `NOT A` benar jika A salah.
+
+| Ekspresi | Memilih (ledger L20) |
+|---|---|
+| `"mag" >= 7 AND "depth" > 300` | 20 |
+| `"mag" >= 7 OR "depth" > 300` | 2.008 |
+
+Dua puluh gempa bermagnitudo M7 atau lebih dimulai lebih dalam dari 300 km. `OR` memberi 221 gempa kuat dan 1.807
+gempa dalam, dengan 20 gempa yang termasuk keduanya dihitung sekali: 221 + 1.807 - 20 = 2.008.
+
+### Tanda kurung
+
+`AND` dikerjakan sebelum `OR`, seperti `*` sebelum `+`. Mintalah magnitudo momen `mw` dan `mww` bermagnitudo M8 atau
+lebih:
+
+| Ekspresi | Memilih (ledger L20) |
+|---|---|
+| `"magType" = 'mw' OR "magType" = 'mww' AND "mag" >= 8` | 2.745 |
+| `("magType" = 'mw' OR "magType" = 'mww') AND "mag" >= 8` | 15 |
+
+Yang pertama terbaca sebagai "`mw` bermagnitudo berapa pun, atau `mww` bermagnitudo M8 atau lebih": 2.742 gempa `mw`
+ditambah 3 lagi. Hanya yang kedua yang mengajukan pertanyaan yang dimaksud. **Jika sebuah ekspresi memuat `AND` dan
+`OR` sekaligus, pasang tanda kurung.**
+
+## 5. Daftar, pola, dan rentang
+
+### IN
+
+`IN` menguji sebuah nilai terhadap daftar. Magnitudo momen di katalog ini adalah `mw`, `mww`, `mwc`, `mwb`, dan `mwr`
+(ledger L18):
+
+```
+"magType" IN ('mw', 'mww', 'mwc', 'mwb', 'mwr')
+```
+
+Ekspresi ini memilih 8.151 gempa; `NOT IN` dengan daftar yang sama memilih 38.654 sisanya (ledger L20). Satu `IN`
+lebih pendek, dan lebih sulit salah, daripada empat `OR`.
+
+### LIKE dan ILIKE
+
+`LIKE` membandingkan teks dengan sebuah pola. Dalam pola, `%` mewakili teks apa pun, bahkan kosong, dan `_` mewakili
+tepat satu karakter.
+
+| Ekspresi | Memilih (ledger L20) | Sebabnya |
+|---|---|---|
+| `"magType" LIKE 'mw%'` | 8.151 | `mw` diikuti apa saja: lima tipe yang sama dengan `IN` di atas |
+| `"magType" LIKE 'mw_'` | 5.409 | `mw` dan satu huruf lagi: `mww`, `mwc`, `mwb`, `mwr`, tetapi bukan `mw` |
+| `"magType" LIKE 'MW%'` | 0 | `LIKE` memedulikan huruf kapital |
+| `"place" ILIKE '%lombok%'` | 130 | `lombok` di mana saja, dengan huruf kapital apa pun |
+
+`LIKE '%lombok%'`, dengan l kecil, tidak memilih apa pun, karena katalog menulis `Lombok` (ledger L20). Untuk teks
+yang diketik manusia, `ILIKE` biasanya pilihan yang lebih aman.
+
+### BETWEEN
+
+`BETWEEN` menguji sebuah rentang, dan **mencakup kedua ujungnya**. `"depth" BETWEEN 0 AND 70` berarti
+`"depth" >= 0 AND "depth" <= 70`. Hal ini penting jika rentang-rentang saling bertemu:
+
+| Ekspresi | Memilih (ledger L20) |
+|---|---|
+| `"depth" BETWEEN 0 AND 70` | 32.717 |
+| `"depth" BETWEEN 70 AND 300` | 12.318 |
+| `"depth" BETWEEN 300 AND 700` | 1.824 |
+
+Jumlahnya 46.859, padahal hanya 46.800 gempa yang memiliki kedalaman. 42 gempa tepat di 70 km dan 17 gempa tepat di
+300 km masing-masing terhitung dua kali (ledger L20). Untuk kelas yang tidak boleh tumpang tindih, pakai `<` di satu
+sisi dan `<=` di sisi lain, seperti di bagian berikutnya.
+
+## 6. Kelas dengan CASE
+
+USGS membagi gempa menurut kedalaman ke dalam tiga zona: **dangkal**, 0 sampai 70 km; **menengah**, 70 sampai 300 km;
+dan **dalam**, 300 sampai 700 km (ledger L17). `CASE` memilah setiap gempa ke salah satunya:
+
+```
+CASE
+  WHEN "depth" IS NULL THEN 'unknown'
+  WHEN "depth" <= 70 THEN 'shallow'
+  WHEN "depth" <= 300 THEN 'intermediate'
+  ELSE 'deep'
+END
+```
+
+`CASE` mencoba baris-baris `WHEN`-nya dari atas. Kondisi pertama yang benar memberikan hasilnya, dan sisanya tidak
+dicoba. Jika tidak ada yang benar, `ELSE` yang memberikan hasilnya. Jadi gempa di 50 km menjadi `shallow` di baris
+kedua; gempa di 150 km gagal di baris kedua dan menjadi `intermediate` di baris ketiga; gempa di 500 km gagal di
+ketiganya dan menjadi `deep`. Setiap kedalaman jatuh tepat ke satu kelas: baris kedua sudah mengambil 70 km, jadi
+baris ketiga hanya mendapat yang di atas 70.
+
+Buka kalkulator field (Ctrl+I) dan ketik ekspresinya; Anda boleh memecahnya ke beberapa baris, seperti di atas.
+Lalu:
+
+1. **Output field name**: `depth_class`.
+2. **Output field type**: **Text (string)**. **Output field length** menjadi abu-abu (ledger L21).
+3. Klik **OK**.
+
+![CASE untuk kelas kedalaman di kalkulator field. Gempa pertama tidak memiliki kedalaman, sehingga pratinjau menunjukkan 'unknown'.](images/02-case.png){fig-alt="Field Calculator. Di atas: Create virtual field dicentang, Output field name depth_class, Output field type Text (string). Kotak ekspresi berisi CASE dalam lima baris: WHEN \"depth\" IS NULL THEN 'unknown', WHEN \"depth\" <= 70 THEN 'shallow', WHEN \"depth\" <= 300 THEN 'intermediate', ELSE 'deep', END. Feature: ms, Preview: 'unknown'. Di bawah: This layer does not support adding new provider fields. You can only add virtual fields."}
+
+### Urutan dan NULL
+
+Urutan baris adalah bagian dari maknanya. Dua kesalahan layak dicoba sekali, di pratinjau atau sebagai filter:
+
+- **Baris dalam urutan yang salah.** Taruh baris 300 km sebelum baris 70 km, maka setiap gempa yang memiliki
+  kedalaman menjadi `intermediate`: 44.993 gempa, dan tidak satu pun `shallow` (ledger L20). Kedalaman 50 km kurang
+  dari 300, dan baris itu datang lebih dulu.
+- **Tanpa baris `NULL`.** Hilangkan `WHEN "depth" IS NULL`, maka lima gempa tanpa kedalaman gagal di setiap
+  perbandingan dan jatuh ke `ELSE`: `deep` lalu berjumlah 1.812, bukan 1.807 (ledger L20). Kedalaman yang tidak
+  diketahui akan digambar sebagai gempa dalam. Dengan `CASE`, beri `NULL` barisnya sendiri, di urutan pertama.
+
+### if: CASE dengan satu pertanyaan
+
+Untuk satu kondisi, `if` lebih pendek. `if("mag" >= 7, 'M7 or more', 'below M7')` memberikan nilai keduanya jika
+kondisinya benar dan nilai ketiganya jika tidak. Untuk gempa 2004 hasilnya `'M7 or more'` (ledger L20).
+
+### nullif: ketika sebuah nilai berarti "tidak diketahui"
+
+`nullif` adalah kebalikan dari `coalesce` di Bab 1: fungsi ini mengubah satu nilai pilihan menjadi `NULL`. Mengapa
+Anda menginginkannya? Ketika data tidak dapat menentukan seberapa dalam sebuah gempa dimulai, program penentu lokasi
+dapat menetapkan kedalamannya, dan USGS menulis bahwa 33 km sering dipakai sebagai nilai bawaan semacam itu untuk
+gempa dangkal (ledger L18). Di katalog ini, 8.132 gempa berada tepat di 33 km (ledger L20). Sebagian tentu memang
+terletak di 33 km; banyak yang mungkin kedalamannya ditetapkan.
+
+```
+nullif("depth", 33)
+```
+
+menghasilkan `NULL` untuk 8.132 gempa itu, dan kedalamannya untuk semua yang lain: `nullif("depth", 33) IS NULL`
+memilih 8.137, yaitu 8.132 tadi ditambah lima gempa tanpa kedalaman (ledger L20). Apakah 33 km dianggap tidak
+diketahui adalah soal penilaian, dan katalog hanya memberi petunjuk: 8.114 dari 8.132 gempa itu tidak memiliki
+`depthError`, tetapi begitu pula 10.092 gempa lainnya (ledger L20). Tutorial ini mempertahankan kedalaman seperti yang
+diberikan USGS, dan memakai `nullif` hanya untuk mengajukan pertanyaan itu.
+
+## 7. Peta menurut kedalaman
+
+Sekarang biarkan peta menampilkan kelas-kelas itu.
+
+1. Klik dua kali `earthquakes` di panel **Layers** untuk membuka propertinya, lalu buka **Symbology**.
+2. Di bagian atas, ganti **Single Symbol** menjadi **Categorized**.
+3. **Value**: `depth_class`.
+4. Klik **Classify**, di kiri bawah (ledger L21). Empat kelas muncul, dengan warna acak.
+5. Klik dua kali simbol setiap kelas untuk mengganti warnanya. Gambar memakai kuning untuk `shallow`, merah untuk
+   `intermediate`, ungu tua untuk `deep`, dan abu-abu untuk `unknown`. Ukuran 1 mm, tanpa garis tepi, membuat 46.805
+   titik tetap terbaca.
+6. Klik **OK**.
+
+Dengan **Show Feature Count** menyala (Bab 1), panel **Layers** menghitung setiap kelas.
+
+![Gempa-gempa diwarnai menurut kelas kedalaman. Dangkal kuning, menengah merah, dalam ungu tua.](images/02-depth-classes.png){fig-alt="Jendela QGIS. Di panel Layers, earthquakes [46805] dengan empat kelas: shallow [32717] kuning, intermediate [12276] merah, deep [1807] ungu tua, unknown [5] abu-abu; provinces di bawahnya. Di peta, titik-titik kuning menutupi lengkung di selatan Sumatra dan Jawa serta sebagian besar wilayah timur. Titik-titik merah terletak dalam pita tepat di sisi dalam titik kuning, di bawah Sumatra dan Jawa serta di sekitar Laut Banda dan Laut Maluku. Titik-titik ungu tua membentuk garis tipis di utara Jawa dan Bali, lengkung di dalam Laut Banda, dan garis yang membentang ke utara dari Laut Maluku ke arah Filipina."}
+
+Dangkal 32.717, menengah 12.276, dalam 1.807, tidak diketahui 5: seluruhnya 46.805 (ledger L21). Dan warna-warnanya
+tidak bercampur secara acak. Di sepanjang Sumatra dan Jawa, gempa dangkal terletak di sisi samudra, gempa menengah
+lebih ke arah daratan, dan gempa dalam membentuk garis tipis di utara Jawa, di bawah Laut Jawa. Gempa makin dalam
+makin jauh dari samudra. USGS menjelaskan sebabnya: setiap gempa yang lebih dalam dari 70 km terletak di dalam slab
+(lempeng yang menunjam), yaitu bagian litosfer yang tenggelam ke dalam mantel Bumi (ledger L17). Bagian III
+menggambar slab-slab itu.
+
+**Lihat dulu sebelum lanjut.** Apakah kotak ini tempat yang sibuk? USGS menerbitkan jumlah gempa M7 atau lebih di
+seluruh dunia untuk setiap tahun dari 2000 sampai 2021: 330 seluruhnya (ledger L19). Lakukan seleksi dengan ekspresi
+
+```
+"mag" >= 7 AND year("time") BETWEEN 2000 AND 2021
+```
+
+(`year` mengambil tahun dari sebuah tanggal; Bab 4 membahas tanggal). Ekspresi ini memilih 65 (ledger L20): sekitar
+satu dari lima gempa terkuat di dunia selama 22 tahun itu dimulai di kotak ini, yang juga mencakup Filipina bagian
+selatan dan sebagian Papua Nugini.
+
+Simpan proyek.
+
+## Checkpoint
+
+Anda siap untuk Bab 3 bila semua hal ini benar:
+
+1. Seleksi dengan ekspresi `"longitude" < 92` memilih 1 gempa, di California.
+2. `"magType" ILIKE 'mb'` memilih 38.315, dan `"magType" = 'mb'` 38.305.
+3. `("magType" = 'mw' OR "magType" = 'mww') AND "mag" >= 8` memilih 15.
+4. `earthquakes` memiliki virtual field `depth_class`, dan panel **Layers** menampilkan shallow [32717], intermediate
+   [12276], deep [1807], dan unknown [5].
+5. `"mag" >= 7 AND "depth" > 300` memilih 20.
+
+## Pemecahan masalah
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| Setiap gempa yang memiliki kedalaman menjadi `intermediate` | Baris 300 km datang sebelum baris 70 km | Susun baris `WHEN` dari kedalaman terkecil ke terbesar |
+| `deep` berjumlah 1.812 | `CASE` tidak memiliki baris `IS NULL` | Tambahkan `WHEN "depth" IS NULL THEN 'unknown'` sebagai baris pertama |
+| Seleksi dengan `AND` dan `OR` jauh terlalu besar | `AND` dikerjakan lebih dulu | Pasang tanda kurung di sekitar `OR` |
+| `LIKE` tidak menemukan apa pun | Huruf kapitalnya berbeda | Pakai `ILIKE` |
+| Rentang dengan `BETWEEN` berjumlah lebih dari isi layer | `BETWEEN` mencakup kedua ujungnya | Pakai `<` di satu sisi dan `<=` di sisi lain, atau `CASE` |
+| `'9' < '10'` salah | Keduanya teks, dibandingkan huruf demi huruf | Bandingkan angka tanpa tanda kutip |
+| **Classify** menampilkan kelas tanpa warna, atau tidak ada kelas | **Value** bukan `depth_class` | Pilih `depth_class` dan klik **Classify** lagi |
+
+## Selanjutnya
+
+Setiap gempa sekarang memiliki kelas, dan peta menampilkan kedalaman secara sekilas. Bab 3 beralih ke teks dan
+angka: membulatkan magnitudo, menulis kedalaman dengan satuan, mengurai field `place`, dan mencari tahu gempa mana yang
+oleh katalog ditempatkan di Indonesia.

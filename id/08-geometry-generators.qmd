@@ -1,0 +1,200 @@
+---
+title: "Bab 8: Geometry generator"
+glance:
+  build: "cincin 100 km di sekitar masing-masing dari 221 gempa kuat, diukur dengan benar di permukaan bumi, dan garis di bawah setiap gempa M6+ yang panjangnya sama dengan kedalaman gempa itu"
+  needs: "proyek `gempa.qgz` dari Bab 7"
+  time: "sekitar 50 menit"
+  level: "pemula sampai menengah; Bab 1 sampai 7 sudah selesai"
+translated-from: b3239864d945
+---
+
+# Bab 8: Geometry generator
+
+Sejauh ini ekspresi mengubah tampilan sebuah titik: ukurannya, warnanya, labelnya. **Geometry generator** melangkah
+lebih jauh: ekspresinya mengembalikan geometri baru, berupa poligon, garis, atau titik, dan QGIS menggambarnya sebagai
+pengganti fitur itu, atau di sampingnya. Tidak ada yang disimpan; bentuknya dibuat ulang setiap kali peta digambar.
+
+Bab ini menggambar cincin 100 km di sekitar setiap gempa bermagnitudo 7 atau lebih. Kedengarannya cukup dengan satu
+fungsi, `buffer`. Ternyata perlu tiga, karena layer ini mengukur dalam derajat, dan satu kilometer bukan bagian tetap
+dari satu derajat.
+
+**Tujuan pembelajaran.** Setelah menyelesaikan bab ini, Anda akan dapat:
+
+- menambahkan symbol layer **Geometry Generator** dan menulis ekspresi yang mengembalikan geometri;
+- menyebutkan dalam satuan apa sebuah fungsi geometri bekerja, dan mengapa `buffer($geometry, 100000)` salah di sini;
+- memindahkan geometri ke sistem koordinat terproyeksi dengan `transform`, bekerja dalam meter, lalu memindahkannya
+  kembali;
+- memilih zona UTM setiap fitur dengan ekspresi dan `with_variable`;
+- membuat garis dengan `make_line` dan `translate`;
+- memeriksa jarak dengan alat **Measure Line**.
+
+**Sebelum menjalankan** bab ini, buka `gempa.qgz` dari Bab 7.
+
+## 1. Layer untuk cincin
+
+Cincin hanya untuk gempa kuat, dan cincin perlu entri legenda sendiri. Salinan layer memberi keduanya.
+
+1. Klik kanan `earthquakes` di panel **Layers** dan pilih **Duplicate Layer(s)** (ledger L38).
+2. Klik kanan salinannya, **Rename Layer**, dan beri nama `rings`.
+3. Atur filter layernya (**Layer > Filter…**, Bab 5) menjadi
+
+   ```
+   "longitude" >= 92 AND "mag" >= 7
+   ```
+
+   Panel **Layers** menghitung `rings [221]` (ledger L38).
+4. Buka propertinya. Di **Labels**, pilih **No Labels**: layer aslinya sudah memberi label.
+5. Di **Symbology**, pilih **Single Symbol**.
+
+## 2. Bentuk dari ekspresi
+
+1. Di pohon simbol di bagian atas **Symbology**, klik **Simple Marker**.
+2. Ubah **Symbol layer type** menjadi **Geometry Generator**.
+3. **Geometry type**: **Polygon / MultiPolygon**. Biarkan **Units** tetap **Map Units** (ledger L38).
+4. Di kotak ekspresi, ketik
+
+   ```
+   buffer($geometry, 100000)
+   ```
+
+5. Klik **Apply**.
+
+![Symbol layer Geometry Generator: tipe geometri, satuan, dan ekspresi yang membuat bentuknya. Ekspresi yang tampak adalah ekspresi dari bagian 3.](images/08-generator.png){fig-alt="Pengaturan simbol. Di atas sebuah pohon: Marker, lalu Geometry Generator terpilih, di bawahnya Fill dan Simple Fill. Di bawahnya: Symbol layer type Geometry Generator, Geometry type Polygon / MultiPolygon, Units Map Units, dan kotak ekspresi besar berisi ekspresi with_variable dengan transform dan buffer dalam dua baris. Di bagian bawah Enable symbol layer dicentang dan Draw effects tidak dicentang."}
+
+`$geometry` adalah titik setiap gempa, dan `buffer` mengembalikan area dalam jarak tertentu darinya. Seratus ribu
+meter adalah 100 km. Tetapi tidak ada cincin yang muncul di peta (ledger L38).
+
+`buffer` mengukur dalam satuan sistem koordinat layer, dan `earthquakes` memakai EPSG:4326, dalam derajat. Ekspresi
+itu meminta lingkaran selebar 100.000 derajat ke setiap arah: 200.000 kali 200.000 derajat (ledger L37), bentuk yang
+membungkus Bumi berkali-kali dan tidak menggambar apa pun yang berguna.
+
+Jadi pakai derajat saja? Satu derajat di sini mendekati 111 km, tetapi bukan satu angka tetap:
+
+| Satu derajat… | km pada elipsoid WGS 84 (ledger L37) |
+|---|---|
+| lintang, di khatulistiwa | 110,57 |
+| bujur, di khatulistiwa | 111,32 |
+| bujur, di 8,3° LS (Lombok) | 110,16 |
+| bujur, di 11° LS | 109,29 |
+
+`buffer($geometry, 1)` di sekitar gempa M9,1 tahun 2004 menjangkau 110,58 sampai 111,14 km, tergantung arahnya
+(ledger L37). Buffer 0,9 derajat akan tampak benar sekilas, padahal itu tebakan yang berubah dari tempat ke tempat.
+
+**Setiap fungsi geometri bekerja dalam satuan sistem koordinat layer.** Termasuk `buffer`, `translate`, `project`,
+`length`, dan `area`. Pada layer dalam derajat, jarak dalam kilometer memerlukan sistem koordinat dalam meter.
+
+## 3. Ke meter dan kembali
+
+`transform(geometry, source_crs, target_crs)` memindahkan geometri dari satu sistem koordinat ke sistem koordinat
+lain. Rencananya: pindahkan titik ke sistem dalam meter, buat buffer 100.000 di sana, lalu pindahkan cincinnya kembali
+ke derajat, tempat yang diharapkan peta.
+
+```
+transform(buffer(transform($geometry, 'EPSG:4326', 'EPSG:3857'), 100000), 'EPSG:3857', 'EPSG:4326')
+```
+
+EPSG:3857, Pseudo-Mercator peta web, memakai meter (ledger L37). Cincin-cincinnya muncul. Diukur pada elipsoid,
+cincin gempa 2004 berjarak 99,12 sampai 99,84 km dari pusatnya, dan cincin gempa Lombok 98,21 sampai 98,97 km
+(ledger L37): Mercator meregangkan jarak semakin jauh dari khatulistiwa, sehingga 100 km-nya lebih pendek di
+permukaan bumi.
+
+Lebih baik lagi: sistem koordinat yang dibuat untuk tempat itu. UTM membagi dunia menjadi zona-zona selebar 6 derajat
+bujur, masing-masing dengan proyeksinya sendiri dalam meter: EPSG:32646 adalah "WGS 84 / UTM zone 46N", untuk 90
+sampai 96° BT di utara khatulistiwa, dan EPSG:32750 "WGS 84 / UTM zone 50S", untuk 114 sampai 120° BT di selatannya
+(ledger L37). Zona setiap gempa ditentukan oleh koordinatnya:
+
+```
+'EPSG:' || (if($y < 0, 32700, 32600) + floor(($x + 180) / 6) + 1)
+```
+
+Untuk gempa 2004, di 95,982° BT dan 3,295° LU, hasilnya `EPSG:32646`; untuk Lombok, di 116,4375° BT dan 8,2581° LS,
+`EPSG:32750` (ledger L37). Ke-221 gempa kuat itu tersebar di 16 zona.
+
+Zona itu diperlukan dua kali, saat berangkat dan saat kembali. `with_variable` menghitungnya sekali, memberinya nama,
+dan membiarkan bagian lain ekspresi memakainya sebagai `@utm`:
+
+```
+with_variable('utm', 'EPSG:' || (if($y < 0, 32700, 32600) + floor(($x + 180) / 6) + 1),
+  transform(buffer(transform($geometry, 'EPSG:4326', @utm), 100000), @utm, 'EPSG:4326'))
+```
+
+Masukkan ekspresi ini ke generator. Lalu klik **Fill** dan **Simple Fill** di pohon: tanpa isi, garis tepi abu-abu
+gelap 0,3 mm. Klik **OK**.
+
+![Cincin 100 km di sekitar setiap gempa dari 221 gempa bermagnitudo 7 atau lebih.](images/08-rings.png){fig-alt="Jendela QGIS. Lingkaran tipis gelap berukuran sama terletak di atas gempa-gempa berwarna: banyak yang tumpang tindih di sepanjang Sumatra bagian barat, di sekitar Laut Maluku dan Sulawesi bagian utara, di sepanjang busur Banda dan pantai utara Papua; beberapa berdiri sendiri, satu di Samudra Hindia di barat Sumatra dan satu di utara Papua. Kalimantan tidak punya satu pun. Panel Layers memuat rings [221], earthquakes [46804], dan provinces."}
+
+Dari semua 221 cincin, semuanya berada dalam 0,143 km dari 100 km pada elipsoid (ledger L37).
+
+## 4. Periksa dengan penggaris
+
+Jangan percaya begitu saja pada ekspresinya; ukur cincinnya.
+
+1. Perbesar ke cincin gempa M9,1 tahun 2004, di lepas pantai Aceh.
+2. Tekan Ctrl+Shift+M, **Measure Line** (ledger L38). Di dialognya, **Ellipsoidal** terpilih: proyek baru mengukur
+   pada elipsoid WGS 84 (ledger L38).
+3. Klik pusat lingkaran besar (1), lalu cincin tepat di sebelah timurnya (2), dan klik kanan untuk selesai.
+
+![Mengukur dari pusat gempa 2004 (1) ke cincinnya (2).](images/08-measure.png){fig-alt="Tampilan dekat lingkaran-lingkaran tipis yang tumpang tindih di lepas pantai Aceh. Garis merah berjalan dari pusat sebuah lingkaran kuning besar, bertanda 1, ke timur sampai lingkaran di sekitarnya, bertanda 2."}
+
+![Total pengukuran itu.](images/08-measure-total.png){fig-alt="Bagian dari dialog Measure: Total 99519.638 m, meters; Cartesian dan Ellipsoidal, dengan Ellipsoidal terpilih."}
+
+99.519,638 m (ledger L38). Tidak tepat 100 km, karena klik jatuh pada sebuah piksel layar, dan pada perbesaran ini
+satu piksel lebih dari setengah kilometer. Cincinnya sendiri, diukur titik sudut demi titik sudut, berjarak 99,86
+sampai 99,94 km dari pusatnya (ledger L37). Dalam batas satu kilometer, hasil pengukurannya sesuai.
+
+## 5. Kedalaman sebagai garis
+
+Cara yang sama dapat menggambar panjang apa pun dalam kilometer. Gambarlah garis di bawah setiap gempa M6 atau lebih,
+mengarah ke selatan, sepanjang kedalaman gempa itu.
+
+1. Gandakan lagi `earthquakes`, ganti nama salinannya menjadi `depth lines`, dan beri filter
+   `"longitude" >= 92 AND "mag" >= 6`: 1.734 gempa (ledger L38).
+2. Matikan labelnya, pilih **Single Symbol**, dan jadikan **Simple Marker** sebuah **Geometry Generator** dengan
+   **Geometry type** **LineString / MultiLineString** dan ekspresi ini:
+
+   ```
+   with_variable('utm', 'EPSG:' || (if($y < 0, 32700, 32600) + floor(($x + 180) / 6) + 1),
+     transform(make_line(transform($geometry, 'EPSG:4326', @utm),
+                         translate(transform($geometry, 'EPSG:4326', @utm), 0, -"depth" * 1000)),
+               @utm, 'EPSG:4326'))
+   ```
+
+3. Beri garisnya warna abu-abu gelap yang tipis, lalu klik **OK**.
+
+`translate` menggeser geometri sejauh x dan y; di sini 0 ke timur dan kedalaman dalam meter ke selatan. `make_line`
+menghubungkan episentrum dengan titik itu. Garis gempa 2004, sedalam 30 km, panjangnya 29,97 km di permukaan bumi;
+gempa M6+ terdalam, sedalam 661,5 km di 4,8° LS, mendapat garis 660,88 km yang berakhir di 10,8° LS (ledger L37).
+
+![Di bawah Jawa dan Bali: setiap gempa M6+ dengan garis sepanjang kedalamannya, mengarah ke selatan.](images/08-sticks.png){fig-alt="Peta Jawa, Bali, dan laut di utara dan selatannya. Garis-garis tegak tipis berwarna gelap menggantung dari banyak lingkaran gempa. Yang pendek berdiri di antara gempa dangkal berwarna kuning di selatan Jawa. Yang panjang berawal dari gempa dalam berwarna ungu tua di Laut Jawa di utara Jawa dan Bali, lalu memanjang ke selatan melintasi pulau-pulau, dan berakhir di dekat atau melewati deretan gempa dangkal di Samudra Hindia."}
+
+Arahnya adalah pilihan; panjangnya bukan. Gempa-gempa di bawah Laut Jawa kira-kira sedalam jaraknya dari gempa-gempa
+dangkal di samudra di selatan Jawa: garis-garisnya menjangkau melintasi pulau (ledger L38). Itulah slab dari Bab 2,
+yang menunjam ke utara di bawah Jawa. Bagian III menggambarnya dari model Slab2.
+
+**Lihat dulu sebelum lanjut.** Untuk setiap jarak dalam ekspresi, tanyakan: dalam satuan apa fungsi ini bekerja di
+sini? Pada `earthquakes`, `buffer`, `translate`, dan setiap fungsi geometri lain bekerja dalam derajat. Kilometer
+memerlukan sistem koordinat dalam meter, dan penggaris **Measure Line** memeriksa hasilnya.
+
+## Checkpoint
+
+Anda siap untuk Bab 9 bila semua hal ini benar:
+
+1. Panel **Layers** menampilkan `rings [221]` dan `depth lines [1734]` di atas `earthquakes [46804]`.
+2. Setiap cincin digambar dengan ekspresi UTM, bukan dengan `buffer($geometry, 100000)` saja.
+3. **Measure Line** dari gempa 2004 ke cincinnya memberi sekitar 100 km, dengan **Ellipsoidal** terpilih.
+4. Garis-garis gempa dalam di bawah Laut Jawa menjangkau melintasi Jawa.
+
+## Pemecahan masalah
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| Tidak ada cincin yang muncul | Jarak buffer dalam derajat: 100.000 derajat | `transform` ke sistem koordinat dalam meter lebih dahulu |
+| Cincin sampai 2% terlalu kecil | Memakai EPSG:3857 | Ekspresi UTM dari bagian 3 |
+| Galat tentang `@utm` | `with_variable` tidak ada, atau namanya dieja berbeda | `with_variable('utm', …, …)`, dan `@utm` di dalamnya |
+| Cincin berisi warna dan menutupi peta | **Simple Fill** memiliki warna isi | Atur isi menjadi tanpa warna, pertahankan garis tepinya |
+
+## Selanjutnya
+
+Cincin dan garis menunjukkan di mana dan seberapa dalam, sekaligus, untuk satu abad gempa. Bab 9 menambahkan waktu:
+**Temporal Controller** (pengendali waktu) memutar katalog seperti film, dan sebuah ekspresi menentukan kapan setiap
+gempa muncul dan berapa lama gempa itu tetap tampak, dengan rangkaian gempa Lombok 2018 frame demi frame.

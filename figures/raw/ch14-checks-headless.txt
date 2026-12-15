@@ -1,0 +1,49 @@
+--- output folder: C:\TEMP\ch14-c2j4kh33
+   state: lombok_2018 162 | main shocks 4 | relation valid True | aftershocks [21, 58, 5, 77]
+--- 0. algorithms
+   native:fieldcalculator: 'Field calculator' in group 'Vector table'; parameters: INPUT: 'Input layer' | FIELD_NAME: 'Field name' | FIELD_TYPE: 'Result field type' | FIELD_LENGTH: 'Result field length' | FIELD_PRECISION: 'Result field precision' | FORMULA: 'Formula' | OUTPUT: 'Calculated'
+   native:geometrybyexpression: 'Geometry by expression' in group 'Vector geometry'; parameters: INPUT: 'Input layer' | OUTPUT_GEOMETRY: 'Output geometry type' | WITH_Z: 'Output geometry has z dimension' | WITH_M: 'Output geometry has m values' | EXPRESSION: 'Geometry expression' | OUTPUT: 'Modified geometry'
+   native:extractbyexpression: 'Extract by expression' in group 'Vector selection'; parameters: INPUT: 'Input layer' | EXPRESSION: 'Expression' | OUTPUT: 'Matching features' | FAIL_OUTPUT: 'Non-matching'
+   FIELD_TYPE options: ['Decimal (double)', 'Integer (32 bit)', 'Text (string)', 'Date', 'Time', 'Date & Time', 'Boolean', 'Binary Object (BLOB)', 'String List', 'Integer List', 'Decimal (double) List']
+   OUTPUT_GEOMETRY options: ['Polygon', 'Line', 'Point'] default 0
+--- 1. Field calculator (Processing): km to the main shock
+with_variable('utm', 'EPSG:' || (if($y < 0, 32700, 32600) + floor(($x + 180) / 6) + 1),
+  round(distance(transform($geometry, 'EPSG:4326', @utm),
+                 transform(geometry(get_feature('main shocks', 'id', "main")), 'EPSG:4326', @utm)) / 1000, 1))
+   4.4 s; output fields ['id', 'mag', 'place', 'time', 'updated', 'tz', 'url', 'detail', 'felt', 'cdi', 'mmi', 'alert', 'status', 'tsunami', 'sig', 'net', 'code', 'ids', 'sources', 'types', 'nst', 'dmin', 'rms', 'gap', 'magType', 'type', 'title', 'main', 'km']; features 162
+   input still has km? False | main in output is stored (origin 1)
+   km NULL: 1 ['us2000fyae']; zero: 4
+   us1000g3ub: n 58, max 53.6, median 25.9
+   us1000gcvr: n 5, max 19.6, median 15.6
+   us1000gda5: n 77, max 114.3, median 25.9
+   us2000ggbs: n 21, max 31.3, median 9.3
+   farthest: us2000haea M 4.1 - 40 km SSW of Lembar, Indonesia mag 4.1 km 114.3 main us1000gda5
+   filter main = us1000g3ub: output 58 in 0.000 s; virtual field on lombok_2018 58 in 0.882 s
+--- 2. Geometry by expression: make_line(geometry(get_feature('main shocks', 'id', "main")), $geometry)
+   3.5 s
+   features 162; wkb 2; fields ['fid', 'id', 'mag', 'place', 'time', 'updated', 'tz', 'url', 'detail', 'felt', 'cdi', 'mmi', 'alert', 'status', 'tsunami', 'sig', 'net', 'code', 'ids', 'sources', 'types', 'nst', 'dmin', 'rms', 'gap', 'magType', 'type', 'title', 'main', 'km']; null or empty geometry ['us2000fyae']
+   lines of length 0: ['us2000ggbs', 'us1000g3ub', 'us1000gcvr', 'us1000gda5']
+   UTM 50S line length = km: {None: 1, 1: 161}
+--- 3. Extract by expression
+   earthquakes: "mag" >= @strong: 221
+   earthquakes: "mag" >= @strong AND "depth" > 300: 20
+   aftershocks: "km" > 30: 48
+   with an unknown variable @strongest: 0
+--- 4. print layout and atlas
+   page size mm: 297.0 210.0
+   atlas count: 4
+   page 1: title: 'M 6.4 - 33 km NNW of Labuan Lombok, Indonesia' || detail: '29 Juli 2018 06:47 WITA - 21 events, the farthest 31.3 km away' || foot: 'Page 1 of 4 - made 15 December 2026'
+      file main_shock_1; map extent 115.758,-8.739 : 117.258,-7.739, scale 1:544,124
+   page 2: title: 'M 6.9 - 36 km NW of Labuan Lombok, Indonesia' || detail: '5 Agustus 2018 19:46 WITA - 58 events, the farthest 53.6 km away' || foot: 'Page 2 of 4 - made 15 December 2026'
+      file main_shock_2; map extent 115.688,-8.758 : 117.188,-7.758, scale 1:544,001
+      with filter "main" = "id": '5 Agustus 2018 19:46 WITA - 58 events, the farthest 0 km away'; text '"title"' without brackets: '"title"'; [% @strongest %]|[% @strong %]: '|7'
+   page 3: title: 'M 6.3 - 19 km NNW of Labuan Lombok, Indonesia' || detail: '19 Agustus 2018 12:10 WITA - 5 events, the farthest 19.6 km away' || foot: 'Page 3 of 4 - made 15 December 2026'
+      file main_shock_3; map extent 115.849,-8.837 : 117.349,-7.837, scale 1:543,480
+   page 4: title: 'M 6.9 - 20 km NNW of Labuan Lombok, Indonesia' || detail: '19 Agustus 2018 22:56 WITA - 77 events, the farthest 114.3 km away' || foot: 'Page 4 of 4 - made 15 December 2026'
+      file main_shock_4; map extent 115.877,-8.819 : 117.377,-7.819, scale 1:543,597
+   after the atlas, detail label: '19 Agustus 2018 22:56 WITA - 77 events, the farthest 114.3 km away'
+ERROR 6: The PNG driver does not support update access to existing datasets.
+ERROR 6: The PNG driver does not support update access to existing datasets.
+ERROR 6: The PNG driver does not support update access to existing datasets.
+ERROR 6: The PNG driver does not support update access to existing datasets.
+   export: 0  ['main_shock_1.png', 'main_shock_2.png', 'main_shock_3.png', 'main_shock_4.png']

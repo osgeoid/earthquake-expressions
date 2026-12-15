@@ -1,0 +1,334 @@
+---
+title: "Chapter 3: Text and numbers"
+glance:
+  build: "three virtual fields taken out of the `place` text, `distance_km`, `town` and `country`, and the expressions that turn numbers into readable text"
+  needs: "the project `gempa.qgz` of Chapter 2"
+  time: "about 60 minutes"
+  level: "beginner; Chapters 1 and 2 done"
+---
+
+# Chapter 3: Text and numbers
+
+Every label, map tip and title on a map is text, and much of that text is built from numbers. This chapter is about
+both directions: making text people can read from the numbers in the catalogue, and getting numbers and names back
+out of text that people wrote.
+
+The text to take apart is the `place` field. USGS describes it as a named region near the earthquake, a city name or
+a Flinn-Engdahl region name (ledger L14), and most of the time it reads like `36 km NW of Labuan Lombok, Indonesia`.
+Inside that one piece of text are a distance, a direction, a town and a country. By the end of the chapter each has
+its own field, and you can ask which country the catalogue names for each earthquake.
+
+**Learning objectives.** By the end of this chapter you will be able to:
+
+- set the display name of a layer, and find a feature in the expression dialog by typing;
+- build text with `format`, and show numbers with `round` and `format_number`;
+- cut text with `left`, `right`, `substr` and `strpos`, and change it with `replace`, `upper` and `lower`;
+- read and write simple regular expressions, and use `regexp_match`, `regexp_substr` and `regexp_replace`;
+- turn text into numbers with `to_int` and `to_real`, and see what happens when the text is not a number;
+- compare the size of two earthquakes with `^` and `log`;
+- write a coordinate in degrees, minutes and seconds with `to_dms`.
+
+**Before running** this chapter, open `gempa.qgz` from Chapter 2.
+
+## 1. A Feature box that names the earthquake
+
+So far the **Feature** box of the expression dialog has listed the earthquakes by their magnitude type, `ms`,
+`mww` and so on (ledger L21). That says little. What the box shows is the **display name** of the layer, and the
+display name is an expression.
+
+1. Double-click `earthquakes` in the **Layers** panel, and go to the page **Display**.
+2. In the box **Display Name**, choose the field `place` (ledger L24).
+3. Click **OK**.
+
+Open the field calculator (Ctrl+I). The **Feature** box now names a place. Click into it, delete its text, and type
+`36 km NW of Labuan Lombok`. One earthquake is listed (ledger L24); click it. It is the M6.9 Lombok earthquake of
+5 August 2018 (in UTC), 34 km deep (ledger L23). It is the example of this chapter. Its place text is the only one of
+its kind in the catalogue (ledger L23), so you can always find it this way.
+
+## 2. Text from numbers
+
+Chapter 1 joined text with `||` and `concat`. With several values, `format` is easier to read:
+
+```
+format('M%1, %2 km deep', "mag", "depth")
+```
+
+`format` takes a piece of text with markers, `%1`, `%2` and so on, and puts the first value after the text in place
+of `%1`, the second in place of `%2`. The preview says `'M6.9, 34 km deep'` (ledger L23).
+
+![format puts the magnitude and the depth of the Lombok earthquake into a sentence.](images/03-format.png){fig-alt="The Field Calculator. In the expression box: format('M%1, %2 km deep', \"mag\", \"depth\"). Below it, Feature: 36 km NW of Labuan Lombok, Indonesia, and Preview: 'M6.9, 34 km deep'."}
+
+The markers need not be in order: `format('%2 km deep, M%1', "mag", "depth")` gives `'34 km deep, M6.9'` (ledger
+L23). That matters for translation: the Indonesian edition of a map can put the words in another order and keep the
+same values.
+
+Now type `36 km NW of Labuan Bajo` into the **Feature** box and choose that earthquake instead. The preview says
+`'M4.9, 157.132 km deep'` (ledger L23). The catalogue gives some depths to the metre, and a map label does not need
+that.
+
+## 3. Numbers for people
+
+### Rounding
+
+`round` rounds a number to a given count of decimals:
+
+```
+format('M%1, %2 km deep', round("mag", 1), round("depth"))
+```
+
+For the Labuan Bajo earthquake, this says `'M4.9, 157 km deep'` (ledger L23). Without a count, `round` keeps no
+decimals.
+
+| Expression | Result (ledger L23) | |
+|---|---|---|
+| `round(2.5)` | 3 | halves go away from zero |
+| `round(-2.5)` | -3 | |
+| `round(6.25, 1)` | 6.3 | |
+| `round(1234.5, -2)` | 1200 | a negative count rounds to tens, hundreds, ... |
+| `floor("mag")` | 6 | always down, for the M6.9 |
+| `ceil("mag")` | 7 | always up |
+| `to_int("mag")` | 7 | `to_int` rounds; it does not cut |
+
+The last row surprises people: `to_int(6.4)` is 6, but `to_int(6.9)` is 7 (ledger L23). To keep only the whole
+number, use `floor`.
+
+Rounding also fixes the long decimals of Chapter 2: `round(82.80999999999999, 2)` is 82.81 (ledger L23). And it
+matters for the magnitudes themselves: 1,308 earthquakes of the catalogue have a magnitude with two decimals, such as
+5.62 (ledger L23). Rounded to one decimal, they join the others.
+
+### format_number
+
+`format_number` turns a number into text with a separator between the thousands:
+
+| Expression | Result (ledger L23) |
+|---|---|
+| `format_number(46805)` | `'46,805'` |
+| `format_number(1234.5678, 2)` | `'1,234.57'` |
+| `format_number(1234.5678, 2, 'id')` | `'1.234,57'` |
+
+The third value names a language. In Indonesian, the thousands are separated by a point and the decimals by a
+comma; with `'id'`, `format_number` writes the number that way, whatever the settings of the computer. The result is
+text: use `format_number` for what people read, and keep calculating with the number.
+
+## 4. Cutting text
+
+These functions work on any text. The results are for the Lombok earthquake, whose `place` is
+`36 km NW of Labuan Lombok, Indonesia` (ledger L23).
+
+| Expression | Result | |
+|---|---|---|
+| `length("place")` | 36 | number of characters |
+| `left("place", 5)` | `'36 km'` | the first 5 characters |
+| `right("place", 9)` | `'Indonesia'` | the last 9 |
+| `substr("place", 4, 2)` | `'km'` | 2 characters from the 4th |
+| `substr("place", -9)` | `'Indonesia'` | from the 9th from the end |
+| `strpos("place", ' of ')` | 9 | where `' of '` begins |
+| `upper("place")` | `'36 KM NW OF LABUAN LOMBOK, INDONESIA'` | capitals |
+| `replace("place", 'Indonesia', 'ID')` | `'36 km NW of Labuan Lombok, ID'` | replace every match |
+
+Functions can be put inside each other. `substr("place", strpos("place", ' of ') + 4)` starts four characters after
+`' of '`, and gives `'Labuan Lombok, Indonesia'` (ledger L23).
+
+That works for this earthquake. It does not work for the catalogue. Distances have one, two or three digits,
+directions one to three letters, and 3,775 places do not have the form "N km DIR of TOWN" at all: `Banda Sea`,
+`south of Java, Indonesia`, `2004 Great Sumatra-Andaman Islands Earthquake` (ledger L23). Counting characters breaks
+on all of them. What is needed is a way to describe the shape of the text.
+
+## 5. Regular expressions
+
+A **regular expression** is a pattern that describes text. QGIS has three functions for them:
+
+- `regexp_match(text, pattern)` says whether the pattern is found, and where;
+- `regexp_substr(text, pattern)` returns the part of the text that matches, or the part in parentheses;
+- `regexp_replace(text, pattern, new)` replaces what matches.
+
+A small part of the pattern language goes a long way:
+
+| In a pattern | Matches |
+|---|---|
+| `abc` | the letters abc |
+| `[0-9]` | one digit |
+| `[NSEW]` | one of the letters N, S, E, W |
+| `[^,]` | any character except a comma |
+| `.` | any character |
+| `+` | the thing before it, once or more |
+| `*` | the thing before it, any number of times, even none |
+| `^`, `$` | the start, the end of the text |
+| `( )` | the part to return |
+
+The place text `36 km NW of Labuan Lombok, Indonesia` is: digits, ` km `, capitals, ` of `, a town, a comma and a
+space, a country. Three patterns take it apart:
+
+| Field | Expression | Lombok (ledger L23) |
+|---|---|---|
+| `distance_km` | `regexp_substr("place", '^([0-9]+) km')` | `'36'` |
+| `town` | `regexp_substr("place", '^[0-9]+ km [NSEW]+ of (.+),')` | `'Labuan Lombok'` |
+| `country` | `regexp_substr("place", ', ([^,]+)$')` | `'Indonesia'` |
+
+Read the second one aloud: at the start, digits, ` km `, compass letters, ` of `, then anything, then a comma; return
+the anything. The third: a comma and a space, then characters that are not commas up to the end; return those.
+
+In the field calculator, search for `regexp_substr` and click it. Its help explains the function, with examples.
+
+![regexp_substr takes the town out of the place text. Its help is on the right.](images/03-regexp.png){fig-alt="The Field Calculator. Output field name town, Output field type Text (string), Output field length greyed. The expression box holds nullif(regexp_substr(\"place\", '^[0-9]+ km [NSEW]+ of (.+),'), ''). Feature: 36 km NW of Labuan Lombok, Indonesia; Preview: 'Labuan Lombok'. In the middle the String group is open, with regexp_substr highlighted. The help on the right: function regexp_substr, returns the portion of a string which matches a supplied regular expression; syntax regexp_substr(input_string, regex); the argument regex: backslash characters must be double escaped; an example with abc123."}
+
+### Backslashes
+
+Many patterns use `\d` for a digit. In QGIS, a backslash inside quotes starts a special character,
+like `'\n'` for a new line, so `'\d'` is not two characters but one (ledger L23), and the pattern `'^(\d+) km'` is
+refused as invalid. The help says that backslashes must be doubled, `'\\d'` (ledger L24). This tutorial writes
+`[0-9]` instead, which needs no backslash at all.
+
+### When the pattern does not match
+
+Choose `Banda Sea` in the **Feature** box. `regexp_substr` finds no town, and returns empty text, `''`: not `NULL`
+(ledger L23). Empty text is a value. It would be listed among the towns, and `to_int('')` fails with an error. Turn it
+into `NULL` with `nullif`, from Chapter 2:
+
+```
+nullif(regexp_substr("place", '^[0-9]+ km [NSEW]+ of (.+),'), '')
+```
+
+Now the town is `NULL` for the 3,775 places that are not "N km DIR of TOWN" (ledger L23). Why keep the start of the
+pattern, `^[0-9]+ km [NSEW]+`, when ` of (.+),` alone finds the town of Lombok? Without it, the pattern also takes a
+"town" out of 587 other places, such as `Java` from `south of Java, Indonesia` (ledger L23).
+
+### Make the fields
+
+Make three virtual fields, one at a time, as in Chapter 1 (**Create virtual field** is ticked already):
+
+| Output field name | Output field type | Expression |
+|---|---|---|
+| `distance_km` | Integer (32 bit) | `to_int(nullif(regexp_substr("place", '^([0-9]+) km'), ''))` |
+| `town` | Text (string) | `nullif(regexp_substr("place", '^[0-9]+ km [NSEW]+ of (.+),'), '')` |
+| `country` | Text (string) | `nullif(regexp_replace(regexp_substr("place", ', ([^,]+)$'), ' Earthquake$', ''), '')` |
+
+`country` has one more step. Five places are names of events, such as `1977 Sumba, Indonesia Earthquake`, so the text
+after their last comma is `Indonesia Earthquake` (ledger L23). `regexp_replace` removes ` Earthquake` at the end.
+
+Open the attribute table, and filter it with `"mag" >= 7 AND year("time") >= 2015`.
+
+![The new fields for the strong earthquakes since 2015. Where the place is a region or a sea, distance and town are NULL.](images/03-table.png){fig-alt="The attribute table with the columns mag, place, distance_km, town and country. Rows: 7, 150 km NNE of Maumere, Indonesia, 150, Maumere, Indonesia; 7, 234 km W of Abepura, Indonesia, 234, Abepura, Indonesia; 7.8, southwest of Sumatra, Indonesia, NULL, NULL, Indonesia; 7.3, 189 km SSE of Tabiauan, Philippines, 189, Tabiauan, Philippines; 7.5, 32 km SW of Tari, Papua New Guinea, 32, Tari, Papua New Guinea; 7.5, 72 km N of Palu, Indonesia, 72, Palu, Indonesia; 7, 96 km ESE of Pondaguitan, Philippines, 96, Pondaguitan, Philippines; 7.3, Banda Sea, NULL, NULL, NULL."}
+
+## 6. Numbers from text
+
+`distance_km` is a number because of `to_int`. `to_int` and `to_real` turn text into numbers, if the text is a
+number and nothing else:
+
+| Expression | Result (ledger L23) |
+|---|---|
+| `to_int('36')` | 36 |
+| `to_real('6.9')` | 6.9 |
+| `to_int('36 km')` | an error: "Cannot convert '36 km' to int" |
+
+So take the number out first, then convert it. The field `depth_text` of Chapter 1 holds text such as `'34 km'`;
+`to_real(regexp_substr("depth_text", '([0-9.]+)'))` gives the number 34 back (ledger L23). The same works for any data
+that writes a number together with its unit.
+
+## 7. Where does the catalogue put the earthquakes?
+
+In the field calculator, open **Fields and Values**, click `country`, and click **All Unique**.
+
+![All Unique lists the countries the catalogue names, and NULL for the places without one.](images/03-country-values.png){fig-alt="The Field Calculator with \"country\" in the expression box and Preview: 'Indonesia'. The field list shows town, distance_km and country, with country highlighted. Under Values, after All Unique: NULL [NULL], Australia, Brunei, California, Federated States of Micronesia, India region, Indonesia, Malaysia."}
+
+Count each with **Select Features by Expression**, `"country" = 'Indonesia'` and so on, and read the status bar
+(Chapter 2):
+
+| `country` | Earthquakes (ledger L23) |
+|---|---|
+| Indonesia | 34,841 |
+| Philippines | 5,835 |
+| Timor Leste | 2,987 |
+| NULL | 1,750 |
+| Papua New Guinea | 1,036 |
+| India region | 148 |
+| Palau | 105 |
+| Malaysia | 53 |
+| Micronesia, Federated States of Micronesia | 31 + 3 |
+| Australia | 14 |
+| Brunei, California | 1 each |
+
+The 1,750 without a country are places without a comma, mostly seas: `Banda Sea` alone has 1,201 (ledger L23).
+Micronesia appears under two names; a `replace` would join them, if you need it.
+
+**Look before moving on.** "Indonesia" in `place` means that the nearest named place is in Indonesia, not that the
+earthquake is. Most of these earthquakes are at sea: only 7,157 of the 46,805 lie within one of the 38 provinces
+(ledger L6). And among those 7,157, some name a town in the Philippines (ledger L6). The catalogue's text is a
+description, not a border. Chapter 10 asks the provinces themselves.
+
+## 8. How much stronger?
+
+USGS calls an earthquake of magnitude 6.3 strong (ledger L22). The M6.3 of 26 May 2006 (UTC), "10 km E of Pundong",
+lies in the province Daerah Istimewa Yogyakarta (ledger L23). How does the M9.1 of 2004 compare?
+
+The magnitude scale is logarithmic. USGS explains that each whole number up the scale is ten times the amplitude
+measured on a seismogram, and about 32 times the energy released (ledger L22). The difference here is
+9.1 - 6.3 = 2.8 whole numbers, so:
+
+| Expression | Result (ledger L23) | Means |
+|---|---|---|
+| `10 ^ (9.1 - 6.3)` | 630.957344480193 | about 631 times the amplitude |
+| `32 ^ (9.1 - 6.3)` | 16383.999999999989 | about 16,000 times the energy |
+| `round(32 ^ (9.1 - 6.3))` | 16384 | |
+
+`^` raises a number to a power. QGIS has no function `power`: `power(2, 3)` gives "Function power is not known"
+(ledger L23). The way back is the logarithm: `log(32, 16384)` asks "32 to which power is 16,384?", and answers 2.8;
+`log10(1000)` is 3 (ledger L23).
+
+Since USGS says *about* 32, the answer is about 16,000, not exactly 16,384. In a field, `32 ^ ("mag" - 6.3)` gives
+every earthquake its energy as a multiple of the Pundong earthquake. Try it in the preview with the Lombok earthquake:
+M6.9 is 0.6 above 6.3.
+
+## 9. Coordinates as text
+
+Maps often write positions in degrees, minutes and seconds. `to_dms` does that:
+
+| Expression | Lombok (ledger L23) |
+|---|---|
+| `to_dms("latitude", 'y', 0)` | `'-8°15′29″'` |
+| `to_dms("latitude", 'y', 0, 'suffix')` | `'8°15′29″S'` |
+| `to_dms("longitude", 'x', 0, 'suffix')` | `'116°26′15″E'` |
+
+The second value says which axis the number is on, `'y'` for latitude and `'x'` for longitude, and the third how many
+decimals the seconds get. With `'suffix'`, the sign becomes a letter.
+
+In Indonesian, south latitude is *Lintang Selatan* (LS) and east longitude *Bujur Timur* (BT). A `replace` on the 'suffix'
+form gives that:
+
+```
+replace(to_dms("latitude", 'y', 0, 'suffix'), 'S', ' LS')
+```
+
+says `'8°15′29″ LS'`, and the same with `'x'`, `'E'` and `' BT'` says `'116°26′15″ BT'` (ledger L23). On the form
+without 'suffix', there is no S to replace, and the text stays as it was.
+
+Save the project.
+
+## Checkpoint
+
+You are ready for Chapter 4 when all of these are true:
+
+1. The **Feature** box lists places, and `36 km NW of Labuan Lombok` finds one earthquake.
+2. For it, `format('M%1, %2 km deep', round("mag", 1), round("depth"))` previews `'M6.9, 34 km deep'`.
+3. `earthquakes` has the virtual fields `distance_km`, `town` and `country`, and for the Lombok earthquake they read
+   36, Labuan Lombok and Indonesia.
+4. `"country" = 'Indonesia'` selects 34,841 earthquakes, and `"country" IS NULL` 1,750.
+5. `round(32 ^ (9.1 - 6.3))` previews 16384.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| The **Feature** box still lists `ms`, `mww`, ... | The display name is not set | Layer properties, **Display**, **Display Name** `place` |
+| A pattern is "invalid", or finds nothing, with `\d` or `\s` | One backslash is not kept | Double the backslash, or use `[0-9]` and a plain space |
+| `town` lists an empty value besides `NULL` | `regexp_substr` gives `''` when nothing matches | Wrap it in `nullif(..., '')` |
+| `distance_km` is empty for every earthquake | `to_int` of text with letters fails | Take the digits out with `regexp_substr` first |
+| `country` has `Indonesia Earthquake` | The ` Earthquake` of event names is still there | Add the `regexp_replace` of section 5 |
+| `to_int` gives 7 for M6.9 | `to_int` rounds | Use `floor` |
+| `replace(to_dms(...), 'S', ' LS')` changes nothing | The form without `'suffix'` has a minus sign, not an S | Add `'suffix'` as the fourth value of `to_dms` |
+
+## What comes next
+
+The catalogue now speaks: every earthquake has a sentence, a town and a country. But one field has been left alone
+since Chapter 1: `time`, in UTC, shown with a two-digit year. Chapter 4 is about dates and time: what time the
+earthquake was on the clocks of Lombok, which day of the week, how long ago.

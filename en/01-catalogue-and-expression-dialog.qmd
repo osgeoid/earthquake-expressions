@@ -1,0 +1,284 @@
+---
+title: "Chapter 1: The catalogue and the expression dialog"
+glance:
+  build: "a project `gempa.qgz` with 46,805 earthquakes on a map of Indonesia, and a first field made by an expression"
+  needs: "QGIS 4.4, and `earthquakes.csv` and `indonesia.gpkg` from `sample-data/`"
+  time: "about 45 minutes"
+  level: "beginner; you know the QGIS window, and no programming"
+---
+
+# Chapter 1: The catalogue and the expression dialog
+
+An **expression** is a short formula that QGIS works out once for every feature of a layer. `"mag" + 1` takes the
+magnitude of an earthquake and adds one; QGIS does it for the first earthquake, then the second, and so on through
+the whole layer. Expressions choose features, set the size and colour of symbols, write labels, fill forms and put
+text on a printed page. Wherever QGIS shows a small ε button next to a setting, an expression can decide it.
+
+This tutorial teaches the expression language from the first operator to your own functions, on one dataset: the
+catalogue of earthquakes around Indonesia since 1900 of the U.S. Geological Survey (USGS). Every chapter answers a
+part of one question: **where, how deep and how strong does the ground under Indonesia move, and what time was it on
+the clock of the people who felt it?** At the end you have an earthquake explorer, a QGIS project where every style,
+label, filter, form and page is an expression.
+
+This chapter puts the catalogue on the map and opens the place where you write expressions. On the way you meet the
+value that trips up every beginner: `NULL`, the value that is not there.
+
+**Learning objectives.** By the end of this chapter you will be able to:
+
+- load a CSV file with coordinates as a point layer, with the right field types;
+- read the fields of the catalogue and say what each means;
+- name the parts of the expression dialog, and use its function help and preview;
+- tell a field name from a piece of text in an expression;
+- list the values of a field without leaving the dialog;
+- say what `NULL` is, find it with `IS NULL`, and replace it with `coalesce`;
+- make a virtual field.
+
+**Before running** this chapter, install QGIS 4.4. If you have never used QGIS, Chapters 1 and 2 of
+[QGIS Basics: Mapping a Kabupaten](https://osgeo.id/basic-atlas/) show how to install it and how the window works.
+
+## 1. A folder and a project
+
+Keep the tutorial in one folder, so the project can find its data wherever the folder goes.
+
+1. Make a folder `gempa` (*gempa* is Indonesian for earthquake), and inside it a folder `data`.
+2. From `sample-data/` of this tutorial, copy `earthquakes.csv` and `indonesia.gpkg` into `gempa/data`.
+3. Start QGIS and choose **Project > New**.
+4. Choose **Project > Save As…**, go to the folder `gempa`, and save the project as `gempa.qgz`.
+
+| File | Holds |
+|---|---|
+| `earthquakes.csv` | every earthquake of magnitude 4.5 or more from 1900 to 2025 in a box from 92° to 143° East and from 13° South to 8° North: 46,805 events, as USGS gives them (ledger L1) |
+| `indonesia.gpkg` | three layers: the 38 provinces of Indonesia (ledger L8, L9), and the tectonic plates and their boundaries (ledger L10) |
+
+The catalogue is open data in the public domain; the credit is "U.S. Geological Survey" (ledger L2).
+
+## 2. The catalogue on the map
+
+A CSV file is a plain table: one line per earthquake, values separated by commas. It has no shapes, but two of its
+columns are coordinates, so QGIS can make a point of every line.
+
+1. Choose **Layer > Add Layer > Add Delimited Text Layer…**.
+2. **File name**: click the three dots and choose `gempa/data/earthquakes.csv`.
+3. **File Format**: **CSV (comma separated values)**.
+4. **Record and Fields Options**: tick **First record has field names** and **Detect field types**.
+5. **Geometry Definition**: **Point coordinates**. **X field**: `longitude`. **Y field**: `latitude`.
+6. **Geometry CRS**: if the box says *invalid projection*, click the button at its right end, search for `4326`, and
+   choose **WGS 84** (EPSG:4326). The **Add** button stays grey until a CRS is set (ledger L15).
+7. Look at **Sample Data** at the bottom, then click **Add**, and **Close**.
+
+![Delimited Text: a CSV file with field names in the first line, types detected, points from longitude and latitude in WGS 84.](images/01-delimited.png){fig-alt="The Delimited Text page of the Data Source Manager. File name ends in gempa\data\earthquakes.csv, encoding UTF-8. File Format: CSV (comma separated values) chosen. Record and Fields Options: First record has field names and Detect field types ticked. Geometry Definition: Point coordinates, X field longitude, Y field latitude, Geometry CRS EPSG:4326 - WGS 84. Sample Data shows the columns time, latitude, longitude and depth with the types Date & Time and Decimal (double); the first rows begin 1900-01-05T19:00:00.000Z, -3, 102, with an empty depth."}
+
+The **Sample Data** at the bottom already shows the most important result: under each column name is the type QGIS
+chose for it. `time` is **Date & Time**, and `latitude`, `longitude` and `depth` are decimal numbers.
+
+Now add the provinces, under the earthquakes. In the **Browser** panel, find `gempa/data/indonesia.gpkg` and click
+the arrow before it: it holds three layers. Drag `provinces` into the **Layers** panel, below `earthquakes`. (If you
+drag the GeoPackage itself, QGIS asks which of its layers to add.)
+
+The map still shows the whole catalogue, and it reaches far to the left of Indonesia: one point lies on its own,
+nowhere near the rest. Chapter 2 finds it. For now, right-click `provinces` in the **Layers** panel and choose
+**Zoom to Layer(s)** (ledger L21).
+
+Right-click `earthquakes` and tick **Show Feature Count**.
+
+![The catalogue on the map: 46,805 earthquakes over the 38 provinces. The straight edges at the top and the left are the edges of the download box, not of the Earth.](images/01-map.png){fig-alt="The QGIS window. In the Layers panel, earthquakes [46805] above provinces. The map shows Indonesia's provinces in pale beige and tens of thousands of small red dots. The dots crowd along a curve from northern Sumatra, south of Java and the Lesser Sunda Islands, around the Banda Sea, and in a dense mass east of Sulawesi up to the Philippines; Kalimantan has almost none. The red cloud ends along a straight line at the top and on the left."}
+
+QGIS picks the colours of a new layer at random, so yours differ. The picture already says something about the
+question: the earthquakes follow a curve from Sumatra along Java to the Banda Sea, crowd between Sulawesi and the
+Philippines, and almost miss Kalimantan. Part III of this tutorial explains why, with the plate boundaries.
+
+The project is now in degrees of longitude and latitude, the CRS of the catalogue (EPSG:4326). That is fine for now;
+Chapter 8 shows where degrees go wrong. Save the project (Ctrl+S).
+
+## 3. What is in the table
+
+Select `earthquakes` and choose **Layer > Open Attribute Table** (F6).
+
+![The attribute table of the catalogue: one row per earthquake, the oldest first.](images/01-table.png){fig-alt="The attribute table of earthquakes with the columns time, latitude, longitude, depth, mag and magType. The first rows: 1/5/00 19:00:00, -3, 102, NULL, 7, ms; 11/25/01 01:51, 3, 127, NULL, 7, ms; 1/12/02 22:18, 3, 122, NULL, 7, ms; 2/27/03 00:43, -8, 106, NULL, 7.3, mw. The depth cells read NULL in grey italics."}
+
+The table has 22 fields (ledger L15). These are the ones this tutorial uses most; the definitions are those of USGS
+(ledger L14):
+
+| Field | Type in QGIS | Holds |
+|---|---|---|
+| `time` | Date & Time | when the rupture began, in UTC, the time of Greenwich; Jakarta is seven hours ahead (ledger L12) |
+| `latitude`, `longitude` | decimal | where it began, in degrees |
+| `depth` | decimal | how deep it began, in km below the surface |
+| `mag` | decimal | the magnitude USGS considers official |
+| `magType` | text | the method that measured the magnitude (Chapter 2) |
+| `place` | text | a named place near the earthquake, or a region such as "Molucca Sea" (Chapter 3) |
+| `id` | text | the USGS code of the event, e.g. `us1000g3ub` |
+| `status` | text | `reviewed` once a person has checked the event |
+
+Two things to notice in the first rows, and to keep for later:
+
+- **`time` shows two digits for the year.** The first earthquake reads `1/5/00 19:00:00 (UTC)` (widen the column to
+  see it all): is that 1900 or 2000? QGIS
+  shows dates in the short form of your computer's settings; here, English (United States) (ledger L15). The value
+  itself is 5 January 1900. Chapter 4 writes dates in a form that cannot be misread.
+- **Some cells read `NULL`.** The first five earthquakes have no depth. Section 6 is about them.
+
+Close the table.
+
+## 4. The expression dialog
+
+Expressions are written in the same dialog wherever they are used. The **field calculator** opens it with a few
+extra settings at the top, and it is the best place to try expressions out, because it shows the result before
+anything changes.
+
+Select `earthquakes` and click **Open Field Calculator** in the toolbar, or press Ctrl+I.
+
+![The field calculator. 1 the new field; 2 the expression; 3 operators; 4 a feature and the preview of the result; 5 search and the list of fields and functions; 6 help.](images/01-calculator.png){fig-alt="The Field Calculator window. At the top, Create a new field with Create virtual field ticked and greyed, Output field name, Output field type Integer (32 bit), Output field length 10. Below, the Expression tab: on the left a text box holding \"mag\", a row of buttons = + - / * ^ || ( ) '\\n', then Feature: ms with two arrow buttons, and Preview: 7. In the middle a search box and a tree of groups, Fields and Values opened, with the field mag highlighted. On the right a help panel titled group field. At the bottom: This layer does not support adding new provider fields. You can only add virtual fields. Red numbers 1 to 6 mark the parts."}
+
+| Part | What it does |
+|---|---|
+| 1 | Where the result goes: a new field, or an existing field (**Update existing field**) |
+| 2 | The expression itself. QGIS colours its words as you type |
+| 3 | Buttons for the common operators; typing them works as well |
+| 4 | **Feature** picks one earthquake; **Preview** shows the result of the expression for it |
+| 5 | Every field, variable and function, in groups, with a search box above |
+| 6 | The help of what you selected in 5; with a field selected, its values (section 5) |
+
+The message at the bottom says that this layer can only get **virtual fields** (ledger L15). A CSV file is read, not
+written, by QGIS; a virtual field is kept in the project, not in the file, and is worked out again whenever it is
+needed. That is enough for this whole tutorial.
+
+## 5. Fields and text
+
+In the expression box (2), type `"mag"`. The preview says 7: the magnitude of the first earthquake (ledger L16).
+Click the right arrow next to **Feature** (4) a few times, and watch the preview change with the earthquake.
+
+Now type `'mag'`, with single quotes. The preview says `'mag'`: a piece of text, the three letters m, a, g, the same
+for every feature (ledger L16). This is the first rule of the expression language:
+
+- **Double quotes name a field**: `"mag"` is the value of the field `mag` of this feature.
+- **Single quotes hold text**: `'mag'` is the word itself.
+
+QGIS forgives a field name without quotes, `mag`, and even `"Mag"` with a capital (ledger L16), but text in double
+quotes is read as a field, and a field name in single quotes is read as text. Write field names in double quotes,
+always, and the expression says what it means.
+
+Expressions calculate. Type `"mag" + 1`: the preview says 8. `"mag" * 2` says 14. The result is a new value; the
+field itself is unchanged.
+
+### Look at the values of a field
+
+You do not need the attribute table to see what a field holds. In the list (5), open **Fields and Values** and click
+`magType`. On the right, under **Values**, click **All Unique**.
+
+![Fields and Values: the eleven values of magType, listed with All Unique.](images/01-values.png){fig-alt="The Field Calculator with \"magType\" in the expression box and Preview: 'ms'. In the middle tree, Fields and Values is open and magType is highlighted; above it the fields time, latitude, longitude, depth and mag with their type icons. On the right, the buttons All Unique and 10 Samples, and below them a list: mb, mB, Mb, md, ml, ms, mw."}
+
+The catalogue uses 11 magnitude types (ledger L16). Three of them are `mb`, `mB` and `Mb`, which differ only in
+capital letters; Chapter 2 asks whether they are the same. **10 Samples** lists ten values instead of all, which is
+faster on a large layer.
+
+## 6. NULL: the value that is not there
+
+Type `"depth" * 1000`, to have the depth in metres. Go back to the first feature with the left arrow. The preview
+says *NULL*.
+
+![The depth in metres of the first earthquake is NULL: it has no depth, and anything calculated from nothing is nothing.](images/01-null-preview.png){fig-alt="The Field Calculator with \"depth\" * 1000 in the expression box, Feature: ms, and Preview: NULL in italics."}
+
+`NULL` means *no value*. It is not zero, not an empty piece of text, and not the word NULL: it is a cell that was
+never filled. The first five earthquakes of the catalogue, all of 1900 to 1903, have no depth (ledger L3). Each of
+them began at some depth, but the catalogue does not say which.
+
+QGIS treats `NULL` as "unknown", and follows that idea strictly:
+
+- **Anything calculated with `NULL` is `NULL`.** An unknown depth times 1000 is an unknown depth in metres.
+- **Any comparison with `NULL` is `NULL`**, neither true nor false. Is an unknown depth deeper than 300 km? Unknown.
+
+### The mistake: `= NULL`
+
+Count the earthquakes with no depth. Close the field calculator (**Cancel**), open the attribute table, and click
+**Show All Features** at the bottom left. Choose **Advanced Filter (Expression)**, type `"depth" = NULL`, and click
+**OK**.
+
+The table is empty. Not one earthquake is kept (ledger L16). The filter asks, for every earthquake, "is its depth
+equal to an unknown value?", and the answer is always unknown, never true. **To test for `NULL`, use `IS NULL`**:
+filter again with `"depth" IS NULL`. Five rows remain.
+
+![The filter "depth" IS NULL keeps the five earthquakes without a depth, all from 1900 to 1903.](images/01-no-depth.png){fig-alt="The attribute table filtered to five rows: 1/5/00 19:00:00, -3, 102, NULL, 7, ms; 11/25/01 01:51, 3, 127, NULL, 7, ms; 1/12/02 22:18, 3, 122, NULL, 7, ms; 2/27/03 00:43, -8, 106, NULL, 7.3, mw; 12/28/03 02:56, 7, 127, NULL, 7.1, mw."}
+
+Its opposite is `IS NOT NULL`. The same rule hides in every filter, so check it with numbers once:
+
+| Filter | Keeps (ledger L16) |
+|---|---|
+| `"depth" > 300` | 1,807 |
+| `"depth" <= 300` | 44,993 |
+| `NOT ("depth" > 300)` | 44,993 |
+| `"depth" IS NULL` | 5 |
+
+1,807 and 44,993 make 46,800, not 46,805. "Deeper than 300 km" and "not deeper than 300 km" together miss five
+earthquakes, because for them both questions are unknown. When a field can be `NULL`, a filter and its opposite do not
+cover the whole layer.
+
+Show all features again.
+
+### Replace NULL with coalesce
+
+Often you want a value instead of `NULL`: a word in a label, for example. `coalesce` takes a list of values and
+returns the first one that is not `NULL`. Open the field calculator, type `coalesce` in the search box (5) and click
+the function, to read its help (6). Then type:
+
+```
+coalesce("depth" || ' km', 'depth unknown')
+```
+
+`||` joins two pieces of text: a depth of 35 becomes `35 km`. For the first earthquake, the depth is `NULL`, so
+`"depth" || ' km'` is `NULL` too, and `coalesce` moves on to its second value. The preview says `'depth unknown'`
+(ledger L16).
+
+![coalesce returns its first value that is not NULL. Its help explains the function, with examples.](images/01-coalesce.png){fig-alt="The Field Calculator with coalesce(\"depth\" || ' km', 'depth unknown') in the expression box and Preview: 'depth unknown'. In the middle tree, Conditionals is open with CASE, coalesce, if, nullif, regexp_match and try; coalesce is highlighted. The help panel reads: function coalesce. Returns the first non-NULL value from the expression list. This function can take any number of arguments, followed by its syntax, arguments and examples such as coalesce(NULL, 2) gives 2."}
+
+Two traps lie next to this expression:
+
+- `concat("depth", ' km')` looks the same but treats `NULL` as empty text: for the first earthquake it gives `' km'`,
+  a unit without a number (ledger L16). `||` keeps the `NULL`, so `coalesce` can catch it.
+- `coalesce("depth", 0)` would give the five old earthquakes a depth of 0 km, a value nobody measured. On a map of
+  depth they would sit among the shallowest earthquakes. Replace `NULL` with a word, not with a number that looks
+  real.
+
+### Make it a field
+
+Keep the expression above, and fill in the top of the field calculator (1):
+
+1. **Create virtual field** is ticked already.
+2. **Output field name**: `depth_text`.
+3. **Output field type**: **Text (string)**. **Output field length** turns grey: a virtual text field has no fixed
+   length (ledger L21).
+4. Click **OK**.
+
+Open the attribute table: the last column is `depth_text`, with `depth unknown` in the first five rows and `35 km`,
+`90 km` and so on below. The CSV file has not changed. Save the project: the virtual field is stored in `gempa.qgz`.
+
+**Look before moving on.** Before you trust a count, a filter or a sum, look for `NULL` in the fields it uses:
+**All Unique** in the expression dialog lists it, and `"field" IS NULL` counts it.
+
+## Checkpoint
+
+You are ready for Chapter 2 when all of these are true:
+
+1. `gempa.qgz` opens with `earthquakes` (46,805 features) above `provinces` (38).
+2. In the field calculator, `"mag"` previews 7 for the first earthquake, and `'mag'` previews the text `'mag'`.
+3. **All Unique** of `magType` lists 11 values.
+4. The filter `"depth" IS NULL` keeps 5 earthquakes, and `"depth" = NULL` keeps none.
+5. `earthquakes` has the virtual field `depth_text`, which reads `depth unknown` for the first five rows.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| **Add** is grey in the Delimited Text page | No CRS chosen for the coordinates | **Geometry CRS**: WGS 84 (EPSG:4326) |
+| The earthquakes appear near Africa, or not at all | X and Y swapped | **X field** `longitude`, **Y field** `latitude` |
+| `time` is text, or `depth` cannot be calculated with | **Detect field types** was not ticked | Remove the layer and add it again with the box ticked |
+| The preview shows the field name as text | The field is in single quotes | Field names in double quotes: `"mag"` |
+| A filter with `= NULL` finds nothing | `=` cannot compare with an unknown value | Use `IS NULL` or `IS NOT NULL` |
+| `depth_text` shows a unit without a number for old earthquakes | The expression uses `concat` | Use `||` inside `coalesce` |
+| QGIS asks "Select Items to Add" | The whole GeoPackage was dragged | Choose `provinces`, or open the GeoPackage in the Browser and drag one layer |
+
+## What comes next
+
+The catalogue is on the map, and you can read a field, a piece of text and a `NULL` in an expression. Chapter 2 asks
+questions of it: which earthquakes are shallow, intermediate or deep, which magnitude types are the same, and which
+earthquakes count as strong. It brings comparisons, `AND` and `OR`, `IN`, `LIKE` and `CASE`.

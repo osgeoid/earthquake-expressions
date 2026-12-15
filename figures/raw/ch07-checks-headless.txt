@@ -1,0 +1,37 @@
+"mag" >= 7                               keeps 221
+"mag" = 6.9                              keeps 36
+"mag" >= 6.9                             keeps 276
+"mag" >= 8                               keeps 16
+"mag" >= 7 AND "mag" < 8                 keeps 205
+"mag" >= 6                               keeps 1734
+"mag" >= 7 AND "depth" > 300             keeps 20
+"mag" >= 7 AND year("time") >= 2000      keeps 73
+format_number(7, 1) = '7.0' | 'M' || 7 = 'M7' | concat('M', 7) = 'M7'
+format_number(7.05, 1) = '7.0' | 'M' || 7.05 = 'M7.05' | concat('M', 7.05) = 'M7.05'
+format_number(7.15, 1) = '7.2' | 'M' || 7.15 = 'M7.15' | concat('M', 7.15) = 'M7.15'
+format_number(7.73, 1) = '7.7' | 'M' || 7.73 = 'M7.73' | concat('M', 7.73) = 'M7.73'
+format_number(9.1, 1) = '9.1' | 'M' || 9.1 = 'M9.1' | concat('M', 9.1) = 'M9.1'
+length('a\nb') = 3
+priority property: Priority | Label priority | double [0.0-10.0] | default priority of new settings: 5
+length('a\\nb') = 4 'a\\nb'
+place of the M7+: shortest 9, longest 52 characters, median 31; over 22 characters 208
+longest place: '128 km ESE of Laikit, Laikit II (Dimembe), Indonesia' | id iscgem897890 | wrapped: '128 km ESE of Laikit,\nLaikit II (Dimembe),\nIndonesia'
+places of the M8+: ['1914 Biak Earthquake', '1918 Mindanao, Philippines Earthquake', '1924 Mindanao, Philippines Earthquake', '1938 Banda Sea Earthquake', '1939 Sulawesi Earthquake', '1963 Banda Sea Earthquake', '1965 Ceram Sea Earthquake', '1972 Mindanao, Philippines Earthquake', '1977 Sumba, Indonesia Earthquake', '1996 Biak, Indonesia Earthquake', '2004 Great Sumatra-Andaman Islands Earthquake', '2005 Nias-Simeulue Earthquake', '2007 Bengkulu Earthquake', '2012 Wharton Basin Aftershock', '2012 Wharton Basin Earthquake', 'The 1907 Sumatra Earthquake and Tsunami']
+== 2004 Sumatra (official20041226005853450_30, M9.1, place '2004 Great Sumatra-Andaman Islands Earthquake')
+  plain         '2004 Great Sumatra-Andaman Islands Earthquake'
+  two lines     'M9.1  26 Dec 2004\n2004 Great Sumatra-Andaman Islands Earthquake'
+  case          'M9.1  26 Dec 2004\n2004 Great Sumatra-Andaman Islands Earthquake'
+  wrapped       'M9.1  26 Dec 2004\n2004 Great\nSumatra-Andaman\nIslands Earthquake'
+  html          '<b>M9.1</b>  26 Dec 2004<br>2004 Great\nSumatra-Andaman\nIslands Earthquake'
+  html wrapped  '<b>M9.1</b>  26 Dec 2004<br>2004 Great<br>Sumatra-Andaman<br>Islands Earthquake'
+  font size     14.0
+  priority      10.0
+== Lombok M6.9 (us1000g3ub, M6.9, place '36 km NW of Labuan Lombok, Indonesia')
+  plain         '36 km NW of Labuan Lombok, Indonesia'
+  two lines     'M6.9  5 Aug 2018\n36 km NW of Labuan Lombok, Indonesia'
+  case          None
+  wrapped       'M6.9  5 Aug 2018\n36 km NW of Labuan\nLombok, Indonesia'
+  html          '<b>M6.9</b>  5 Aug 2018<br>36 km NW of Labuan\nLombok, Indonesia'
+  html wrapped  '<b>M6.9</b>  5 Aug 2018<br>36 km NW of Labuan<br>Lombok, Indonesia'
+  font size     8.0
+  priority      5.0

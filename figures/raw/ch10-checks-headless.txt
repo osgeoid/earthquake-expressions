@@ -1,0 +1,50 @@
+--- 1. province of each earthquake: array_first(overlay_within('provinces', "wadmpr", cache:=true))
+   7157 of 46804 in a province; 51.9 s for all
+   2004 M9.1 (official20041226005853450_30): None; place '2004 Great Sumatra-Andaman Islands Earthquake'
+   Lombok M6.9 (us1000g3ub): 'Nusa Tenggara Barat'; place '36 km NW of Labuan Lombok, Indonesia'
+   Lombok M6.4 foreshock (us2000ggbs): None; place '33 km NNW of Labuan Lombok, Indonesia'
+   Pundong M6.3 (usp000ej1c): 'Daerah Istimewa Yogyakarta'; place '10 km E of Pundong, Indonesia'
+   deepest M6+ (iscgem17294667): None; place '164 km N of Pamanukan, Indonesia'
+   overlay_within('provinces') on the 2004 M9.1: {'official20041226005853450_30': False}
+   (in a province, 'Indonesia' in place): {(True, True): 6792, (False, False): 11598, (False, True): 28049, (True, False): 365}
+   in a province, 'Philippines' in place: 88 {'Sulawesi Utara': 88}
+   "mag" >= 6 AND overlay_within('provinces', cache:=true): 304 true; 2.9 s
+   overlay_within('provinces', "wadmpr") on Lombok M6.9: {'us1000g3ub': ['Nusa Tenggara Barat']} | on 2004: {'official20041226005853450_30': []}
+   count("id", group_by:="depth_class") on the deepest M6+ (deep): {'iscgem17294667': 1807} | on 2004 (shallow): {'official20041226005853450_30': 32716}
+   count("id", group_by:="depth_class", filter:="mag" >= 7) on the deepest M6+ (deep): {'iscgem17294667': 20} | on 2004 (shallow): {'official20041226005853450_30': 175}
+--- 2. per province
+   count("id", group_by:=province) on Lombok M6.9: 217
+   array_length(overlay_contains('earthquakes', "id")): sum 7157; 51.5 s; top 5 [('Papua', 1333), ('Maluku', 517), ('Maluku Utara', 482), ('Papua Tengah', 460), ('Sulawesi Tengah', 443)] | lowest 3 [('Kepulauan Riau', 0), ('Daerah Khusus Ibukota Jakarta', 0), ('Kepulauan Bangka Belitung', 1)]
+   array_max(overlay_contains('earthquakes', "mag")): 49.5 s; [('Aceh', 8.6), ('Papua', 7.9), ('Gorontalo', 7.8), ('Sumatera Barat', 7.73), ('Maluku Utara', 7.71), ('Papua Barat', 7.6)]
+   Aceh: 440 earthquakes, strongest M8.6
+   Nusa Tenggara Barat: 217 earthquakes, strongest M6.9
+   Daerah Istimewa Yogyakarta: 9 earthquakes, strongest M6.3
+   aggregate('earthquakes','max',"mag", filter:=within($geometry, geometry(@parent))) for NTB: {'Nusa Tenggara Barat': 6.9}
+--- 3. nearest subduction boundary: overlay_nearest('plate_steps', $geometry, filter:="STEPCLASS" = 'SUB')[0]
+   boundaries named: [('SU/AU', 13097), ('BH\\BS', 8870), ('PS\\SU', 6369), ('BH/SU', 3474), ('MS/SU', 3341), ('BU/IN', 2704), ('CL\\WL', 2109), ('MS\\BH', 1489)]
+   UTM km for all: 9.5 s
+   UTM km against the ellipsoid: largest difference 3.657 km
+   2004 M9.1: BU/AU, 163.4 km, 1.4759 degrees
+   Lombok M6.9: SU/AU, 334.8 km, 3.0284 degrees
+   Lombok M6.4 foreshock: SU/AU, 337.5 km, 3.0528 degrees
+   Pundong M6.3: SU/AU, 275.8 km, 2.4941 degrees
+   deepest M6+: SU/AU, 530.8 km, 4.7899 degrees
+   within 50 km: 7327
+   within 100 km: 15427
+   within 200 km: 28381
+   within 300 km: 36075
+   median 161.8 km, largest 1190.5 km
+   algorithm 'Join attributes by nearest' in group 'Vector general'; parameters: INPUT: 'Input layer' | INPUT_2: 'Input layer 2' | FIELDS_TO_COPY: 'Layer 2 fields to copy (leave empty to copy all fields)' | DISCARD_NONMATCHING: 'Discard records which could not be joined' | PREFIX: 'Joined field prefix' | NEIGHBORS: 'Maximum nearest neighbors' | MAX_DISTANCE: 'Maximum distance' | OUTPUT: 'Joined layer' | NON_MATCHING: 'Unjoinable features from first layer'
+   Join attributes by nearest: 53861 features, 3.3 s; fields ['PLATEBOUND', 'n', 'distance', 'feature_x', 'feature_y', 'nearest_x', 'nearest_y']
+   join distance against distance(): largest difference 1.41e-14 degrees; other step chosen for 7057
+   join on the 2004 M9.1: SEQNUM 3747.0, BU/AU, distance 1.4759; expression SEQNUM 3747.0
+--- 4. Slab2: raster_value('slab2_depth', 1, $geometry)
+   23596 with a value in band 1; 1.5 s; range -670.3 to -3.4
+   classes (1.6 s): Counter({None: 23208, 'at the slab surface': 10737, 'below the slab surface': 8267, 'above the slab': 4592})
+   2004 M9.1: depth 30.0 km, slab -34.884552001953125, at the slab surface
+   Lombok M6.9: depth 34.0 km, slab -144.1956787109375, above the slab
+   Lombok M6.4 foreshock: depth 14.0 km, slab -144.46713256835938, above the slab
+   Pundong M6.3: depth 12.5 km, slab -99.86329650878906, above the slab
+   deepest M6+: depth 661.5 km, slab -543.3067016601562, below the slab surface
+   300 km or deeper with a slab value: 1197 Counter({'below the slab surface': 1131, 'at the slab surface': 54, 'above the slab': 12})
+   nodata check: raster_value at 100 E, 5 N: {'official20041226005853450_30': None}

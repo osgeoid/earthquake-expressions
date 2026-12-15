@@ -1,0 +1,181 @@
+---
+title: "Chapter 12: Maps and variables"
+glance:
+  build: "labels driven by one project variable and by the map scale, a rule kept in a variable, and the local time of every earthquake on land from a map of time zones per province"
+  needs: "the project `gempa.qgz` of Chapter 11"
+  time: "about 50 minutes"
+  level: "intermediate; Chapters 1 to 11 done"
+---
+
+# Chapter 12: Maps and variables
+
+The number 7 is written into the labels of Chapter 7: `"mag" >= 7`. To label from M8 instead, you edit the
+expression. If the same threshold also sits in a filter and a style, you edit three expressions, and miss one.
+**Variables** keep such a value in one place. Some variables QGIS fills in itself: the name of the layer, the
+scale of the map. A variable can also hold a **map**: not a picture, but a list of keys and values, such as the
+time zone of each province.
+
+**Learning objectives.** By the end of this chapter you will be able to:
+
+- find the variables of the global, project and layer scopes, and say which one wins;
+- set a project variable and a layer variable, and use them in expressions;
+- make a label depend on the scale of the map with `@map_scale`;
+- keep an expression in a variable and run it with `eval`;
+- build a map from JSON with `json_to_map` and look up a value with `map_get`.
+
+**Before running** this chapter, open `gempa.qgz` from Chapter 11. In the **Layers** panel, tick `earthquakes`
+and untick the layers of Chapters 10 and 11, so that the map shows the earthquakes and their labels of Chapter 7.
+
+## 1. Variables you have met
+
+Every name with `@` is a variable: `@element` and `@parent` (Chapters 10 and 11), `@map_start_time` (Chapter 9),
+`@utm` from `with_variable` (Chapter 8). Open the expression dialog on `earthquakes` and open the group
+**Variables** in the middle list: it lists the variables of this place, with their values.
+
+Their values depend on where the expression runs (ledger L47):
+
+- `@layer_name` is `earthquakes`; `@qgis_version` is `4.4.0-Auckland`.
+- `@map_scale` is the scale of the map being drawn. In the Field Calculator no map is drawn, so it is NULL.
+
+Variables come in **scopes**. **Project** ▸ **Properties** ▸ **Variables** lists two: **Global** (QGIS on this
+computer) and **Project**. The **Variables** page of a layer's properties adds a third, **Layer**. When two scopes
+have a variable of the same name, the narrower one wins: layer over project, project over global.
+
+## 2. A project variable
+
+1. **Project** ▸ **Properties** ▸ **Variables**. Click the green plus at the bottom right, name the new variable
+   `strong`, give it the value `7`, and click **OK**.
+2. Open the **Labels** page of `earthquakes`. In the label expression of Chapter 7, replace `"mag" >= 7` with
+   `"mag" >= @strong`.
+
+Nothing changes on the map, and that is the test: `"mag" >= @strong` is true for 221 earthquakes, the same as
+`"mag" >= 7` (ledger L47). The value is stored as the text `'7'`; the comparison with a number still works.
+
+Now set `strong` to `8` in **Project Properties**. The map keeps only the labels of the 16 earthquakes of M8 or
+more; on this window QGIS places 11 of them (ledger L48). Set it back to `7`.
+
+![With `strong` at 8, only the earthquakes of M8 or more are labelled.](images/12-whole-8.png){fig-alt="The QGIS window with the whole region. Large labels only for the strongest earthquakes: M9.1 26 Dec 2004 2004 Great Sumatra-Andaman Islands Earthquake, M8.4 12 Sep 2007 2007 Bengkulu Earthquake, M8.3 19 Aug 1977 1977 Sumba, Indonesia Earthquake, M8.5 1 Feb 1938 1938 Banda Sea Earthquake, M8.1 21 Dec 1939 1939 Sulawesi Earthquake, M8.2 24 Jan 1965 1965 Ceram Sea Earthquake, M8.2 26 May 1914 1914 Biak Earthquake, three Mindanao earthquakes, and one cut off at the left edge."}
+
+![Project Properties, Variables: the project variables of this chapter at the bottom of the Project scope.](images/12-project-variables.png){fig-alt="The Variables page of Project Properties. A table with the columns Variable and Value. Global is collapsed. Under Project, built-in variables in italics such as project_title, project_units 'degrees' and project_vertical_crs, and at the bottom three variables in normal type: province_zones with a JSON text starting {\"1\": \"Asia/Jakarta\", rule '\"mag\" >= @strong AND \"depth\" > 300', and strong '7'. A green plus button at the bottom right."}
+
+The variables in italics are QGIS's own; yours are in normal type (ledger L48).
+
+## 3. A layer variable wins
+
+Open the **Properties** of `earthquakes`, page **Variables**, and add `strong` with the value `8` under **Layer**.
+
+![The layer variable strong = 8 on earthquakes.](images/12-layer-variables.png){fig-alt="The Variables page of the layer properties of earthquakes. Global and Project are collapsed; under Layer, the built-in variables layer, layer_crs 'EPSG:4326', layer_crs_ellipsoid, layer_id and layer_name 'earthquakes' in italics, and strong '8' in normal type."}
+
+Now `earthquakes` sees 8 and labels only M8+, while any other layer still sees the project's 7 (ledger L47,
+L48). A layer variable is the way to give one layer its own value without touching the others. Remove the layer
+variable again with the minus button, so that the project variable rules.
+
+## 4. Labels that follow the scale
+
+At the scale of the whole region, the labels of M6 earthquakes would bury the map. Zoomed in on Lombok, there is
+room. `@map_scale` holds the scale denominator of the map being drawn: about 19.6 million for the whole region on
+the window used here, about 541,000 for the north of Lombok (ledger L48). Change the condition of the label to:
+
+```
+CASE WHEN "mag" >= @strong OR ("mag" >= 6 AND @map_scale < 3000000) THEN …
+```
+
+where `…` is the rest of the label of Chapter 7. At the whole region nothing changes: 221 earthquakes qualify.
+Zoom to Lombok, below 1:3,000,000, and every M6 earthquake qualifies (ledger L47).
+
+![The north of Lombok at 1:541,067: the M6 earthquakes now have labels.](images/12-lombok.png){fig-alt="The QGIS window zoomed on Lombok. Labels for M6.1 30 May 1979 22 km NW of Gili Air, M6.2 20 Oct 1979 28 km WNW of Gili Air, M6.3 17 Dec 1979 20 km WNW of Senggigi, M6.4 28 Jul 2018 33 km NNW of Labuan Lombok, M6.9 5 Aug 2018 36 km NW of Labuan Lombok and M6.3 19 Aug 2018 19 km NNW of Labuan Lombok. Scale 1:541067 in the status bar."}
+
+Seven earthquakes in this view qualify, and QGIS places 6 labels: the M6.9 of 19 August stands too close to the
+others (ledger L47, L48).
+
+## 5. An expression in a variable
+
+A variable can hold the text of an expression. Add a project variable `rule` with the value
+
+```
+"mag" >= @strong AND "depth" > 300
+```
+
+`@rule` alone returns that text. `eval` runs it as an expression: **Select Features by Expression** with
+`eval(@rule)` selects the 20 strong deep earthquakes (ledger L47). Change `strong` or edit `rule`, and every
+expression that uses `eval(@rule)` follows.
+
+## 6. A map of time zones
+
+Chapter 4 converted times to WIB, WITA and WIT, but could not say which clock an earthquake was felt on: that
+depends on its province (ledger L12), and Chapter 10 found the provinces. A **map** in the sense of QGIS
+expressions is a list of keys with a value each, written `map('key', 'value', …)`. A long one is easier to keep as
+JSON in a project variable.
+
+The province codes in `kdppum` start with the island group: `1` Sumatra, `2` Kepulauan Riau, `3` Java, `5` Bali and Nusa Tenggara, `6`
+Kalimantan, `7` Sulawesi, `8` Maluku, `9` Papua. Kalimantan is split between WIB and WITA, so it needs two digits.
+Add a project variable `province_zones` with this value, on one line (ledger L46):
+
+```
+{"1": "Asia/Jakarta", "2": "Asia/Jakarta", "3": "Asia/Jakarta", "5": "Asia/Makassar",
+ "61": "Asia/Pontianak", "62": "Asia/Pontianak", "63": "Asia/Makassar", "64": "Asia/Makassar",
+ "65": "Asia/Makassar", "7": "Asia/Makassar", "8": "Asia/Jayapura", "9": "Asia/Jayapura"}
+```
+
+On `provinces`, add a virtual field `zone` (**Text (string)**):
+
+```
+with_variable('zones', json_to_map(@province_zones),
+  coalesce(map_get(@zones, left("kdppum", 2)), map_get(@zones, left("kdppum", 1))))
+```
+
+`json_to_map` turns the text into a map; `map_get` looks up a key, and returns NULL when the key is not there. So
+the expression tries the first two digits, and if they are not a key, the first one (ledger L47). For Nusa
+Tenggara Barat, code `52`: `map_get(@zones, '52')` is NULL, `map_get(@zones, '5')` is `Asia/Makassar`.
+**Categorized** on `zone`:
+
+![The provinces by time zone, from a map in a project variable.](images/12-zones.png){fig-alt="The provinces of Indonesia coloured in four categories: Sumatra and Java in blue (Asia/Jakarta [16]), West and Central Kalimantan in pale blue (Asia/Pontianak [2]), East, South and North Kalimantan, Sulawesi, Bali and Nusa Tenggara in orange (Asia/Makassar [12]), Maluku and Papua in green (Asia/Jayapura [8])."}
+
+16 provinces get Asia/Jakarta, 2 Asia/Pontianak, 12 Asia/Makassar and 8 Asia/Jayapura (ledger L47, L48).
+
+Now the earthquakes. Open the **Field Calculator** on `earthquakes`, choose the M6.9 of Lombok in **Feature**, and
+type:
+
+```
+with_variable('zone', array_first(overlay_within('provinces', "zone", cache:=true)),
+  format_date(convert_timezone("time", timezone_from_id(@zone)), 'd MMMM yyyy HH:mm t', 'id'))
+```
+
+![The local time of the M6.9 of Lombok, on the clock of its province.](images/12-local.png){fig-alt="The expression box of the Field Calculator with the expression above. Feature: 36 km NW of Labuan Lombok, Indonesia. Preview: '5 Agustus 2018 19:46 WITA'."}
+
+The preview reads `5 Agustus 2018 19:46 WITA`, as Chapter 4 found by hand. The earthquake of Pundong, at 22:53 UTC
+on 26 May 2006, was felt at `27 Mei 2006 05:53 WIB`, the next morning (ledger L47, L48). The language `'id'` makes
+`t` write WIB, WITA and WIT; without it, QGIS in English writes `GMT+8` (ledger L27). Add it as a virtual field
+`local_time`: 7,157 earthquakes get a local time, and those at sea, in no province, get NULL. For 2,509 of them the
+local date is not the UTC date (ledger L47). The field takes about a minute to fill the attribute table, like the
+province of Chapter 10.
+
+**Look before moving on.** A variable hides its value. When an expression with a variable gives a surprising
+answer, open the expression dialog where it runs and look at the variable in the **Variables** group: is it the
+value you set, or a layer variable of the same name, or NULL because there is no map?
+
+## Checkpoint
+
+You are ready for Chapter 13 when all of these are true:
+
+1. The project has the variables `strong` (7), `rule` and `province_zones`.
+2. With `strong` at 8, only the M8+ have labels; back at 7, the M7+.
+3. Zoomed in on Lombok, the M6 earthquakes of 2018 have labels.
+4. `eval(@rule)` selects 20 earthquakes.
+5. `provinces` is coloured in four zones, and the M6.9 of Lombok reads `5 Agustus 2018 19:46 WITA`.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| A variable is NULL | Misspelt, or set in another scope or project | Check the **Variables** group of the expression dialog |
+| A layer ignores the project value | A layer variable of the same name | Remove it on the layer's **Variables** page |
+| `@map_scale` is NULL in the Field Calculator | No map is being drawn there | Use it in labels, styles and filters of the map |
+| `eval(@rule)` returns the text | `@rule` used without `eval` | `eval(@rule)` |
+| `zone` is NULL for every province | The variable name is misspelt, or its value is not the JSON above | Copy the value again, on one line |
+| `GMT+8` instead of WITA | `t` names the zone in the language of QGIS | Add `'id'` to `format_date` |
+
+## What comes next
+
+Part III is done: earthquakes now know their province, their boundary, their slab, their main shock and their
+clock. Part IV puts expressions everywhere else in QGIS. Chapter 13 starts with forms, map tips and actions.

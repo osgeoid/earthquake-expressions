@@ -1,0 +1,21 @@
+style size expression: coalesce(scale_polynomial("mag", 4.5, 9.1, 1, 8, 2), 0)
+legend after style: Magnitude [0] | None | shallow [32716] | intermediate [12276] | deep [1807] | unknown [5]
+builder tabs: Expression | Function Editor
+function editor buttons: btnRun='Load or update functions' tip 'Loads or updates functions from current script file in QGIS.
+
+Saved scripts are auto loaded on QGIS startup.' | collapseButton='' tip '' | btnNewFile='' tip 'Create a new function file based on the template file.
+
+Change the name of the script and save to allow QGIS to auto load on startup.' | btnRemoveFile='' tip '<html><head/><body><p>Remove selected functions file.</p></body></html>'
+function editor files before: default
+python editors: 2; template of a new file starts: 'from qgis.core import *\nfrom qgis.gui import *\n\n@qgsfunction(group=\'Custom\', referenced_columns=[])\ndef my_sum(value1, value2):\n    """\n    Calculates the sum of the two parameters value1 and value2.\n    <h2>Example usage:</h2>\n    <ul>\n      <li>my_sum(5, 8) -> 13</li>\n      <li>my_sum("field1", "field2") -> 42</li>\n    </ul>\n    """\n    return value1 + value2\n'
+visible python editors: 2
+save buttons: [('Load or update functions', 'Loads or updates functions from current script file in QGIS.\n\nSaved scripts are auto loaded on QGIS startup.')]
+function editor files after: earthquakes | default
+files in <profile>/python/expressions: ['__init__.py', 'default.py', 'earthquakes.py']
+labels: Function file saved
+btnNewFile at 28,665
+btnRemoveFile at 68,665
+tree item found: True; groups shown: Earthquakes | Magnetic Models
+help and preview labels: Preview: | 90 | Feature
+help text: function compass_degrees / Turns a compass point, such as NW, into degrees clockwise from north.  / Example  / compass_degrees('NW') → 315
+modal on close: 'Expression was Edited': The changes to the expression will be discarded. Would you like to continue? || buttons Discard changes | &No | Don't show this message again

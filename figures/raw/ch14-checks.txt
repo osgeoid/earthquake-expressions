@@ -1,0 +1,30 @@
+style size expression: coalesce(scale_polynomial("mag", 4.5, 9.1, 1, 8, 2), 0)
+legend after style: Magnitude [0] | None | shallow [32716] | intermediate [12276] | deep [1807] | unknown [5]
+14-fieldcalc: expression widget classes: QgsCodeEditorExpression | QgsExpressionBuilderWidget | QgsExpressionPreviewWidget | QgsExpressionTreeView
+14-fieldcalc: editor text set; labels now: Calculated | Input layer | Field name | Result field type | Result field length | Result field precision | Formula | Preview: | <i>NULL</i> | Feature
+14-fieldcalc: expression builders 0; dialog size 688x523
+14-fieldcalc: title 'Dialog'; labels: Calculated | Input layer | Field name | Result field type | Result field length | Result field precision | Formula | Preview: | <i>NULL</i> | Feature
+14-fieldcalc: buttons: Temporary Output | … | Open output file after running algorithm | … | Selected features only | Show Help | Clear | Save | Edit | Remove | Import | Export | -- | = | + | - | / | * | ^ | || | ( | ) | '\n' | Cancel | Run | Close | Help | Advanced | Run as Batch Process…
+14-geometry: expression widget classes: QgsFieldExpressionWidget
+14-geometry: expression builders 0; dialog size 688x523
+14-geometry: title 'Dialog'; labels: Modified geometry | Input layer | Output geometry type | Geometry expression
+14-geometry: buttons: Temporary Output | … | Open output file after running algorithm | … | Selected features only | Output geometry has z dimension | Output geometry has m values | Cancel | Run | Close | Help | Advanced | Run as Batch Process…
+algorithms ran in 8.5 s; calc 162, lines 162
+layout docks: Layout=True | Guides=True | Undo History=True | Items=True | Atlas=False | Report Organizer=False | Item Properties=True
+layout labels now: title: 'M 6.9 - 36 km NW of Labuan Lombok, Indonesia' || detail: '5 Agustus 2018 19:46 WITA - 58 events, the farthest 53.6 km away' || foot: 'Page 2 of 4 - made 15 December 2026'
+layout window labels: Reference map | Grid spacing | Grid offset | Snap tolerance | Export resolution | Margin units | Top margin | Left | Right | Bottom | Page | Label | Vertical alignment | Vertical margin | Horizontal margin | Horizontal alignment
+layout actions: Add 3D Map | Add Label | Add Map | Atlas | Atlas Settings | Atlas Toolbar | Export Atlas as Images… | Export Atlas as PDF… | Export Atlas as SVG… | Export Report as Images… | Export Report as PDF… | Export Report as SVG… | Export as Image… | Export as PDF… | Export as SVG… | Preview | Preview Atlas | Print Atlas… | Undo Create Label
+layout menu Layout: Save Project | New Layout… | Duplicate Layout… | Delete Layout… | Layout Manager… | Layouts | Layout Properties… | Rename Layout… | Page Properties… | Add Pages… | Add Items from Template… | Save as Template… | Export as Image… | Export as SVG… | Export as PDF… | Printer Page Setup… | Print… | Close
+layout menu Edit: Undo Create Label | Redo | Delete | Cut | Copy | Paste | Paste in Place | Select All | Deselect All | Invert Selection | Select Next Item Below | Select Next Item Above | Pan Layout | Zoom | Select/Move Item | Move Content | Edit Nodes Item
+layout menu View: Refresh | Preview | Zoom In | Zoom Out | Zoom to 100% | Zoom Full | Zoom to Width | Show Grid | Snap to Grid | Show Guides | Snap to Guides | Smart Guides | Manage Guides… | Clear Guides | Show Rulers | Show Bounding Boxes | Show Pages | Toolbars | Panels | Toggle Full Screen | Toggle Panel Visibility
+layout menu Items: Group | Ungroup | Raise | Lower | Bring to Front | Send to Back | Lock Selected Items | Unlock All | Align Items | Distribute Items | Resize
+layout menu Add Item: Add Map | Add 3D Map | Add Picture | Add Label | Add Dynamic Text | Add Legend | Add Scale Bar | Add North Arrow | Add Shape | Add Marker | Add Arrow | Add Node Item | Add HTML | Add Attribute Table | Add Fixed Table | Add Elevation Profile | Add Chart
+layout menu Atlas: Preview Atlas | First Feature | Previous Feature | Next Feature | Last Feature | Print Atlas… | Export Atlas as Images… | Export Atlas as SVG… | Export Atlas as PDF… | Atlas Settings
+layout menu Settings: Layout Options… | Keyboard Shortcuts...
+map item checks: Draw map canvas items=True | Follow map theme=False | Lock layers=False | Lock styles for layers=False | Margin around feature=False | Predefined scale (best fit)=False | Fixed scale=True | Invert overview=False | Center on overview=False | Exclude item from exports=False
+map item labels: Map 1 | Scale | Map rotation | CRS | Y min | X max | X min | Y max
+map item groups: Main Properties=- | Layers=- | Extents=- | Elevation Range=False | Temporal Range=False | Controlled by Atlas=True | Grids=- | Overviews=- | Draw overview=True | Position and Size=- | Rotation=- | Frame=True | Background=True | Item ID=- | Rendering=- | Variables=-
+main menu Project: New | New from Template | Open… | Open From | Open Recent | Close | Save | Save As… | Save To | Revert… | Properties… | Snapping Options… | Import/Export | New Print Layout… | New Report… | Layout Manager… | Layouts | Models | Exit QGIS
+main menu Processing: Toolbox | Model Designer… | History… | Edit Features In-Place | Results Viewer
+atlas dock labels: Coverage layer | Page name | Image export format | Output filename expression || checks: Generate an atlas=True | Filter with=False | Only render current feature on coverage layer=False | Hidden coverage layer=False | Sort by=True | Single file export when possible=True
+export 0  ['main_shock_1.png', 'main_shock_2.png', 'main_shock_3.png', 'main_shock_4.png']

@@ -1,0 +1,192 @@
+---
+title: "Chapter 13: Forms, map tips and actions"
+glance:
+  build: "a layer of felt reports whose form fills in the time, the province, the nearest strong earthquake and the distance to it, and refuses reports that make no sense; a map tip for each earthquake of Lombok; and an action that opens its USGS page"
+  needs: "the project `gempa.qgz` of Chapter 12"
+  time: "about 50 minutes"
+  level: "intermediate; Chapters 1 to 12 done"
+---
+
+# Chapter 13: Forms, map tips and actions
+
+Part IV leaves the map for the rest of QGIS, where expressions are just as much at home. This chapter builds the
+first piece of an **earthquake explorer**: someone on Lombok reports that they felt the ground shake, and the
+project does the rest. The form of the report fills in what can be computed, and refuses what cannot be right.
+Hover over an earthquake and a **map tip** tells its story; one click on an **action** opens its page at the USGS.
+
+**Learning objectives.** By the end of this chapter you will be able to:
+
+- create a GeoPackage layer for new data;
+- fill fields of new features with **default value** expressions, from the time, the geometry and other layers;
+- check what is typed with **constraints**, and give the user a message that says why;
+- write an HTML **map tip** with expressions in `[% %]`;
+- add an **action** that opens a web page made from the feature's fields.
+
+**Before running** this chapter, open `gempa.qgz` from Chapter 12. Tick `lombok_2018` and `provinces`, untick the
+other layers, and zoom to Lombok.
+
+## 1. A layer for felt reports
+
+Earthquakes come from the USGS; reports come from people, so they need a layer that can be edited.
+**Layer** ▸ **Create Layer** ▸ **New GeoPackage Layer…** (ledger L51):
+
+1. **File name**: click **…** and save `reports.gpkg` in `gempa/data`.
+2. **Table name**: `reports`. **Geometry type**: **Point**. The CRS: **EPSG:4326 - WGS 84**.
+3. Under **New Field**, add five fields, one at a time: type the **Name**, choose the **Type**, and click **Add to
+   Fields List**.
+
+| Name | Type |
+|---|---|
+| `reported` | Date & Time |
+| `shaking` | Text (string) |
+| `province` | Text (string) |
+| `quake` | Text (string) |
+| `km` | Decimal (double) |
+
+![New GeoPackage Layer: a point layer `reports` with five fields.](images/13-new-layer.png){fig-alt="The New GeoPackage Layer dialog. File name empty with a ... button; Table name reports; Geometry type Point; EPSG:4326 - WGS 84. New Field with Name, Type Decimal (double), Maximum length, and an Add to Fields List button. The Fields List: reported datetime, shaking text, province text, quake text, km real. Advanced Options collapsed at the bottom."}
+
+Click **OK**. `reports` appears in the **Layers** panel, empty. GeoPackage adds a sixth field, `fid`, the feature
+number (ledger L50).
+
+## 2. Values that fill themselves
+
+A **default value** is an expression that QGIS evaluates when a feature is created. Open the **Properties** of
+`reports`, page **Attributes Form**. Click a field in the list on the left, and on the right open **Defaults**.
+
+![The Attributes Form page: the field `province` with its default value and its constraint.](images/13-form-page.png){fig-alt="The Attributes Form page of the layer properties of reports. On the left, Available Widgets with the fields fid, reported, shaking, province (selected), quake and km. On the right, the sections General, Widget Type (Text Edit), Constraints with Expression \"province\" IS NOT NULL, Expression description Reports must be on land, in a province, and Enforce expression constraint ticked, and Defaults with Default value array_first(overlay_within('provinces', \"wadmpr\")), Preview NULL, a warning about Apply default value on update, and the box Apply default value on update unticked."}
+
+Give four fields a **Default value**:
+
+| Field | Default value |
+|---|---|
+| `reported` | `now()` |
+| `province` | `array_first(overlay_within('provinces', "wadmpr"))` |
+| `quake` | `overlay_nearest('lombok_2018', "title", filter:="mag" >= 6)[0]` |
+| `km` | the distance to that earthquake, below |
+
+For `km`, the UTM distance of Chapter 8, to the same earthquake, rounded:
+
+```
+round(with_variable('utm', 'EPSG:' || (if($y < 0, 32700, 32600) + floor(($x + 180) / 6) + 1),
+  length(transform(shortest_line($geometry,
+                                 overlay_nearest('lombok_2018', $geometry, filter:="mag" >= 6)[0]),
+                   'EPSG:4326', @utm)) / 1000), 1)
+```
+
+These expressions use the geometry of the new point and two other layers. The **Preview** under the default
+value shows NULL, because there is no point yet. The yellow warning says that a default value that uses *fields*
+needs **Apply default value on update**; these use the geometry, and they are filled when the point is added
+(ledger L50, L51).
+
+`quake` is the nearest of the four main shocks of Chapter 11 **in space**, not the one that came last in time:
+a simple choice for this chapter, and the field can be changed in the form.
+
+## 3. Constraints
+
+A **constraint** is an expression that must be true before QGIS accepts the feature. In the same **Constraints**
+section of each field:
+
+| Field | Expression | Expression description |
+|---|---|---|
+| `reported` | `"reported" <= now()` | `A report cannot come from the future` |
+| `shaking` | `"shaking" IN ('weak', 'strong', 'damage')` | `weak, strong or damage` |
+| `province` | `"province" IS NOT NULL` | `Reports must be on land, in a province` |
+
+For `shaking`, also tick **Not null**. Leave **Enforce expression constraint** ticked: then the form cannot be
+saved while the constraint fails (ledger L51).
+
+The province constraint is an overlay too: a report from a point at sea has no province, and is refused (ledger
+L50).
+
+## 4. A report
+
+Click **Toggle Editing** for `reports`, choose **Add Point Feature**, and click on Lombok, near its west coast.
+The form opens with most of its fields already filled:
+
+![The form of a new report: time, province, nearest strong earthquake and distance filled in; shaking still to give.](images/13-new-report.png){fig-alt="The attribute form of a new feature of reports. fid Autogenerate; reported 2026-12-15 18:54:53; shaking NULL on an orange background with an orange cross; province Nusa Tenggara Barat with a green tick; quake M 6.9 - 36 km NW of Labuan Lombok, Indonesia; km 51.5. The OK button is greyed out."}
+
+For the point used here, at 116.10 E, 8.58 S, the form shows the current time, Nusa Tenggara Barat, the M6.9 of
+5 August, and 51.5 km (ledger L50, L51). `shaking` is NULL, marked with an orange cross, and **OK** is greyed out.
+Hover over the cross to read the description of the constraint. Type `strong`, and the constraint is met;
+`very strong` would fail, and a point at sea would fail on `province` (ledger L50). Click
+**OK**, then **Save Layer Edits**.
+
+## 5. A map tip
+
+A map tip is a small window that QGIS shows when the mouse rests on a feature. Its text is HTML, with expressions
+in `[% %]` as in the labels of Chapter 7. Open the **Properties** of `lombok_2018`, page **Display**. Under
+**Enable Map Tips**, put this in the text box:
+
+```
+<b>[% "title" %]</b><br>
+[% format_date(convert_timezone(datetime_from_epoch("time"), timezone_from_id('Asia/Makassar')),
+               'd MMMM yyyy HH:mm t', 'id') %]<br>
+Depth [% format_number(z($geometry), 0) %] km, [% coalesce("felt", 0) %] Did You Feel It? reports
+```
+
+![The Display page with the map tip and its preview on the first event of the layer.](images/13-display-page.png){fig-alt="The Display page of the layer properties of lombok_2018. Display Name title. Enable Map Tips ticked, with the note that map tips are shown for the currently selected layer when the Show Map Tips action is toggled on. A text box with the HTML of the map tip, and on the right a Map Tips Preview: M 4.1 - 14 km E of Mataram, Indonesia in bold, 1 Juli 2018 14:00 WITA, Depth 122 km, 0 Did You Feel It? reports. An Insert/Edit Expression button below."}
+
+The **Map Tips Preview** on the right shows the tip for the first event of the layer, and the note above the box
+says when tips appear: for the layer selected in the **Layers** panel, when **Show Map Tips** is on (ledger L51).
+Click **OK**, select `lombok_2018` in the **Layers** panel, turn on **View** ▸ **Show Map Tips**, and rest the mouse
+on the M6.9 of 5 August.
+
+![The map tip of the M6.9 of 5 August 2018.](images/13-maptip.png){fig-alt="The QGIS window over Lombok with the earthquakes of lombok_2018 as red dots and one blue report point on the west coast. Next to a red dot in the north, a map tip: M 6.9 - 36 km NW of Labuan Lombok, Indonesia in bold, then 5 Agustus 2018 19:46 WITA, then Depth 34 km, 802 Did You Feel It? reports."}
+
+It reads the title, the local time of Chapter 11 and 12, the depth from the third coordinate, and 802: the number
+of felt reports sent to the USGS "Did You Feel It?" system (ledger L49, L50). 107 of the 162 events have no felt
+reports, and `felt` is NULL; `coalesce` writes 0 instead (ledger L50).
+
+## 6. An action
+
+An action does something with a feature. `lombok_2018` has a field `url`, the link to the USGS event page (ledger
+L49).
+
+1. Open the **Properties** of `lombok_2018`, page **Actions**, and click the green plus.
+2. **Type**: **Open URL**. **Description**: `USGS event page`.
+3. Under **Action Scopes**, **Canvas** and **Feature** are ticked: the action shows on the map and for each
+   feature (ledger L51).
+4. **Action Text**: `[% "url" %]`. Click **OK**, and **OK** again.
+
+![The dialog of a new action.](images/13-add-action.png){fig-alt="The dialog to add an action. Type Generic and Capture output; Description with the hint Mandatory description; Short Name; Icon. Action Scopes: Form, Field, Canvas ticked, Feature ticked, Layer. Action Text: an explanation, an empty editor, a field list with an expression button and Insert. Execute if notification matches. Enable only when editable."}
+
+The action text is an expression string, like the map tip: for the M6.9 of 5 August it becomes
+`https://earthquake.usgs.gov/earthquakes/eventpage/us1000g3ub` (ledger L50). Open the attribute table of
+`lombok_2018`: a column **Actions** has a button for each earthquake.
+
+![The four main shocks, each with its action button.](images/13-action.png){fig-alt="The attribute table of lombok_2018 filtered with \"mag\" >= 6, showing mag, felt, title and Actions. Four rows: 6.4, 404, M 6.4 - 33 km NNW of Labuan Lombok; 6.9, 802, M 6.9 - 36 km NW of Labuan Lombok; 6.3, 137, M 6.3 - 19 km NNW of Labuan Lombok; 6.9, 539, M 6.9 - 20 km NNW of Labuan Lombok. Each row has a button USGS event page."}
+
+Click the button of the M6.9 of 5 August, and QGIS passes that address to your web browser. (The tests of this
+tutorial check the address, not the browser.)
+**Open URL** is one of eight types; others run Python or a program of the computer (ledger L50, L51).
+
+**Look before moving on.** A default value is computed once, when the feature is created. Move the report point to
+Bali, and `province` still says Nusa Tenggara Barat (ledger L50): it is a stored value now, not a virtual field. Decide for
+each field which you want: a value that follows the geometry (a virtual field, or **Apply default value on
+update**), or a value fixed at the time of the report.
+
+## Checkpoint
+
+You are ready for Chapter 14 when all of these are true:
+
+1. `reports` is a layer in `gempa/data/reports.gpkg` with the fields reported, shaking, province, quake and km.
+2. A new point on Lombok opens a form with the time, Nusa Tenggara Barat, a main shock and a distance filled in.
+3. The form refuses `very strong`, and refuses a point at sea.
+4. The map tip of the M6.9 of 5 August reads `5 Agustus 2018 19:46 WITA` and 802 reports.
+5. The action **USGS event page** opens the page of the earthquake.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| The form does not open when a point is added | The form is turned off for adding features | On **Attributes Form**, choose **Show Form on Add Feature** |
+| The default value stays empty | The expression has an error, or the layer it names is not in the project | Check it in the expression dialog with a feature of `reports` |
+| `province` empty for a point on land | The point lies just outside the coast of the province polygons | Click further inland; the coast is simplified (ledger L8) |
+| **OK** stays grey | A constraint is enforced and fails | Hover over the orange cross for the message |
+| No map tip | **Show Map Tips** is off, or another layer is selected | **View** ▸ **Show Map Tips**, and select `lombok_2018` in the **Layers** panel |
+| The action is not in the attribute table | Its scope does not include features | Tick the feature scope in the action dialog |
+
+## What comes next
+
+Forms, map tips and actions bring expressions to the people who use the project. Chapter 14 takes them to
+Processing and to the printed page.

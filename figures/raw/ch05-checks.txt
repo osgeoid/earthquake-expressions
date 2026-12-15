@@ -1,0 +1,72 @@
+action mActionLayerSubsetString 'Filter…' in ['Layer'] shortcut 'Ctrl+F'
+action mActionShowFilter 'Filter Browser' in [] shortcut ''
+action mActionShowFilter 'Filter Browser' in [] shortcut ''
+filter dialog class QgsQueryBuilder title 'Query Builder'; labels: Enter a QGIS expression to filter the layer | Set provider filter on earthquakes (provider: delimitedtext); buttons: != | % | &Clear | &Load… | &Save… | &Test | < | <= | = | > | >= | AND | All | Cancel | Help | ILIKE | IN | LIKE | NOT | NOT IN | OK | OR | Sample | Use unfiltered layer
+filter dialog editors: QgsCodeEditorSQL
+Test: 'Query Result': The where clause returned 46804 rows.
+layer row: earthquakes [46804]; legend: 1900 [31] | 1910 [85] | 1920 [182] | 1930 [241] | 1940 [126] | 1950 [157] | 1960 [420] | 1970 [3190] | 1980 [5908] | 1990 [7437] | 2000 [12994] | 2010 [10132] | 2020 [5901]
+button QPushButton '&Close' visible True menu False
+button QToolButton 'Zoom to Features' visible True menu False
+button QToolButton 'Select Features' visible True menu False
+button QPushButton 'Help' visible True menu False
+button QPushButton 'Load or update functions' visible False menu False
+button QgsGroupBoxCollapseButton '' visible False menu False
+button QPushButton '' visible False menu False
+button QPushButton '' visible False menu False
+button QPushButton 'All Unique' visible False menu False
+button QPushButton '10 Samples' visible False menu False
+button QLineEditIconButton '' visible False menu False
+button QCheckBox 'Only show values in use' visible False menu False
+button QPushButton 'Show Help' visible True menu False
+button QLineEditIconButton '' visible True menu False
+button QToolButton 'Clear' visible True menu False
+button QToolButton 'Save' visible True menu False
+button QToolButton 'Edit' visible True menu False
+button QToolButton 'Remove' visible True menu False
+button QToolButton 'Import' visible True menu False
+button QToolButton 'Export' visible True menu False
+button QPushButton '--' visible True menu False
+button QToolButton '' visible False menu True: Close All
+button QToolButton '' visible False menu False
+button QLineEditIconButton '' visible False menu False
+button QLineEditIconButton '' visible False menu False
+button QToolButton '' visible False menu False
+button QToolButton '' visible False menu False
+button QToolButton '' visible False menu False
+button QToolButton '' visible False menu False
+button QToolButton '' visible False menu False
+button QToolButton '' visible False menu False
+button QToolButton 'Replace' visible False menu False
+button QToolButton 'Replace All' visible False menu False
+button QToolButton '' visible False menu False
+button QPushButton '=' visible True menu False
+button QPushButton '+' visible True menu False
+button QPushButton '-' visible True menu False
+button QPushButton '/' visible True menu False
+button QPushButton '*' visible True menu False
+button QPushButton '^' visible True menu False
+button QPushButton '||' visible True menu False
+button QPushButton '(' visible True menu False
+button QPushButton ')' visible True menu False
+button QPushButton ''\n'' visible True menu False
+button QToolButton '...' visible False menu False
+button QToolButton '...' visible False menu False
+button QToolButton '' visible True menu False
+button QToolButton '' visible True menu False
+button QToolButton '' visible False menu False
+button QToolButton '' visible False menu False
+  dialog action 'Select Features'
+  dialog action 'Add to Current Selection'
+  dialog action 'Remove from Current Selection'
+  dialog action 'Filter Current Selection'
+  dialog action 'Close All'
+  dialog action 'Copy Expression Value'
+selected 16 with mag >= 8
+expression buttons: Clear the expression editor [btnClearEditor] | Add current expression to user expressions [btnSaveExpression] | Edit selected expression from user expressions [btnEditExpression] | Remove selected expression from user expressions [btnRemoveExpression] | Import User Expressions [btnImportExpressions] | Export User Expressions [btnExportExpressions]
+store dialog 'Store Expression' class QgsExpressionStoreDialog; labels: Label | Help text | Expression
+user expression in tree: [('User expressions', 'WIB time')]
+num_selected preview: 16
+ini files: QGIS\QGIS4.ini
+  ini line: user\WIB%20time\expression="format_date(convert_timezone(\"time\", timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd HH:mm') || ' WIB'"
+  ini line: user\WIB%20time\helpText="<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n<html><head><meta charset=\"utf-8\" /><style type=\"text/css\">\np, li { w
+settings folder default; files holding 'WIB time': ['QGIS\\QGIS4.ini']

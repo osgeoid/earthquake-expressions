@@ -1,0 +1,113 @@
+---
+title: "Cakupan Processing Toolbox"
+toc: true
+---
+
+# Cakupan Processing Toolbox
+
+Halaman ini mendaftar algoritme **Processing Toolbox** (kotak alat pemrosesan) yang dipakai tutorial ini: **4 dari 785
+algoritme** QGIS 4.4.0 (ledger L58).
+
+Ekspresi sebagian besar ditulis di luar toolbox: di dialog ekspresi, di gaya,
+label, formulir, map tip, dan layout cetak, yang menjadi fokus utama Bab 1 sampai 13. Bab 14 lalu membawanya ke
+Processing, dengan tiga algoritme yang menerima ekspresi.
+
+## Isi toolbox
+
+QGIS 4.4.0, dijalankan dengan profil baru seperti setelah dipasang, memiliki 785 algoritme dalam enam penyedia
+(ledger L58, L59). 28 di antaranya ditandai usang (deprecated).
+
+| Penyedia | Algoritme | Usang (deprecated) | Dipakai di sini |
+|---|--:|--:|--:|
+| QGIS (3D) (`3d`) | 1 | 0 | 0 |
+| GDAL (`gdal`) | 59 | 0 | 0 |
+| GRASS (`grass`) | 307 | 0 | 0 |
+| QGIS (native c++) (`native`) | 368 | 20 | 4 |
+| QGIS (PDAL) (`pdal`) | 24 | 0 | 0 |
+| QGIS (`qgis`) | 26 | 8 | 0 |
+| **Jumlah** | **785** | **28** | **4** |
+
+`qgis_process list`, tampilan baris perintah dari instalasi yang sama, menampilkan 467 di antaranya: perintah itu tidak
+memuat penyedia GRASS, dan melewatkan 11 algoritme yang memerlukan proyek yang terbuka, seperti **Select by
+expression** (ledger L59).
+
+## Algoritme yang dipakai tutorial ini
+
+| Algoritme | Grup | ID | Bab | Menerima ekspresi |
+|---|---|---|--:|---|
+| **Join attributes by nearest** | Vector general | `native:joinbynearest` | 10 | tidak |
+| **Extract by expression** | Vector selection | `native:extractbyexpression` | 14 | ya |
+| **Field calculator** | Vector table | `native:fieldcalculator` | 14 | ya |
+| **Geometry by expression** | Vector geometry | `native:geometrybyexpression` | 14 | ya |
+
+**Join attributes by nearest** memeriksa dengan sebuah alat apa yang ditemukan `overlay_nearest` dengan ekspresi:
+jarak dari setiap gempa ke langkah subduksi terdekat. Tiga lainnya adalah pokok bahasan Bab 14.
+
+Beberapa bab menyebut dengan huruf tebal sebuah alat yang hanya bernama sama dengan sebuah algoritme, dan alat-alat itu
+tidak dihitung (ledger L58):
+
+- **Field Calculator** di tabel atribut (Bab 1, 10, 11, 12, dan 15) adalah sebuah dialog, bukan algoritme
+  **Field calculator**; Bab 14 menjelaskan perbedaannya;
+- **Buffer** pada label (Bab 7) adalah halo di sekeliling teksnya, bukan algoritme **Buffer**;
+- **Rename Layer** (Bab 8) adalah item menu di panel **Layers**.
+
+**Select Features by Expression** (Bab 5) adalah alat seleksi di toolbar, yang bekerja langsung pada layer; algoritme
+**Select by expression** tidak dipakai.
+
+## Algoritme yang menerima ekspresi
+
+34 algoritme memiliki parameter berupa ekspresi, 27 di antaranya tidak usang (ledger L58).
+
+| Algoritme | Grup | ID | Di tutorial ini |
+|---|---|---|---|
+| Add autoincremental field | Vector table | `native:addautoincrementalfield` |  |
+| Aggregate | Vector geometry | `native:aggregate` |  |
+| Export atlas layout as image | Cartography | `native:atlaslayouttoimage` |  |
+| Export atlas layout as PDF (multiple files) | Cartography | `native:atlaslayouttomultiplepdf` |  |
+| Export atlas layout as PDF (single file) | Cartography | `native:atlaslayouttopdf` |  |
+| Create categorized renderer from styles | Cartography | `native:categorizeusingstyle` |  |
+| Extract binary field | Vector table | `native:extractbinary` |  |
+| Extract by expression | Vector selection | `native:extractbyexpression` | Bab 14 |
+| Field calculator | Vector table | `native:fieldcalculator` | Bab 14 |
+| Geometry by expression | Vector geometry | `native:geometrybyexpression` | Bab 14 |
+| Convert layer to spatial bookmarks | Vector general | `native:layertobookmarks` |  |
+| Raster calculator (usang) | Raster analysis | `native:modelerrastercalc` |  |
+| Raster calculator (virtual) (usang) | Raster analysis | `native:modelervirtualrastercalc` |  |
+| Order by expression | Vector general | `native:orderbyexpression` |  |
+| Points to path | Vector creation | `native:pointstopath` |  |
+| Raise exception (usang) | Modeler tools | `native:raiseexception` |  |
+| Raise message (usang) | Modeler tools | `native:raisemessage` |  |
+| Raise warning (usang) | Modeler tools | `native:raisewarning` |  |
+| Raster calculator (usang) | Raster analysis | `native:rastercalc` |  |
+| Select by expression | Vector selection | `native:selectbyexpression` |  |
+| Raster calculator (virtual) (usang) | Raster analysis | `native:virtualrastercalc` |  |
+| Boundary | Point cloud extraction | `pdal:boundary` |  |
+| Clip point cloud | Point cloud data management | `pdal:clip` |  |
+| Compare point clouds | Point cloud data management | `pdal:compare` |  |
+| Point cloud density | Point cloud extraction | `pdal:density` |  |
+| Export point cloud to raster | Point cloud conversion | `pdal:exportraster` |  |
+| Export point cloud to raster (using triangulation) | Point cloud conversion | `pdal:exportrastertin` |  |
+| Export point cloud to vector | Point cloud conversion | `pdal:exportvector` |  |
+| Filter point cloud | Point cloud extraction | `pdal:filter` |  |
+| Merge point cloud | Point cloud data management | `pdal:merge` |  |
+| Thin (by skipping points) | Point cloud data management | `pdal:thinbydecimate` |  |
+| Thin (by sampling radius) | Point cloud data management | `pdal:thinbyradius` |  |
+| Random points inside polygons | Vector creation | `qgis:randompointsinsidepolygons` |  |
+| Vector layer scatterplot | Plots | `qgis:vectorlayerscatterplot` |  |
+
+Algoritme lain menerima ekspresi dengan cara lain: 53 algoritme memiliki parameter yang dapat dijadikan data-defined,
+seperti properti simbol di Bab 6, sehingga nilainya berasal dari sebuah ekspresi untuk setiap fitur. **Buffer**
+termasuk di antaranya (ledger L58).
+
+## Cara daftar ini dibuat
+
+- `qgis/coverage.py`, dijalankan dengan Python bawaan QGIS, mendaftar setiap algoritme di registri beserta penyedia,
+  grup, dan apakah algoritme itu usang, menerima ekspresi, atau memiliki parameter data-defined. Skrip ini menulis
+  daftarnya ke `qgis/algorithms-qgis-4.4.tsv` dan mencetak hitungannya ke `figures/raw/coverage-headless.txt`.
+- Sebuah algoritme dihitung dipakai oleh sebuah bab bila skrip pemeriksaan bab itu (`qgis/check_chNN.py`)
+  menjalankannya dengan `processing.run` dan bab itu menyebut namanya dengan huruf tebal. Skrip ini mencetak keduanya,
+  serta nama-nama tebal yang hanya bernama sama dengan sebuah algoritme.
+- `qgis/shots_coverage.py` menjalankan QGIS sendiri dengan profil baru dan menghitung registri di sana, untuk
+  memastikan bahwa daftar itu adalah yang dilihat pembaca (`figures/raw/coverage-gui.txt`).
+
+`qgis/algorithms-qgis-4.4.tsv` memuat seluruh daftar, satu baris per algoritme.

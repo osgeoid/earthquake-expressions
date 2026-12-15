@@ -10,24 +10,146 @@
 # tools/translations.py checks whether that translation is still up to date. Default: source-language.
 
 title:
-  en: "Tutorial template"
-  id: "Templat tutorial"
+  en: "Expressions in QGIS: Earthquakes in Indonesia"
+  id: "Ekspresi di QGIS: Gempa Bumi di Indonesia"
 
 source-language: en
 
-chapters:
-  - slug: 01-first-steps
-    title:
-      en: "First steps"
-      id: "Langkah pertama"
-    summary:
-      en: "A small notebook chapter: a table, a figure and a check, with every box this template provides"
-      id: "Bab notebook kecil: sebuah tabel, sebuah gambar, dan sebuah pemeriksaan, dengan setiap kotak yang disediakan templat ini"
+# Only chapters that have a file in en/ or id/ are listed: tools/prepare.py stops on a chapter without one.
+# A chapter with `part:` begins a new group in the sidebar and in the chapter tables of the home pages.
+# The full plan, with the chapters still to write: temp/chapters-planned.yml.
 
-  - slug: 02-writing-a-chapter
+chapters:
+- slug: 01-catalogue-and-expression-dialog
+  part:
     title:
-      en: "Writing a chapter"
-      id: "Menulis sebuah bab"
-    summary:
-      en: "The house style: structure, boxes, claims and translation. Written in English only, so the Indonesian side shows a placeholder"
-      id: "Gaya penulisan: struktur, kotak, klaim, dan terjemahan. Baru ditulis dalam bahasa Inggris, sehingga versi Indonesia menampilkan halaman pengganti"
+      en: "I. The language"
+      id: "I. Bahasanya"
+    question:
+      en: "What is in the catalogue?"
+      id: "Apa isi katalognya?"
+  title:
+    en: "The catalogue and the expression dialog"
+    id: "Katalog gempa dan dialog ekspresi"
+  summary:
+    en: "Put 46,805 earthquakes on the map, open the expression dialog, and meet NULL, the value that is not there"
+    id: "Tampilkan 46.805 gempa di peta, buka dialog ekspresi, dan kenali NULL, nilai yang tidak ada"
+- slug: 02-operators-and-conditions
+  title:
+    en: "Operators and conditions"
+    id: "Operator dan kondisi"
+  summary:
+    en: "Calculate, compare and combine conditions; select by expression; sort every earthquake into a depth class with CASE"
+    id: "Menghitung, membandingkan, dan menggabungkan kondisi; memilih dengan ekspresi; memasukkan setiap gempa ke kelas kedalaman dengan CASE"
+- slug: 03-text-and-numbers
+  title:
+    en: "Text and numbers"
+    id: "Teks dan angka"
+  summary:
+    en: "Build readable text from numbers, take the place text apart with regular expressions, and compare earthquakes with powers and logarithms"
+    id: "Menyusun teks yang mudah dibaca dari angka, mengurai teks tempat dengan regular expression, dan membandingkan gempa dengan pangkat dan logaritma"
+- slug: 04-dates-and-time-zones
+  title:
+    en: "Dates and time zones"
+    id: "Tanggal dan zona waktu"
+  summary:
+    en: "Write dates that cannot be misread, move UTC into WIB, WITA and WIT, and filter on dates without falling into time zone traps"
+    id: "Menulis tanggal yang tidak bisa salah dibaca, mengubah UTC ke WIB, WITA, dan WIT, dan menyaring tanggal tanpa terjebak zona waktu"
+- slug: 05-selecting-and-filtering
+  title:
+    en: "Selecting and filtering"
+    id: "Memilih dan menyaring"
+  summary:
+    en: "Filter the layer for good, build selections in steps, save expressions, and find the year the catalogue changes"
+    id: "Menyaring layer secara tetap, menyusun seleksi bertahap, menyimpan ekspresi, dan menemukan tahun katalog berubah"
+- slug: 06-data-defined-styling
+  part:
+    title:
+      en: "II. Styling with expressions"
+      id: "II. Gaya dengan ekspresi"
+    question:
+      en: "What does the map show?"
+      id: "Apa yang ditunjukkan peta?"
+  title:
+    en: "Data-defined styling"
+    id: "Gaya berbasis data"
+  summary:
+    en: "Size the circles by magnitude with scale functions, let the Size Assistant draw a matching legend, and see what a colour override hides"
+    id: "Mengatur ukuran lingkaran menurut magnitudo dengan fungsi skala, membuat legenda ukuran yang sesuai, dan melihat apa yang disembunyikan override warna"
+- slug: 07-labels
+  title:
+    en: "Labels"
+    id: "Label"
+  summary:
+    en: "Label only the strong earthquakes, on several lines, with HTML, sized and ranked by magnitude"
+    id: "Memberi label hanya pada gempa kuat, dalam beberapa baris, dengan HTML, berukuran dan berprioritas menurut magnitudo"
+- slug: 08-geometry-generators
+  title:
+    en: "Geometry generators"
+    id: "Geometry generator"
+  summary:
+    en: "Draw rings of 100 km and lines as long as the depth, in kilometres true on the ground, and check them with the ruler"
+    id: "Menggambar cincin 100 km dan garis sepanjang kedalaman, dalam kilometer yang benar di permukaan bumi, lalu memeriksanya dengan penggaris"
+- slug: 09-time
+  title:
+    en: "Time"
+    id: "Waktu"
+  summary:
+    en: "Play the Lombok sequence of 2018 day by day: each earthquake stays 30 days, fades with age, and the date of the frame is on the map"
+    id: "Memutar rangkaian gempa Lombok 2018 hari demi hari: setiap gempa tampil 30 hari, memudar seiring umurnya, dan tanggal frame tertulis di peta"
+- slug: 10-aggregates-and-overlays
+  part:
+    title:
+      en: "III. Features that know each other"
+      id: "III. Fitur yang saling mengenal"
+    question:
+      en: "Where do they happen, and why?"
+      id: "Di mana terjadinya, dan mengapa?"
+  title:
+    en: "Aggregates and overlays"
+    id: "Agregat dan overlay"
+  summary:
+    en: "Find the province of each earthquake, count them per province, measure the distance to the trench in km, and place each against the Slab2 surface"
+    id: "Menemukan provinsi tiap gempa, menghitungnya per provinsi, mengukur jarak ke palung dalam km, dan menempatkan tiap gempa terhadap permukaan Slab2"
+- slug: 11-relations-and-arrays
+  title:
+    en: "Relations and arrays"
+    id: "Relasi dan array"
+  summary:
+    en: "Split the Lombok sequence of 2018 into main shocks and aftershocks, link them with a relation, summarise each main shock with arrays, and find the slab nearest to every earthquake"
+    id: "Memilah rangkaian gempa Lombok 2018 menjadi gempa utama dan gempa susulan, menghubungkannya dengan relasi, merangkum tiap gempa utama dengan array, dan menemukan slab terdekat dari setiap gempa"
+- slug: 12-maps-and-variables
+  title:
+    en: "Maps and variables"
+    id: "Map dan variabel"
+  summary:
+    en: "Drive the labels with a project variable and the map scale, keep a rule in a variable, and give every earthquake on land its local time from a map of time zones per province"
+    id: "Mengatur label dengan variabel proyek dan skala peta, menyimpan aturan dalam variabel, dan memberi setiap gempa di darat waktu setempatnya dari map zona waktu per provinsi"
+- slug: 13-forms-map-tips-and-actions
+  part:
+    title:
+      en: "IV. Expressions everywhere"
+      id: "IV. Ekspresi di mana-mana"
+    question:
+      en: "The earthquake explorer"
+      id: "Penjelajah gempa"
+  title:
+    en: "Forms, map tips and actions"
+    id: "Formulir, map tip, dan action"
+  summary:
+    en: "Build a layer of felt reports whose form fills itself with default values and refuses what cannot be right, an HTML map tip for each earthquake of Lombok, and an action that opens its USGS page"
+    id: "Membuat layer laporan guncangan yang formulirnya terisi sendiri dengan nilai bawaan dan menolak isian yang mustahil, map tip HTML untuk tiap gempa Lombok, dan action yang membuka halaman USGS-nya"
+- slug: 14-processing-and-the-page
+  title:
+    en: "Processing and the page"
+    id: "Processing dan halaman peta"
+  summary:
+    en: "Draw a line from each event of Lombok 2018 to its main shock with the Processing algorithms Field calculator and Geometry by expression, select with Extract by expression and a project variable, and print a four-page atlas whose text and line colours follow each main shock"
+    id: "Menggambar garis dari tiap gempa Lombok 2018 ke gempa utamanya dengan algoritma Processing Field calculator dan Geometry by expression, memilih dengan Extract by expression dan variabel proyek, lalu mencetak atlas empat halaman yang teks dan warna garisnya mengikuti tiap gempa utama"
+- slug: 15-functions-and-the-explorer
+  title:
+    en: "Your own functions and the earthquake explorer"
+    id: "Fungsi sendiri dan penjelajah gempa"
+  summary:
+    en: "Write an expression function in Python in the Function Editor, use it to point every event of Lombok 2018 back to the town its USGS place text names, and look over the whole project with a reference card of every function the tutorial used"
+    id: "Menulis fungsi ekspresi dengan Python di Function Editor, memakainya untuk menunjuk balik dari tiap gempa Lombok 2018 ke kota yang disebut teks place USGS, lalu meninjau seluruh proyek dengan kartu rujukan semua fungsi yang dipakai tutorial ini"

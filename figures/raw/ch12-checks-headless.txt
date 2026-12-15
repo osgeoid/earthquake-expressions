@@ -1,0 +1,57 @@
+--- 1. variables
+   @layer_name on earthquakes: 'earthquakes'
+   @layer_id IS NOT NULL on earthquakes: 1
+   @qgis_version on earthquakes: '4.4.0-Auckland'
+   @qgis_release_name on earthquakes: 'Auckland'
+   @project_title on earthquakes: None
+   @project_crs on earthquakes: None
+   @project_basename on earthquakes: ''
+   @map_scale on earthquakes: None
+   @row_number on earthquakes: None
+   @strong on earthquakes: None
+   @map_scale with map settings of the whole region (1100 x 730 px): 19948468.460623596 | Lombok: 550980.2481161375
+--- 2. a project variable
+   strong = 7: "mag" >= @strong true for 221; @strong is 7
+   strong = 7.5: "mag" >= @strong true for 81; @strong is 7.5
+   strong = 8: "mag" >= @strong true for 16; @strong is 8
+   strong = '7': "mag" >= @strong true for 221; @strong is '7'
+   project variables: {'strong': '7'}
+--- 3. a layer variable of the same name
+   layer strong = 8, project strong = 7: true for 16 on earthquakes; on provinces @strong is '7'
+   layer variable removed: true for 221
+--- 4. @map_scale: "mag" >= @strong OR ("mag" >= 6 AND @map_scale < 3000000)
+   whole region: scale 19,948,468; true for 221 of all; in view 46804 earthquakes, 221 true; M6.9 Lombok 0
+   Lombok: scale 550,980; true for 1734 of all; in view 180 earthquakes, 7 true; M6.9 Lombok 1
+   M6+ total: 1734 | M7+: 221
+   without the map (no map scope), @map_scale is None and the condition: None
+--- 5. eval
+   rule = '"mag" >= @strong AND "depth" > 300': eval(@rule) true for 20; check 20
+   @rule alone on one: '"mag" >= @strong AND "depth" > 300' | eval('1 + 2'): 3
+--- 6. a map of time zones: with_variable('zones', json_to_map(@province_zones),
+  coalesce(map_get(@zones, left("kdppum", 2)), map_get(@zones, left("kdppum", 1))))
+   province_zones = {"1": "Asia/Jakarta", "2": "Asia/Jakarta", "3": "Asia/Jakarta", "5": "Asia/Makassar", "61": "Asia/Pontianak", "62": "Asia/Pontianak", "63": "Asia/Makassar", "64": "Asia/Makassar", "65": "Asia/Makassar", "7": "Asia/Makassar", "8": "Asia/Jayapura", "9": "Asia/Jayapura"}
+   json_to_map(@province_zones) on NTB: {'1': 'Asia/Jakarta', '2': 'Asia/Jakarta', '3': 'Asia/Jakarta', '5': 'Asia/Makassar', '61': 'Asia/Pontianak', '62': 'Asia/Pontianak', '63': 'Asia/Makassar', '64': 'Asia/Makassar', '65': 'Asia/Makassar', '7': 'Asia/Makassar', '8': 'Asia/Jayapura', '9': 'Asia/Jayapura'}
+   map_get(json_to_map(@province_zones), '5') on NTB: 'Asia/Makassar'
+   map_get(json_to_map(@province_zones), '52') on NTB: None
+   map_akeys(json_to_map(@province_zones)) on NTB: ['1', '2', '3', '5', '61', '62', '63', '64', '65', '7', '8', '9']
+   left("kdppum", 2) on NTB: '52'
+   map('5', 'Asia/Makassar')['5'] on NTB: 'Asia/Makassar'
+   timezone_id(timezone_from_id('Asia/Pontianak')) on NTB: 'Asia/Pontianak'
+   zone per province: {'Aceh': 'Asia/Jakarta', 'Sumatera Utara': 'Asia/Jakarta', 'Sumatera Barat': 'Asia/Jakarta', 'Riau': 'Asia/Jakarta', 'Jambi': 'Asia/Jakarta', 'Sumatera Selatan': 'Asia/Jakarta', 'Bengkulu': 'Asia/Jakarta', 'Lampung': 'Asia/Jakarta', 'Kepulauan Bangka Belitung': 'Asia/Jakarta', 'Kepulauan Riau': 'Asia/Jakarta', 'Daerah Khusus Ibukota Jakarta': 'Asia/Jakarta', 'Jawa Barat': 'Asia/Jakarta', 'Jawa Tengah': 'Asia/Jakarta', 'Daerah Istimewa Yogyakarta': 'Asia/Jakarta', 'Jawa Timur': 'Asia/Jakarta', 'Banten': 'Asia/Jakarta', 'Bali': 'Asia/Makassar', 'Nusa Tenggara Barat': 'Asia/Makassar', 'Nusa Tenggara Timur': 'Asia/Makassar', 'Kalimantan Barat': 'Asia/Pontianak', 'Kalimantan Tengah': 'Asia/Pontianak', 'Kalimantan Selatan': 'Asia/Makassar', 'Kalimantan Timur': 'Asia/Makassar', 'Kalimantan Utara': 'Asia/Makassar', 'Sulawesi Utara': 'Asia/Makassar', 'Sulawesi Tengah': 'Asia/Makassar', 'Sulawesi Selatan': 'Asia/Makassar', 'Sulawesi Tenggara': 'Asia/Makassar', 'Gorontalo': 'Asia/Makassar', 'Sulawesi Barat': 'Asia/Makassar', 'Maluku': 'Asia/Jayapura', 'Maluku Utara': 'Asia/Jayapura', 'Papua': 'Asia/Jayapura', 'Papua Barat': 'Asia/Jayapura', 'Papua Selatan': 'Asia/Jayapura', 'Papua Tengah': 'Asia/Jayapura', 'Papua Pegunungan': 'Asia/Jayapura', 'Papua Barat Daya': 'Asia/Jayapura'}
+   provinces per zone: [('Asia/Jakarta', 16), ('Asia/Makassar', 12), ('Asia/Jayapura', 8), ('Asia/Pontianak', 2)]
+   Asia/Jakarta: abbreviation 'WIB'
+   Asia/Pontianak: abbreviation 'WIB'
+   Asia/Makassar: abbreviation 'WITA'
+   Asia/Jayapura: abbreviation 'WIT'
+--- 7. local time of each earthquake: with_variable('zone', array_first(overlay_within('provinces', "zone", cache:=true)),
+  format_date(convert_timezone("time", timezone_from_id(@zone)), 'd MMMM yyyy HH:mm t', 'id'))
+   53.1 s; with a local time: 7157
+   2004 M9.1: None; UTC 2004-12-26 00:58 UTC
+   Lombok M6.9: '5 Agustus 2018 19:46 WITA'; UTC 2018-08-05 11:46 UTC
+   Lombok M6.4 foreshock: None; UTC 2018-07-28 22:47 UTC
+   Pundong M6.3: '27 Mei 2006 05:53 WIB'; UTC 2006-05-26 22:53 UTC
+   deepest M6+: None; UTC 1963-12-15 19:34 UTC
+   earthquakes per zone: [(None, 39647), ('Asia/Jayapura', 3753), ('Asia/Jakarta', 1835), ('Asia/Makassar', 1565), ('Asia/Pontianak', 4)]
+   without 'id' on the M6.9: {'us1000g3ub': '5 August 2018 19:46 WITA'}
+   abbreviations: [(None, 39647), ('WIT', 3753), ('WIB', 1839), ('WITA', 1565)]
+   local date differs from the UTC date: 2509

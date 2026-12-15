@@ -1,0 +1,197 @@
+---
+title: "Chapter 8: Geometry generators"
+glance:
+  build: "a ring of 100 km around each of the 221 strong earthquakes, measured true on the ground, and a line under each M6+ as long as the earthquake was deep"
+  needs: "the project `gempa.qgz` of Chapter 7"
+  time: "about 50 minutes"
+  level: "beginner to intermediate; Chapters 1 to 7 done"
+---
+
+# Chapter 8: Geometry generators
+
+So far an expression has changed how a point looks: its size, its colour, its label. A **geometry generator** goes
+further: its expression returns a new geometry, a polygon, a line or a point, and QGIS draws that instead of, or next
+to, the feature. Nothing is stored; the shape is made again every time the map is drawn.
+
+This chapter draws a ring of 100 km around each earthquake of magnitude 7 or more. It sounds like one function,
+`buffer`. It takes three, because this layer measures in degrees, and a kilometre is not a fixed share of a degree.
+
+**Learning objectives.** By the end of this chapter you will be able to:
+
+- add a **Geometry Generator** symbol layer and write an expression that returns a geometry;
+- say in which unit a geometry function works, and why `buffer($geometry, 100000)` is wrong here;
+- move a geometry into a projected coordinate system with `transform`, work in metres, and move it back;
+- choose the UTM zone of each feature with an expression and `with_variable`;
+- build a line with `make_line` and `translate`;
+- check a distance with the **Measure Line** tool.
+
+**Before running** this chapter, open `gempa.qgz` from Chapter 7.
+
+## 1. A layer for the rings
+
+The rings belong to the strong earthquakes only, and they need a legend entry of their own. A copy of the layer gives
+both.
+
+1. Right-click `earthquakes` in the **Layers** panel and choose **Duplicate Layer(s)** (ledger L38).
+2. Right-click the copy, **Rename Layer**, and call it `rings`.
+3. Set its layer filter (**Layer > Filter…**, Chapter 5) to
+
+   ```
+   "longitude" >= 92 AND "mag" >= 7
+   ```
+
+   The **Layers** panel counts `rings [221]` (ledger L38).
+4. Open its properties. On **Labels**, choose **No Labels**: the original layer labels them already.
+5. On **Symbology**, choose **Single Symbol**.
+
+## 2. A shape from an expression
+
+1. In the symbol tree at the top of **Symbology**, click **Simple Marker**.
+2. Change **Symbol layer type** to **Geometry Generator**.
+3. **Geometry type**: **Polygon / MultiPolygon**. Leave **Units** at **Map Units** (ledger L38).
+4. In the expression box, type
+
+   ```
+   buffer($geometry, 100000)
+   ```
+
+5. Click **Apply**.
+
+![A Geometry Generator symbol layer: a geometry type, units, and the expression that makes the shape. The expression shown is the one of section 3.](images/08-generator.png){fig-alt="The symbol settings. At the top a tree: Marker, then Geometry Generator selected, under it Fill and Simple Fill. Below: Symbol layer type Geometry Generator, Geometry type Polygon / MultiPolygon, Units Map Units, and a large expression box holding a with_variable expression with transform and buffer on two lines. At the bottom Enable symbol layer ticked and Draw effects unticked."}
+
+`$geometry` is the point of each earthquake, and `buffer` returns the area within a distance of it. One hundred
+thousand metres is 100 km. But no ring appears on the map (ledger L38).
+
+`buffer` measures in the units of the layer's coordinate system, and `earthquakes` is in EPSG:4326, in degrees. The
+expression asked for a circle 100,000 degrees wide on each side: 200,000 by 200,000 degrees (ledger L37), a shape
+that wraps the Earth many times over and draws as nothing useful.
+
+So use degrees? One degree is close to 111 km here, but not one number:
+
+| One degree of… | km on the WGS 84 ellipsoid (ledger L37) |
+|---|---|
+| latitude, at the equator | 110.57 |
+| longitude, at the equator | 111.32 |
+| longitude, at 8.3° S (Lombok) | 110.16 |
+| longitude, at 11° S | 109.29 |
+
+`buffer($geometry, 1)` around the M9.1 of 2004 reaches 110.58 to 111.14 km, depending on the direction (ledger
+L37). A buffer of 0.9 degrees would look right at a glance, and be a guess that changes from place to place.
+
+**Every geometry function works in the units of the layer's coordinate system.** `buffer`, `translate`, `project`,
+`length` and `area` included. On a layer in degrees, a distance in kilometres needs a coordinate system in metres.
+
+## 3. Into metres and back
+
+`transform(geometry, source_crs, target_crs)` moves a geometry from one coordinate system into another. The plan:
+move the point into a system in metres, buffer it by 100,000 there, and move the ring back to degrees, where the map
+expects it.
+
+```
+transform(buffer(transform($geometry, 'EPSG:4326', 'EPSG:3857'), 100000), 'EPSG:3857', 'EPSG:4326')
+```
+
+EPSG:3857, the Pseudo-Mercator of web maps, is in metres (ledger L37). The rings appear. Measured on the ellipsoid,
+the ring of 2004 lies 99.12 to 99.84 km from its centre, and the one of Lombok 98.21 to 98.97 km (ledger L37):
+Mercator stretches distances away from the equator, so its 100 km is less on the ground.
+
+Better: a coordinate system made for the place. UTM divides the world into zones of 6 degrees of longitude, each with
+its own projection in metres: EPSG:32646 is "WGS 84 / UTM zone 46N", for 90 to 96° E north of the equator, and
+EPSG:32750 "WGS 84 / UTM zone 50S", for 114 to 120° E south of it (ledger L37). The zone of each earthquake follows
+from its coordinates:
+
+```
+'EPSG:' || (if($y < 0, 32700, 32600) + floor(($x + 180) / 6) + 1)
+```
+
+For the 2004 earthquake, at 95.982° E and 3.295° N, it gives `EPSG:32646`; for Lombok, at 116.4375° E and 8.2581° S,
+`EPSG:32750` (ledger L37). The 221 strong earthquakes fall into 16 zones.
+
+The zone is needed twice, there and back. `with_variable` computes it once, names it, and lets the rest of the
+expression use it as `@utm`:
+
+```
+with_variable('utm', 'EPSG:' || (if($y < 0, 32700, 32600) + floor(($x + 180) / 6) + 1),
+  transform(buffer(transform($geometry, 'EPSG:4326', @utm), 100000), @utm, 'EPSG:4326'))
+```
+
+Put it in the generator. Then click **Fill** and **Simple Fill** in the tree: no fill, a dark grey stroke of 0.3 mm.
+Click **OK**.
+
+![A ring of 100 km around each of the 221 earthquakes of magnitude 7 or more.](images/08-rings.png){fig-alt="The QGIS window. Thin dark circles of equal size lie over the coloured earthquakes: many overlap along western Sumatra, around the Molucca Sea and northern Sulawesi, along the Banda arc and the north coast of Papua; a few stand alone, one in the Indian Ocean west of Sumatra and one north of Papua. Kalimantan has none. The Layers panel lists rings [221], earthquakes [46804] and provinces."}
+
+Over all 221, the rings lie within 0.143 km of 100 km on the ellipsoid (ledger L37).
+
+## 4. Check it with a ruler
+
+Do not trust the expression; measure the ring.
+
+1. Zoom in on the ring of the M9.1 of 2004, off Aceh.
+2. Press Ctrl+Shift+M, **Measure Line** (ledger L38). In its dialog, **Ellipsoidal** is chosen: a new project measures
+   on the WGS 84 ellipsoid (ledger L38).
+3. Click the centre of the large circle (1), then the ring due east of it (2), and right-click to finish.
+
+![Measuring from the centre of the 2004 earthquake (1) to its ring (2).](images/08-measure.png){fig-alt="A close view of overlapping thin circles off the coast of Aceh. A red line runs from the centre of a large yellow circle, marked 1, east to the circle around it, marked 2."}
+
+![The total of that measurement.](images/08-measure-total.png){fig-alt="Part of the Measure dialog: Total 99519.638 m, meters; Cartesian and Ellipsoidal, with Ellipsoidal chosen."}
+
+99,519.638 m (ledger L38). Not exactly 100 km, because a click lands on a screen pixel, and at this zoom a pixel is
+more than half a kilometre. The ring itself, measured vertex by vertex, is 99.86 to 99.94 km from the centre (ledger
+L37). Within a kilometre, the ruler agrees.
+
+## 5. Depth as a line
+
+The same trick draws any length in kilometres. Draw a line under each earthquake of M6 or more, pointing south, as
+long as the earthquake was deep.
+
+1. Duplicate `earthquakes` again, rename the copy `depth lines`, and give it the filter
+   `"longitude" >= 92 AND "mag" >= 6`: 1,734 earthquakes (ledger L38).
+2. Turn its labels off, choose **Single Symbol**, and make the **Simple Marker** a **Geometry Generator** with
+   **Geometry type** **LineString / MultiLineString** and this expression:
+
+   ```
+   with_variable('utm', 'EPSG:' || (if($y < 0, 32700, 32600) + floor(($x + 180) / 6) + 1),
+     transform(make_line(transform($geometry, 'EPSG:4326', @utm),
+                         translate(transform($geometry, 'EPSG:4326', @utm), 0, -"depth" * 1000)),
+               @utm, 'EPSG:4326'))
+   ```
+
+3. Give the line a thin dark grey, and click **OK**.
+
+`translate` moves a geometry by an x and a y; here 0 east and the depth in metres south. `make_line` joins the
+epicentre to that point. The line of the 2004 earthquake, 30 km deep, is 29.97 km long on the ground; the deepest
+M6+, 661.5 km deep at 4.8° S, gets a line of 660.88 km that ends at 10.8° S (ledger L37).
+
+![Under Java and Bali: each M6+ with a line as long as it was deep, pointing south.](images/08-sticks.png){fig-alt="A map of Java, Bali and the seas north and south. Thin dark vertical lines hang from many earthquake circles. Short ones stand among the yellow shallow earthquakes south of Java. Long ones start at the dark purple deep earthquakes in the Java Sea north of Java and Bali and run south across the islands, ending near or beyond the line of shallow earthquakes in the Indian Ocean."}
+
+The direction is a choice; the length is not. The earthquakes under the Java Sea are about as deep as they are far
+from the shallow earthquakes in the ocean south of Java: their lines reach across the island (ledger L38). That is
+the slab of Chapter 2, sinking northwards under Java. Part III draws it from the Slab2 model.
+
+**Look before moving on.** For any distance in an expression, ask: in which units does this function work here?
+On `earthquakes`, `buffer`, `translate` and every other geometry function work in degrees. Kilometres need a
+coordinate system in metres, and the ruler of **Measure Line** checks the result.
+
+## Checkpoint
+
+You are ready for Chapter 9 when all of these are true:
+
+1. The **Layers** panel shows `rings [221]` and `depth lines [1734]` above `earthquakes [46804]`.
+2. Each ring is drawn with the UTM expression, not with `buffer($geometry, 100000)` alone.
+3. **Measure Line** from the 2004 earthquake to its ring gives about 100 km, with **Ellipsoidal** chosen.
+4. The lines of the deep earthquakes under the Java Sea reach across Java.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| No ring appears | The buffer distance is in degrees: 100,000 degrees | `transform` into a coordinate system in metres first |
+| Rings up to 2 % too small | EPSG:3857 used | The UTM expression of section 3 |
+| An error about `@utm` | `with_variable` missing, or the name spelt differently | `with_variable('utm', …, …)`, and `@utm` inside it |
+| The rings are filled and hide the map | The **Simple Fill** has a fill colour | Set the fill to none, keep the stroke |
+
+## What comes next
+
+The rings and lines show where and how deep, all at once, for a century of earthquakes. Chapter 9 adds time: the
+temporal controller plays the catalogue as a film, and an expression decides when each earthquake appears and how
+long it stays, with the Lombok sequence of 2018 frame by frame.

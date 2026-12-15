@@ -1,0 +1,211 @@
+---
+title: "Chapter 14: Processing and the page"
+glance:
+  build: "a layer of lines from each event of Lombok 2018 to its main shock, made with two Processing algorithms whose parameters are expressions, and a four-page atlas, one page per main shock, whose title, text and line colours are expressions"
+  needs: "the project `gempa.qgz` of Chapter 13"
+  time: "about 60 minutes"
+  level: "intermediate; Chapters 1 to 13 done"
+---
+
+# Chapter 14: Processing and the page
+
+Until now, expressions have changed how a layer looks or what its fields hold. In **Processing**, the same
+expressions become parameters of algorithms that write new layers; on a **print layout**, they write the text of the
+page. This chapter does both with the Lombok sequence of Chapter 11: it draws a line from every event to its main
+shock, and prints one page per main shock.
+
+**Learning objectives.** By the end of this chapter you will be able to:
+
+- run the Processing **Field calculator**, and say how it differs from the Field Calculator of the attribute table;
+- make new geometries with **Geometry by expression**;
+- select with **Extract by expression**, using a project variable;
+- write **dynamic text** on a print layout with `[% %]`;
+- drive a layout with an **atlas**, and use `@atlas_feature` in labels and in a symbol.
+
+**Before running** this chapter, open `gempa.qgz` from Chapter 13. It needs what Chapter 11 left: the virtual field
+`main` on `lombok_2018`, the layer `main shocks` with its virtual field `aftershocks`, and the relation
+`main_shock`. Untick `earthquakes` and `reports`, and zoom to Lombok.
+
+## 1. Expressions in Processing
+
+Open the **Processing Toolbox** (**Processing** ▸ **Toolbox**) and type `expression` in its search box. Several
+algorithms take an expression as a parameter; this chapter uses three (ledger L52):
+
+| Algorithm | Group | What the expression gives |
+|---|---|---|
+| **Field calculator** | Vector table | the value of a new field |
+| **Geometry by expression** | Vector geometry | the new geometry of each feature |
+| **Extract by expression** | Vector selection | true for the features to keep |
+
+Each writes a **new layer** and leaves its input as it was. That is the difference from the Field Calculator of the
+attribute table (Chapter 3), which changes the layer itself, or adds a virtual field to it.
+
+## 2. Distance to the main shock
+
+How far from its main shock did each event of the sequence fall? Run **Field calculator** from the toolbox, on
+`lombok_2018`:
+
+1. **Input layer**: `lombok_2018`.
+2. **Field name**: `km`; **Result field type**: **Decimal (double)**.
+3. **Formula**: the distance from the event to its main shock, in km:
+
+```
+with_variable('utm', 'EPSG:' || (if($y < 0, 32700, 32600) + floor(($x + 180) / 6) + 1),
+  round(distance(transform($geometry, 'EPSG:4326', @utm),
+                 transform(geometry(get_feature('main shocks', 'id', "main")), 'EPSG:4326', @utm)) / 1000, 1))
+```
+
+4. Leave **Calculated** as **[Create temporary layer]**.
+
+![The Processing Field calculator: an expression builder inside an algorithm dialog.](images/14-fieldcalc.png){fig-alt="The dialog of the Field calculator algorithm, Parameters tab, scrolled down to the Formula: an expression builder with the tabs Expression and Function Editor, the distance expression in the editor on the left, and the function groups (Aggregates, Arrays, Color, Conditionals and more) on the right. On the right of the dialog, the help: This algorithm computes a new vector layer with the same features of the input layer, but either overwriting an existing attribute or adding an additional attribute. At the bottom, a progress bar, Advanced, Run as Batch Process…, Run, Close and Help."}
+
+The help on the right says what is new: the algorithm *computes a new vector layer*, either overwriting a field of
+the same name or adding one (ledger L52).
+
+Click **Run**. A new layer `Calculated` appears, with 162 features and a field `km` (ledger L52). `get_feature`
+finds the main shock in the layer `main shocks` by its `id`, and `distance` measures in the UTM zone of Chapter 8.
+
+Two things are new in this layer:
+
+- `km` is NULL for one event, `us2000fyae`. It is the first event of the file, before any main shock: its `main` is
+  NULL, so there is nothing to measure to. The four main shocks get 0.
+- `main` is a **stored** field in `Calculated`, not a virtual one: Processing wrote the value of every feature. A
+  filter on it, `"main" = 'us1000g3ub'`, finds the same 58 features in 0.001 seconds on `Calculated`, and in 0.9
+  seconds on the virtual field of `lombok_2018`, which runs the aggregate again for each feature (ledger L52).
+
+## 3. Lines to the main shock
+
+Now run **Geometry by expression** on `Calculated`:
+
+1. **Input layer**: `Calculated`. **Output geometry type**: **Line**.
+2. **Geometry expression**:
+
+```
+make_line(geometry(get_feature('main shocks', 'id', "main")), $geometry)
+```
+
+![Geometry by expression: the type of the new geometry, and the expression that makes it.](images/14-geometry.png){fig-alt="The dialog of the Geometry by expression algorithm. Input layer, Selected features only, Output geometry type Line, Output geometry has z dimension and Output geometry has m values unticked, Geometry expression with the make_line expression, and the output Modified geometry set to Create temporary layer, with Open output file after running algorithm ticked. On the right, the help of the algorithm."}
+
+Save the output as `gempa/data/aftershocks.gpkg`: click **…** next to **Modified geometry** and choose a file.
+The new layer has a line for each event, from its main shock to the event; it keeps all the fields, `km` included
+(ledger L52).
+
+![The lines from each event to its main shock (red stars), grey on the map canvas.](images/14-lines.png){fig-alt="The QGIS window over Lombok. Black dots for the events of lombok_2018 and four red stars for the main shocks; grey lines from each dot to one of the stars, most of them short, a few crossing the island to the south and south-west. The Layers panel lists Calculated (unticked), lombok_2018, main shocks, earthquakes (unticked), aftershocks and provinces."}
+
+Two events give no line. `us2000fyae` has no main shock, and its geometry is NULL; for the four main shocks the
+line runs from the point to itself, and has length 0 (ledger L52). The lines are grey for now; section 6 colours
+them.
+
+The longest line, 114.3 km, goes to `us2000haea`, an M4.1 *40 km SSW of Lembar*: by the rule of Chapter 11 it
+follows the M6.9 of 19 August, but it lies far from the rest of that sequence. The rule uses time only; this line
+shows what that means on the map (ledger L52).
+
+## 4. Extract by expression
+
+**Extract by expression** keeps the features for which the expression is true. Expressions in Processing see the
+project variables, so the variable `@strong` of Chapter 12 works here: on `earthquakes`, `"mag" >= @strong` keeps
+221 events, as in Chapter 12; `"mag" >= @strong AND "depth" > 300` keeps 20 (ledger L52).
+
+On `aftershocks`, `"km" > 30` keeps 48 lines. Spell a variable wrong, `@strongest`, and the algorithm does not
+stop: a variable that does not exist is NULL, the comparison is never true, and the output is empty (ledger L52).
+
+## 5. A page per main shock
+
+A **print layout** is a page with items on it: maps, labels, legends. An **atlas** prints the layout once for each
+feature of a **coverage layer**, and the items can follow that feature.
+
+1. **Project** ▸ **New Print Layout…**, name it `Main shocks`. The page is A4 landscape, 297 by 210 mm (ledger
+   L52).
+2. **Add Item** ▸ **Add Map**, and draw a map over most of the page. In its **Item Properties**, tick **Controlled by Atlas** (ledger L53).
+3. **Atlas** ▸ **Atlas Settings**. Tick **Generate an atlas**, choose **Coverage layer** `main shocks`, tick
+   **Sort by** and choose `time`. The **Output filename expression** is an expression too:
+   `'main_shock_' || @atlas_featurenumber`.
+4. **Add Item** ▸ **Add Label** three times, with these texts:
+
+```
+[% "title" %]
+```
+
+```
+[% format_date(convert_timezone(datetime_from_epoch("time"), timezone_from_id('Asia/Makassar')),
+               'd MMMM yyyy HH:mm t', 'id') %] - [% "aftershocks" %] events, the farthest
+[% aggregate('aftershocks', 'max', "km", filter:="main" = attribute(@atlas_feature, 'id')) %] km away
+```
+
+```
+Page [% @atlas_featurenumber %] of [% @atlas_totalfeatures %] - made [% format_date(now(), 'd MMMM yyyy') %]
+```
+
+In a label, `"title"` and `"aftershocks"` are the fields of the **atlas feature**: the current main shock.
+`@atlas_feature` is that feature as a whole, and `attribute(@atlas_feature, 'id')` its `id`, which the aggregate
+over `aftershocks` needs, because inside `filter:` the fields belong to the lines. With `"id"` instead, each line
+is compared with itself, and page 2 reads *the farthest 0 km away* (ledger L52).
+
+Turn on **Atlas** ▸ **Preview Atlas**, and step through the pages with the arrows. The coverage layer has points, so
+the map keeps its scale, near 1:544,000, and moves to each main shock (ledger L52, L53).
+
+![The layout on page 2 of the atlas: the M6.9 of 5 August, with the text of the selected label in Item Properties.](images/14-layout.png){fig-alt="The layout designer. The page shows the title M 6.9 - 36 km NW of Labuan Lombok, Indonesia, the line 5 Agustus 2018 19:46 WITA - 58 events, the farthest 53.6 km away, a map of Lombok with the lines of this main shock in red and the others in grey, and at the bottom Page 2 of 4 - made 15 December 2026. The atlas toolbar shows page 2. On the right, the Items panel with foot, detail, title and Map 1, and Item Properties of the label detail with its text of expressions, Render as HTML, Insert/Edit Expression… and Dynamic Text."}
+
+The text box in **Item Properties** shows the expressions; the page shows their values for the current atlas
+feature. **Insert/Edit Expression…** under the text box opens the expression dialog for the label (ledger L52).
+
+![The Atlas panel.](images/14-atlas-dock.png){fig-alt="The Atlas panel. Generate an atlas ticked. Configuration: Coverage layer main shocks, Only render current feature on coverage layer, Hidden coverage layer, Page name, Filter with, Sort by ticked with time. Output: Output filename expression 'main_shock_' || @atlas_featurenumber, Single file export when possible ticked, Image export format png."}
+
+**Page name**, **Filter with** and **Sort by** take expressions too: the atlas could skip main shocks below M6.5 with
+the filter `"mag" >= 6.5`.
+
+## 6. A symbol that follows the atlas
+
+`@atlas_feature` works in symbols too. Open the **Symbology** of `aftershocks`, choose the line, and set its
+**Stroke color** to this expression (the data-defined button, ▸ **Edit…**):
+
+```
+if("main" = attribute(@atlas_feature, 'id'), '#d7301f', '#c8c8c8')
+```
+
+On each page, the lines of that main shock are red and all the others grey. On the map canvas there is no atlas,
+`@atlas_feature` is NULL, and all lines are grey.
+
+The four pages read (ledger L52):
+
+| Page | Title | Second line |
+|---|---|---|
+| 1 | M 6.4 - 33 km NNW of Labuan Lombok, Indonesia | 29 Juli 2018 06:47 WITA - 21 events, the farthest 31.3 km away |
+| 2 | M 6.9 - 36 km NW of Labuan Lombok, Indonesia | 5 Agustus 2018 19:46 WITA - 58 events, the farthest 53.6 km away |
+| 3 | M 6.3 - 19 km NNW of Labuan Lombok, Indonesia | 19 Agustus 2018 12:10 WITA - 5 events, the farthest 19.6 km away |
+| 4 | M 6.9 - 20 km NNW of Labuan Lombok, Indonesia | 19 Agustus 2018 22:56 WITA - 77 events, the farthest 114.3 km away |
+
+**Atlas** ▸ **Export Atlas as Images…** writes four files, `main_shock_1.png` to `main_shock_4.png`, named by the
+filename expression (ledger L52).
+
+![Page 4 of the atlas, as exported.](images/14-page-4.png){fig-alt="An exported atlas page. Title M 6.9 - 20 km NNW of Labuan Lombok, Indonesia; below it 19 Agustus 2018 22:56 WITA - 77 events, the farthest 114.3 km away. A map of Lombok with black dots, red lines from the main shock of the evening of 19 August to its 77 events, mostly to the east, two long ones to the south and south-west, and the lines of the other main shocks in grey. At the bottom Page 4 of 4 - made 15 December 2026."}
+
+**Look before moving on.** The counts on the pages, 21, 58, 5 and 77, include the main shock itself, as in Chapter
+11; the farthest distance never counts it, because its own distance is 0. When a number on a page surprises you,
+evaluate the same expression in the expression dialog of the label, where the preview uses the atlas feature of
+the page shown.
+
+## Checkpoint
+
+You are ready for Chapter 15 when all of these are true:
+
+1. `gempa/data/aftershocks.gpkg` has 162 features: 161 lines and one with no geometry.
+2. In `aftershocks`, `"km" > 30` selects 48 features.
+3. Extract by expression with `"mag" >= @strong` on `earthquakes` gives 221 features.
+4. The layout `Main shocks` has four atlas pages; page 2 reads `5 Agustus 2018 19:46 WITA - 58 events, the farthest
+   53.6 km away`.
+5. On each page, only the lines of that main shock are red.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `km` NULL for many events | The layer `main shocks` is missing, or renamed | `get_feature` needs the layer name `main shocks` as in Chapter 11 |
+| The algorithm runs but the output is empty | An expression is never true, often a variable spelled wrong | A variable that does not exist is NULL: check its name in the **Variables** group of the expression dialog |
+| A label shows `"title"` instead of the title | The text is not inside `[% %]` | Put each expression inside `[% %]` |
+| The farthest distance is 0 on every page | The filter compares `"main"` with `"id"`, which inside `filter:` is the line's own `id` | Use `attribute(@atlas_feature, 'id')` |
+
+## What comes next
+
+Expressions have now been in labels, symbols, forms, Processing and on the page. Chapter 15 writes new functions
+for them in Python, and brings the pieces of Part IV together into the earthquake explorer.

@@ -1,0 +1,14 @@
+layer properties pages: Information | Source | Symbology | Labels | Masks | 3D View | Diagrams | Fields | Attributes Form | Joins | Auxiliary Storage | Actions | Display | Rendering | Temporal | Variables | Elevation | Metadata | Dependencies | Legend | QGIS Server | Digitizing
+Display page labels:  ; group boxes: Display Name | Enable Map Tips | Map Tips Preview | Sort Order
+03-format: typed into Feature, list shows ['36 km NW of Labuan Lombok, Indonesia']
+03-format: picker on 38932 (wanted 38932), place '36 km NW of Labuan Lombok, Indonesia'
+03-format: 'earthquakes — Field Calculator' expression 'format(\'M%1, %2 km deep\', "mag", "depth")'; labels: Output field name | Output field length | Output field type | Precision | Preview: | 'M6.9, 34 km deep' | Feature | This layer does not support adding new provider fields. You can only add virtual fields.
+03-format: checkboxes '\n' | ( | ) | * | + | - | -- | / | = | Apply | Cancel | Clear | Create virtual field | Edit | Export | Help | Import | OK | Only update 0 selected features | Remove | Save | Show Help | ^ | ||
+03-regexp: typed into Feature, list shows ['36 km NW of Labuan Lombok, Indonesia']
+03-regexp: picker on 38932 (wanted 38932), place '36 km NW of Labuan Lombok, Indonesia'
+03-regexp: 'earthquakes — Field Calculator' expression 'nullif(regexp_substr("place", \'^[0-9]+ km [NSEW]+ of (.+),\'), \'\')'; labels: 
+03-regexp: checkboxes 
+03-country-values: All Unique button found: True
+03-country-values: 'earthquakes — Field Calculator' expression '"country"'; labels: Output field name | Output field length | Output field type | Precision | Values | Preview: | 'Indonesia' | Feature | This layer does not support adding new provider fields. You can only add virtual fields.; values: NULL [NULL] | Australia | Brunei | California | Federated States of Micronesia | India region | Indonesia | Malaysia | Micronesia | Palau | Papua New Guinea | Philippines | Timor Leste
+03-country-values: checkboxes '\n' | ( | ) | * | + | - | -- | / | 10 Samples | = | All Unique | Apply | Cancel | Clear | Create virtual field | Edit | Export | Help | Import | OK | Only update 0 selected features | Remove | Save | Show Values | ^ | ||
+03-table: title 'Attribute Table', 22 rows; columns ['time', 'latitude', 'longitude', 'depth', 'mag', 'magType', 'nst', 'gap']; first: 2/27/15 13:45:05 (UTC) | -7.2968 | 122.5348 | 552.06 | 7 | mww | NULL | 12

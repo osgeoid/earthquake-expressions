@@ -1,0 +1,240 @@
+---
+title: "Bab 10: Agregat dan overlay"
+glance:
+  build: "provinsi setiap gempa, jumlah gempa per provinsi, jarak setiap gempa ke batas subduksi terdekat dalam km, dan letaknya terhadap permukaan Slab2"
+  needs: "proyek `gempa.qgz` dari Bab 9, dan `slab2_depth.tif` dari `sample-data/`"
+  time: "sekitar 60 menit"
+  level: "menengah; Bab 1 sampai 9 sudah selesai"
+translated-from: fff253375823
+---
+
+# Bab 10: Agregat dan overlay
+
+Sampai sekarang setiap ekspresi melihat satu gempa pada satu waktu: magnitudonya, kedalamannya, tempatnya. Bagian III
+bertanya di mana gempa terjadi, dan mengapa, dan jawabannya ada di layer lain. Di provinsi mana gempa ini terjadi?
+Berapa banyak yang terjadi di Aceh? Seberapa jauh gempa ini dari palung? Apakah gempa ini terjadi di lempeng yang
+menunjam, atau di lempeng di atasnya?
+
+QGIS menjawab dengan fungsi **overlay**, yang melihat fitur-fitur di layer lain yang bersentuhan dengan, memuat, atau
+berada di dekat fitur yang sedang dihitung, dan dengan **agregat**, yang merangkum banyak fitur sekaligus.
+
+**Tujuan pembelajaran.** Setelah menyelesaikan bab ini, Anda akan dapat:
+
+- menemukan fitur-fitur layer lain di bawah sebuah fitur dengan `overlay_within` dan `overlay_contains`, dan membaca
+  array yang dikembalikannya;
+- menghitung dan merangkum dengan `count(..., group_by:=, filter:=)`, `aggregate`, dan `array_max`;
+- menemukan fitur terdekat di layer lain dengan `overlay_nearest`, dan mengukur jarak ke fitur itu dalam km;
+- membaca nilai raster di bawah setiap titik dengan `raster_value`;
+- menjelaskan mengapa overlay lambat, dan menjaganya tetap cepat.
+
+**Sebelum menjalankan** bab ini, buka `gempa.qgz` dari Bab 9. Di **Temporal Controller**, klik
+**Turn off temporal navigation**, tombol pertama, agar setiap gempa digambar lagi. Salin `slab2_depth.tif` dari
+`sample-data/` ke `gempa/data`.
+
+## 1. Provinsi yang mana?
+
+1. Pilih `earthquakes` dan buka **Field Calculator**.
+2. Di kotak **Feature** di bawah ekspresi, ketik `36 km NW of Labuan Lombok` dan pilih gempa M6,9 tanggal 5 Agustus
+   2018 (Bab 3 menjadikan `place` sebagai nama tampilan).
+3. Ketik:
+
+   ```
+   overlay_within('provinces', "wadmpr")
+   ```
+
+![Provinsi gempa M6,9 Lombok, sebagai array.](images/10-within.png){fig-alt="Kotak ekspresi Field Calculator dengan overlay_within('provinces', \"wadmpr\"). Di bawahnya, Feature: 36 km NW of Labuan Lombok, Indonesia, dan Preview: [ 'Nusa Tenggara Barat' ]."}
+
+`overlay_within` menerima nama layer lain dan ekspresi yang dihitung di layer itu. Fungsi ini menemukan setiap
+provinsi tempat gempa berada dan mengembalikan hasil ekspresi untuk masing-masing, sebagai **array**:
+`[ 'Nusa Tenggara Barat' ]` (ledger L41). Untuk gempa M9,1 tahun 2004, di laut sebelah barat Aceh, hasilnya array
+kosong `[]`. Tanpa argumen kedua, fungsi ini hanya mengembalikan benar atau salah.
+
+Sebuah gempa berada di paling banyak satu provinsi, jadi ambil elemen pertamanya, dan biarkan QGIS menyimpan
+provinsi-provinsi di memori selama mengerjakan seluruh layer:
+
+```
+array_first(overlay_within('provinces', "wadmpr", cache:=true))
+```
+
+![Elemen pertama array: teks biasa.](images/10-first.png){fig-alt="Field Calculator yang sama dengan array_first(overlay_within('provinces', \"wadmpr\", cache:=true)). Preview: 'Nusa Tenggara Barat'."}
+
+Pratinjaunya sekarang teks biasa, `'Nusa Tenggara Barat'`; untuk gempa M9,1 tahun 2004 hasilnya NULL (ledger L41).
+Tambahkan sebagai virtual field `province` (**Text (string)**) dan klik **OK**.
+
+**Overlay itu lambat.** Untuk setiap gempa, QGIS menguji titiknya terhadap batas setiap provinsi di dekatnya, dan
+batas-batas itu rinci. Di komputer yang dipakai membuat tutorial ini, provinsi untuk ke-46.804 gempa memerlukan
+52 detik dengan `cache:=true`, dan 194 detik tanpanya (ledger L41). Membuka tabel atribut menghitung virtual field
+untuk setiap baris, jadi bersiaplah menunggu. Dua kebiasaan menjaganya tetap cepat:
+
+- **`cache:=true`**, seperti di atas.
+- **Uji yang murah lebih dahulu.** `AND` berhenti pada hasil salah yang pertama. Dengan
+  **Select Features by Expression** (Bab 5),
+
+  ```
+  "mag" >= 6 AND overlay_within('provinces', cache:=true)
+  ```
+
+  hanya menguji provinsi untuk gempa M6+, dan memilih 304 gempa dalam waktu kurang dari 3 detik (ledger L41).
+
+![304 gempa bermagnitudo 6 atau lebih yang terletak di dalam sebuah provinsi, terpilih.](images/10-selected.png){fig-alt="Jendela QGIS dengan seluruh katalog. Beberapa ratus gempa di darat digambar kuning terang sebagai terpilih: di sepanjang Sumatra, Jawa, Sulawesi, Halmahera, dan Papua; tidak ada di laut."}
+
+Bab 3 menemukan bahwa "Indonesia" di `place` menggambarkan kota terdekat, bukan gempanya. Sekarang provinsi-provinsi
+yang menjawab (ledger L41):
+
+| | "Indonesia" di `place` | tidak di `place` |
+|---|---|---|
+| di dalam provinsi | 6.792 | 365 |
+| di luar semua provinsi | 28.049 | 11.598 |
+
+Hanya 7.157 gempa yang terletak di dalam provinsi; 28.049 menyebut "Indonesia" padahal terletak di laut. Dan 88 gempa
+di dalam Sulawesi Utara menyebut kota di Filipina.
+
+## 2. Berapa banyak per provinsi?
+
+Balik pertanyaannya: dari setiap provinsi, lihat gempa-gempa yang dimuatnya.
+
+1. Buka **Field Calculator** pada `provinces`.
+2. Tambahkan virtual field `quakes` (**Integer (32 bit)**) dengan
+
+   ```
+   array_length(overlay_contains('earthquakes', "id", cache:=true))
+   ```
+
+3. Dan virtual field `strongest` (**Decimal (double)**) dengan
+
+   ```
+   array_max(overlay_contains('earthquakes', "mag", cache:=true))
+   ```
+
+4. Buka tabel atribut `provinces` dan urutkan menurut `quakes`. Menghitung keduanya memerlukan sekitar satu menit.
+
+![Gempa per provinsi, yang terbanyak lebih dahulu.](images/10-provinces-table.png){fig-alt="Tabel atribut provinces, diurutkan menurut quakes, yang terbesar lebih dahulu: Papua 1333 (strongest 7.9), Maluku 517 (7.08), Maluku Utara 482 (7.71), Papua Tengah 460 (7.1), Sulawesi Tengah 443 (7.5), Aceh 440 (8.6), Sumatera Utara 435 (6.4), Papua Pegunungan 390 (7.1)."}
+
+Papua memiliki yang terbanyak, 1.333; Kepulauan Riau dan Jakarta tidak punya satu pun (ledger L41). Jumlah semuanya
+7.157, yaitu gempa yang berada di dalam provinsi. Gempa terkuat di Aceh adalah M8,6 tahun 2005 (Nias-Simeulue), bukan
+M9,1 tahun 2004: gempa itu terletak di laut, di luar semua provinsi. "Within" berarti di dalam poligon, dan poligon
+berakhir di garis pantai.
+
+`aggregate` melakukan hal yang sama dengan layer apa pun dan rangkuman apa pun, dan `@parent` adalah provinsi yang
+sedang bertanya:
+
+```
+aggregate('earthquakes', 'max', "mag", filter:=within($geometry, geometry(@parent)))
+```
+
+Untuk Nusa Tenggara Barat hasilnya 6,9, sama dengan `array_max` (ledger L41).
+
+Di dalam satu layer, `count` dengan `group_by` menghitung fitur yang memiliki nilai yang sama dengan fitur yang
+sedang dihitung. Pada `earthquakes`, `count("id", group_by:="depth_class")` memberi 1.807 pada gempa dalam dan 32.716
+pada gempa dangkal, hitungan di legenda Bab 6; `filter:="mag" >= 7` menyisakan 20 dan 175 di antaranya (ledger L41).
+
+## 3. Seberapa jauh dari palung?
+
+`plate_steps` memuat batas lempeng PB2002 dalam langkah-langkah pendek (ledger L10); kelas `SUB` di `"STEPCLASS"`
+menandai zona subduksi (ledger L43).
+Seret `plate_steps` dari `indonesia.gpkg` ke panel **Layers**.
+
+```
+overlay_nearest('plate_steps', $geometry, filter:="STEPCLASS" = 'SUB')[0]
+```
+
+`overlay_nearest` mengembalikan fitur terdekat (satu, secara bawaan) sebagai array; `[0]` mengambil elemen pertama,
+di sini geometrinya. Dengan `"PLATEBOUND"` sebagai pengganti `$geometry`, fungsi ini menyebut nama batasnya: `SU/AU`,
+Sunda dan Australia, untuk 13.097 gempa (ledger L41).
+
+Jaraknya adalah jebakan Bab 8 lagi: `distance($geometry, …)` dalam derajat, 1,4759 untuk gempa M9,1 tahun 2004
+(ledger L41). Pakai `shortest_line` ke batas itu, pindahkan garisnya ke zona UTM, dan ukur di sana. Tambahkan
+virtual field `subduction_km` (**Decimal (double)**):
+
+```
+with_variable('utm', 'EPSG:' || (if($y < 0, 32700, 32600) + floor(($x + 180) / 6) + 1),
+  length(transform(shortest_line($geometry,
+                                 overlay_nearest('plate_steps', $geometry, filter:="STEPCLASS" = 'SUB')[0]),
+                   'EPSG:4326', @utm)) / 1000)
+```
+
+Gempa M9,1 tahun 2004 terletak 163,4 km dari batas subduksi terdekat, gempa M6,9 Lombok 334,8 km (ledger L41).
+15.427 gempa terletak dalam jarak 100 km dari batas subduksi, dan separuhnya dalam jarak 161,8 km. Diukur pada
+elipsoid di sepanjang garis yang sama, kilometer UTM paling banyak meleset 3,7 km, untuk garis-garis terpanjang
+(ledger L41).
+
+**Periksa dengan Processing.** **Join attributes by nearest** (**Processing Toolbox**, grup **Vector general**)
+melakukan pencarian yang sama sebagai alat.
+
+1. Di `plate_steps`, pilih langkah-langkah subduksi dengan **Select Features by Expression**: `"STEPCLASS" = 'SUB'`.
+2. Buka **Join attributes by nearest**. **Input layer**: `earthquakes`. **Input layer 2**: `plate_steps`, dengan
+   **Selected features only**. **Maximum nearest neighbors**: 1. Klik **Run**.
+3. Di tabel atribut **Joined layer**, temukan gempa M9,1 tahun 2004.
+
+`distance`-nya 1,4759, dalam derajat, dan langkah batasnya sama dengan yang ditemukan ekspresi (ledger L41). Untuk
+semua gempa, `distance` sama dengan `distance($geometry, …)` dari ekspresi sampai selisih 1,4e-14 derajat. Layer
+hasil join memiliki 53.861 baris, lebih banyak dari 46.804 gempa: bila sebuah gempa sama dekatnya dengan dua langkah
+yang berbagi ujung, alat itu mempertahankan keduanya (ledger L41).
+
+## 4. Di dalam slab, atau di atasnya?
+
+`slab2_depth.tif` memuat model Slab2: kedalaman permukaan setiap slab yang menunjam, dalam km, negatif ke arah bawah
+(ledger L11, L42). Band 1 adalah slab di bawah Sumatra dan Jawa. Seret file ini dari `gempa/data` ke panel
+**Layers**, lalu hilangkan centangnya.
+
+```
+raster_value('slab2_depth', 1, $geometry)
+```
+
+mengembalikan nilai band 1 di bawah setiap gempa, atau NULL di tempat yang tidak memiliki slab: 23.596 gempa
+mendapat nilai (ledger L41). Di bawah gempa M9,1 tahun 2004, permukaan slab berada di -34,9 km; gempanya sedalam
+30 km. Di bawah gempa M6,9 Lombok, permukaan slab berada di -144,2 km; gempa itu sedalam 34 km.
+
+Bandingkan keduanya, dengan kelonggaran 20 km ke atas dan ke bawah, batas yang dipilih untuk peta ini:
+
+```
+CASE
+  WHEN raster_value('slab2_depth', 1, $geometry) IS NULL THEN NULL
+  WHEN "depth" < -raster_value('slab2_depth', 1, $geometry) - 20 THEN 'above the slab'
+  WHEN "depth" > -raster_value('slab2_depth', 1, $geometry) + 20 THEN 'below the slab surface'
+  ELSE 'at the slab surface'
+END
+```
+
+Gandakan `earthquakes`, beri nama salinannya `slab position`, dan di **Symbology** pilih **Categorized** dengan
+ekspresi ini sebagai **Value** (tombol ε). Klik **Classify**. Hilangkan centang `earthquakes`.
+
+![Sumatra, Jawa, dan pulau-pulau di timurnya: gempa di permukaan slab (merah), di atasnya (biru), dan di bawahnya (ungu).](images/10-slab.png){fig-alt="Jendela QGIS di atas Sumatra, Jawa, dan Nusa Tenggara dengan batas lempeng sebagai garis tipis. Titik-titik merah memenuhi pita lebar di sepanjang pantai barat Sumatra dan selatan Jawa, di antara palung dan pantai. Titik-titik biru membentang di sepanjang Sumatra di daratan dan di sepanjang Jawa, Bali, dan Lombok. Titik-titik ungu berkumpul di bawah Laut Jawa dan Laut Flores, di utara pulau-pulau itu. Legenda: above the slab [4592], at the slab surface [10737], below the slab surface [8267]."}
+
+10.737 gempa terletak di permukaan slab, 4.592 di atasnya, dan 8.267 di bawahnya (ledger L41). Pita merah di antara
+palung dan pantai adalah bidang pertemuan kedua lempeng, tempat gempa M9,1 tahun 2004 terjadi. Titik-titik biru
+berada di lempeng di atasnya: gempa-gempa Lombok 2018 termasuk di antaranya, 110 km di atas slab yang berada di
+kedalaman 144 km. Dari gempa sedalam 300 km atau lebih, 1.131 dari 1.197 terletak di bawah permukaan slab
+(ledger L41): gempa-gempa itu terjadi di dalam lempeng yang tenggelam, seperti yang sudah diisyaratkan kumpulan gempa
+dalam di bawah Laut Jawa di Bab 8.
+
+**Lihat dulu sebelum lanjut.** Sebelum Anda memercayai sebuah overlay, tanyakan apa arti NULL-nya. `province` bernilai
+NULL di laut, bukan di luar Indonesia. `raster_value` bernilai NULL di tempat band 1 tidak memiliki slab, bukan di
+tempat yang memang tidak ada slab: slab di bawah Sulawesi, Halmahera, dan Nugini ada di band 2 sampai 6, dan Bab 11
+membaca semuanya dengan array.
+
+## Checkpoint
+
+Anda siap untuk Bab 11 bila semua hal ini benar:
+
+1. `earthquakes` memiliki virtual field `province`; gempa M6,9 Lombok bertuliskan Nusa Tenggara Barat, gempa M9,1
+   tahun 2004 NULL.
+2. Memilih dengan `"mag" >= 6 AND overlay_within('provinces', cache:=true)` memilih 304 gempa.
+3. `provinces` memiliki `quakes` dan `strongest`; Papua berjumlah 1.333.
+4. `subduction_km` bernilai 163,4 untuk gempa M9,1 tahun 2004.
+5. Layer `slab position` menampilkan tiga kelas, dengan 10.737 di permukaan slab.
+
+## Pemecahan masalah
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| Tabel membeku selama satu menit | Virtual field dengan overlay dihitung untuk setiap baris | Tunggu, pakai `cache:=true`, dan taruh uji yang murah sebelumnya dengan `AND` |
+| `[ 'Nusa Tenggara Barat' ]` dengan tanda kurung siku | `overlay_within` mengembalikan array | `array_first(...)` |
+| Jarak bernilai 1 atau 2 | `distance` bekerja dalam derajat | Ekspresi UTM di bagian 3 |
+| `raster_value` memberi NULL di mana-mana | Layer raster tidak ada di proyek, atau namanya berbeda | Tambahkan `slab2_depth.tif`; argumen pertama adalah nama layer seperti yang ditampilkan panel **Layers** |
+| Peta hanya menampilkan sebagian gempa | Navigasi waktu dari Bab 9 masih aktif | **Turn off temporal navigation** di **Temporal Controller** |
+
+## Selanjutnya
+
+Overlay menemukan provinsi, batas lempeng, dan slab setiap gempa. Bab 11 menghubungkan gempa satu sama lain: gempa
+utama dan gempa-gempa susulannya, melalui relasi dan array, dengan keenam band Slab2 dibaca sekaligus.

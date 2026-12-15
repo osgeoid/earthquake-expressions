@@ -1,0 +1,157 @@
+us1000g3ub: 2018-08-05 11:46:38 UTC, mag 6.9, depth 34.0, lon 116.4375, lat -8.2581, place '36 km NW of Labuan Lombok, Indonesia'
+  "place"                                                                -> '36 km NW of Labuan Lombok, Indonesia'
+  length("place")                                                        -> 36
+  upper("place")                                                         -> '36 KM NW OF LABUAN LOMBOK, INDONESIA'
+  lower("place")                                                         -> '36 km nw of labuan lombok, indonesia'
+  title(lower("place"))                                                  -> '36 Km Nw Of Labuan Lombok, Indonesia'
+  left("place", 5)                                                       -> '36 km'
+  right("place", 9)                                                      -> 'Indonesia'
+  substr("place", 4, 2)                                                  -> 'km'
+  substr("place", -9)                                                    -> 'Indonesia'
+  strpos("place", ' of ')                                                -> 9
+  substr("place", strpos("place", ' of ') + 4)                           -> 'Labuan Lombok, Indonesia'
+  replace("place", 'Indonesia', 'ID')                                    -> '36 km NW of Labuan Lombok, ID'
+  'M' || "mag" || ', ' || "depth" || ' km'                               -> 'M6.9, 34 km'
+  concat('M', "mag", ', ', "depth", ' km')                               -> 'M6.9, 34 km'
+  format('M%1, %2 km deep', "mag", "depth")                              -> 'M6.9, 34 km deep'
+  format('%2 km deep, M%1', "mag", "depth")                              -> '34 km deep, M6.9'
+  to_int(regexp_substr("place", '^(\\d+) km'))                           -> 36
+  regexp_substr("place", '^\\d+ km ([NSEW]+) of')                        -> 'NW'
+  regexp_substr("place", ' of (.+),')                                    -> 'Labuan Lombok'
+  regexp_substr("place", ',\\s*([^,]+)$')                                -> 'Indonesia'
+  regexp_substr("place", '^(\d+) km')                                    -> None   [error: Invalid regular expression '^(?+) km': digit expected after (?+]
+  regexp_substr("place", '^([0-9]+) km')                                 -> '36'
+  regexp_substr("place", '^\\d+')                                        -> '36'
+  regexp_match("place", 'Lombok')                                        -> 20
+  to_int('36')                                                           -> 36
+  to_int('36 km')                                                        -> None   [error: Cannot convert '36 km' to int]
+  to_real('6.9')                                                         -> 6.9
+  to_string("mag")                                                       -> '6.9'
+  "mag" || ''                                                            -> '6.9'
+  to_int("mag")                                                          -> 7
+  round("mag")                                                           -> 7
+  floor("mag")                                                           -> 6.0
+  ceil("mag")                                                            -> 7.0
+  "depth_text"                                                           -> '34 km'
+  to_real(regexp_substr("depth_text", '([0-9.]+)'))                      -> 34.0
+  to_dms("latitude", 'y', 0)                                             -> '-8°15′29″'
+  to_dms("longitude", 'x', 0)                                            -> '116°26′15″'
+  to_dms("latitude", 'y', 2)                                             -> '-8°15′29.16″'
+  to_dms("latitude", 'y', 0, 'suffix')                                   -> '8°15′29″S'
+  to_dms("latitude", 'y', 0, 'aligned')                                  -> '8°15′29″S'
+  to_dms("latitude", 'y', 0, 'decimal')                                  -> None   [error: Invalid formatting parameter: 'decimal'. It must be empty, or 'suffix' or 'aligned'.]
+  to_dm("latitude", 'y', 1)                                              -> '-8°15.5′'
+  replace(to_dms("latitude", 'y', 0), 'S', ' LS')                        -> '-8°15′29″'
+  replace(to_dms("longitude", 'x', 0), 'E', ' BT')                       -> '116°26′15″'
+  format_number("latitude", 3)                                           -> '-8.258'
+  round("latitude", 2)                                                   -> -8.26
+usp000ej1c: 2006-05-26 22:53:58 UTC, mag 6.3, depth 12.5, lon 110.446, lat -7.961, place '10 km E of Pundong, Indonesia'
+  "mag" - 6.3                                                            -> 0.0
+  10 ^ ("mag" - 6.3)                                                     -> 1.0
+  32 ^ ("mag" - 6.3)                                                     -> 1.0
+  32 ^ (9.1 - 6.3)                                                       -> 16383.999999999989
+  10 ^ (9.1 - 6.3)                                                       -> 630.957344480193
+  round(32 ^ (9.1 - 6.3))                                                -> 16384
+  round(10 ^ (9.1 - 6.3))                                                -> 631
+  log10(1000)                                                            -> 3.0
+  log10(16384)                                                           -> 4.214419939295737
+  log10(16384) / log10(32)                                               -> 2.8
+  log(32, 16384)                                                         -> 2.8
+  exp(1)                                                                 -> 2.718281828459045
+  sqrt(16)                                                               -> 4.0
+  abs(-3)                                                                -> 3.0
+  pi()                                                                   -> 3.141592653589793
+  power(2, 3)                                                            -> None   [error: 
+Function power is not known]
+  round("mag" ^ 2, 2)                                                    -> 39.69
+  round(82.80999999999999, 2)                                            -> 82.81
+  format_number(46805)                                                   -> '46,805'
+  format_number(46805, 0)                                                -> '46,805'
+  format_number(1234.5678, 2)                                            -> '1,234.57'
+  format_number(16384, 0, 'id')                                          -> '16.384'
+  format_number(1234.5678, 2, 'id')                                      -> '1.234,57'
+  format_number(0.5, 3, trim_trailing_zeroes:=true)                      -> '0.5'
+  round(6.75, 1)                                                         -> 6.8
+  round(6.85, 1)                                                         -> 6.9
+  round(6.65, 1)                                                         -> 6.7
+  round(6.25, 1)                                                         -> 6.3
+  round(2.5)                                                             -> 3
+  round(3.5)                                                             -> 4
+  round(-2.5)                                                            -> -3
+  round(1234.5, -2)                                                      -> 1200.0
+  "place"                                                                -> '10 km E of Pundong, Indonesia'
+  regexp_replace(regexp_substr("place", ',\\s*([^,]+)$'), ' Earthquake$', '') -> 'Indonesia'
+official20041226005853450_30: 2004-12-26 00:58:53 UTC, mag 9.1, depth 30.0, lon 95.982, lat 3.295, place '2004 Great Sumatra-Andaman Islands Earthquake'
+  "place"                                                                -> '2004 Great Sumatra-Andaman Islands Earthquake'
+  regexp_substr("place", ',\\s*([^,]+)$')                                -> ''
+  regexp_replace(regexp_substr("place", ',\\s*([^,]+)$'), ' Earthquake$', '') -> ''
+  to_int(regexp_substr("place", '^(\\d+) km'))                           -> None   [error: Cannot convert '' to int]
+  round("mag" ^ 2, 2)                                                    -> 82.81
+counts over all 46,805:
+  regexp_match("place", '^\\d+ km [NSEW]+ of .+')                                            keeps 43030
+  NOT regexp_match("place", '^\\d+ km [NSEW]+ of .+')                                        keeps 3775
+  "place" LIKE '% km % of %'                                                                 keeps 43030
+  strpos("place", ',') = 0                                                                   keeps 1750
+  "place" NOT LIKE '%,%'                                                                     keeps 1750
+  "place" LIKE '%Earthquake'                                                                 keeps 14
+  "place" LIKE '%Indonesia'                                                                  keeps 34839
+  "place" LIKE '%Indonesia%'                                                                 keeps 34841
+  regexp_substr("place", ',\\s*([^,]+)$') = 'Indonesia'                                      keeps 34839
+  regexp_replace(regexp_substr("place", ',\\s*([^,]+)$'), ' Earthquake$', '') = 'Indonesia'  keeps 34841
+  regexp_substr("place", ',\\s*([^,]+)$') IS NULL                                            keeps 0
+  to_int(regexp_substr("place", '^(\\d+) km')) IS NULL                                       keeps 0
+  to_int(regexp_substr("place", '^(\\d+) km')) > 200                                         keeps 8696
+  to_int(regexp_substr("place", '^(\\d+) km')) = 0                                           keeps 18
+  "mag" <> round("mag", 1)                                                                   keeps 1308
+  length("place") > 40                                                                       keeps 607
+  "place" ILIKE '% of Labuan Lombok%'                                                        keeps 99
+  regexp_substr("place", ' of (.+),') = 'Labuan Lombok'                                      keeps 99
+  regexp_substr("place", ' of (.+),') LIKE '%,%'                                             keeps 563
+country: {'Indonesia': 34839, 'Philippines': 5832, 'Timor Leste': 2987, '': 1750, 'Papua New Guinea': 1036, 'India region': 148, 'Palau': 105, 'Malaysia': 53, 'Micronesia': 31, 'Australia': 14, 'Federated States of Micronesia': 3, 'Philippines Earthquake': 3, 'Indonesia Earthquake': 2, 'Brunei': 1, 'California': 1}
+country cleaned: {'Indonesia': 34841, 'Philippines': 5835, 'Timor Leste': 2987, '': 1750, 'Papua New Guinea': 1036, 'India region': 148, 'Palau': 105, 'Malaysia': 53, 'Micronesia': 31, 'Australia': 14, 'Federated States of Micronesia': 3, 'Brunei': 1, 'California': 1}
+direction: {'SSW': 4551, '': 3775, 'WSW': 3474, 'S': 3422, 'W': 3205, 'SW': 3075, 'NW': 2960, 'WNW': 2827, 'SE': 2779, 'SSE': 2639, 'NE': 2208, 'ESE': 2189, 'NNW': 2161, 'N': 2020, 'ENE': 1898, 'NNE': 1883, 'E': 1739}
+distinct towns: 627 | top: [('Tobelo', 3379), ('', 3188), ('Lospalos', 1911), ('Sarangani', 1885), ('Ternate', 1807), ('Tual', 1781), ('Abepura', 1449), ('Gorontalo', 1428), ('Pondaguitan', 1204), ('Amahai', 1147), ('Bengkulu', 1065), ('Sabang', 1038)]
+places without a comma, top: [(None, 45055), ('Banda Sea', 1201), ('off the west coast of northern Sumatra', 289), ('Molucca Sea', 121), ('Celebes Sea', 22), ('South Indian Ocean', 18), ('northwest of Australia', 15), ('Philippine Islands region', 14)]
+mags with two decimals, top: [(None, 45497), (5.62, 40), (5.53, 29), (5.71, 29), (5.77, 25), (5.55, 25), (6.07, 24), (5.96, 24)]
+final forms:
+  distance_km: to_int(nullif(regexp_substr("place", '^([0-9]+) km'), '')): IS NULL keeps 3775
+  direction: nullif(regexp_substr("place", '^[0-9]+ km ([NSEW]+) of'), ''): IS NULL keeps 3775
+  town: nullif(regexp_substr("place", '^[0-9]+ km [NSEW]+ of (.+),'), ''): IS NULL keeps 3775
+  country: nullif(regexp_replace(regexp_substr("place", ', ([^,]+)$'), ' Earthquake$', ''), ''): IS NULL keeps 1750
+  loose town pattern on 'south of Java, Indonesia' style places: 587
+  town with a comma inside: 563
+official20041226005853450_30: 2004-12-26 00:58:53 UTC, mag 9.1, depth 30.0, lon 95.982, lat 3.295, place '2004 Great Sumatra-Andaman Islands Earthquake'
+  to_int(nullif(regexp_substr("place", '^([0-9]+) km'), ''))             -> None
+  nullif(regexp_substr("place", '^[0-9]+ km ([NSEW]+) of'), '')          -> None
+  nullif(regexp_substr("place", '^[0-9]+ km [NSEW]+ of (.+),'), '')      -> None
+  nullif(regexp_replace(regexp_substr("place", ', ([^,]+)$'), ' Earthquake$', ''), '') -> None
+us1000g3ub: 2018-08-05 11:46:38 UTC, mag 6.9, depth 34.0, lon 116.4375, lat -8.2581, place '36 km NW of Labuan Lombok, Indonesia'
+  to_int(nullif(regexp_substr("place", '^([0-9]+) km'), ''))             -> 36
+  nullif(regexp_substr("place", '^[0-9]+ km ([NSEW]+) of'), '')          -> 'NW'
+  nullif(regexp_substr("place", '^[0-9]+ km [NSEW]+ of (.+),'), '')      -> 'Labuan Lombok'
+  nullif(regexp_replace(regexp_substr("place", ', ([^,]+)$'), ' Earthquake$', ''), '') -> 'Indonesia'
+  to_int(6.4)                                                            -> 6
+  to_int(6.5)                                                            -> 7
+  to_int(-6.5)                                                           -> -7
+  to_int(6.9)                                                            -> 7
+  replace(to_dms("latitude", 'y', 0, 'suffix'), 'S', ' LS')              -> '8°15′29″ LS'
+  replace(to_dms("longitude", 'x', 0, 'suffix'), 'E', ' BT')             -> '116°26′15″ BT'
+  to_dms("latitude", 'y', 0, 'suffix') || ', ' || to_dms("longitude", 'x', 0, 'suffix') -> '8°15′29″S, 116°26′15″E'
+  '\d'                                                                   -> '?'
+  length('\d')                                                           -> 1
+  length('\\d')                                                          -> 2
+  regexp_substr('abc 12', '[0-9]+')                                      -> '12'
+  regexp_substr('abc 12', '\\d+')                                        -> '12'
+distinct towns (NULL left out): 616
+country final: {'Indonesia': 34841, 'Philippines': 5835, 'Timor Leste': 2987, None: 1750, 'Papua New Guinea': 1036, 'India region': 148, 'Palau': 105, 'Malaysia': 53, 'Micronesia': 31, 'Australia': 14, 'Federated States of Micronesia': 3, 'Brunei': 1, 'California': 1}
+us7000khcr: 2023-07-21 08:10:13 UTC, mag 4.9, depth 157.132, lon 119.6531, lat -8.257, place '36 km NW of Labuan Bajo, Indonesia'
+  format('M%1, %2 km deep', "mag", "depth")                              -> 'M4.9, 157.132 km deep'
+  format('M%1, %2 km deep', round("mag", 1), round("depth"))             -> 'M4.9, 157 km deep'
+  format('M%1, %2 km deep', format_number("mag", 1), format_number("depth", 0)) -> 'M4.9, 157 km deep'
+us1000g3ub: 2018-08-05 11:46:38 UTC, mag 6.9, depth 34.0, lon 116.4375, lat -8.2581, place '36 km NW of Labuan Lombok, Indonesia'
+  format('M%1, %2 km deep', "mag", "depth")                              -> 'M6.9, 34 km deep'
+  format('M%1, %2 km deep', round("mag", 1), round("depth"))             -> 'M6.9, 34 km deep'
+  format('M%1, %2 km deep', format_number("mag", 1), format_number("depth", 0)) -> 'M6.9, 34 km deep'
+  to_int('36 km')                                                        -> None   [error: Cannot convert '36 km' to int]
+province holding usp000ej1c: ['Daerah Istimewa Yogyakarta']
+as fields: country = 'Indonesia' keeps 34839 | distance_km > 200 keeps 8696

@@ -1,0 +1,156 @@
+time field: type datetime / Type.QDateTime
+us1000g3ub: mag 6.9, place '36 km NW of Labuan Lombok, Indonesia', time 2018-08-05 11:46:38.630 UTC (timeSpec 1)
+  "time"                                                                         -> 'QDateTime 2018-08-05 11:46:38.630 UTC'
+  to_string("time")                                                              -> '2018-08-05T11:46:38.630Z'
+  "time" || ''                                                                   -> '2018-08-05T11:46:38.630Z'
+  year("time")                                                                   -> 2018
+  month("time")                                                                  -> 8
+  day("time")                                                                    -> 5
+  hour("time")                                                                   -> 11
+  minute("time")                                                                 -> 46
+  second("time")                                                                 -> 38
+  day_of_week("time")                                                            -> 0
+  week("time")                                                                   -> 31
+  format_date("time", 'yyyy-MM-dd HH:mm:ss')                                     -> '2018-08-05 11:46:38'
+  format_date("time", 'yyyy-MM-dd HH:mm:ss t')                                   -> '2018-08-05 11:46:38 UTC'
+  format_date("time", 'd MMMM yyyy')                                             -> '5 August 2018'
+  format_date("time", 'dddd d MMMM yyyy', 'id')                                  -> 'Minggu 5 Agustus 2018'
+  format_date("time", 'dddd, d MMMM yyyy', 'en')                                 -> 'Sunday, 5 August 2018'
+  format_date("time", 'ddd d MMM yy HH:mm')                                      -> 'Sun 5 Aug 18 11:46'
+  format_date("time", 'dd/MM/yyyy')                                              -> '05/08/2018'
+  convert_timezone("time", timezone_from_id('Asia/Makassar'))                    -> 'QDateTime 2018-08-05 19:46:38.630 GMT+8'
+  format_date(convert_timezone("time", timezone_from_id('Asia/Makassar')), 'yyyy-MM-dd HH:mm:ss t') -> '2018-08-05 19:46:38 WITA'
+  format_date(convert_timezone("time", timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd HH:mm:ss t') -> '2018-08-05 18:46:38 WIB'
+  format_date(convert_timezone("time", timezone_from_id('Asia/Jayapura')), 'yyyy-MM-dd HH:mm:ss t') -> '2018-08-05 20:46:38 WIT'
+  hour(convert_timezone("time", timezone_from_id('Asia/Makassar')))              -> 19
+  day(convert_timezone("time", timezone_from_id('Asia/Makassar')))               -> 5
+  day_of_week(convert_timezone("time", timezone_from_id('Asia/Makassar')))       -> 0
+  format_date(convert_timezone("time", timezone_from_id('Asia/Makassar')), 'dddd d MMMM yyyy, HH:mm t', 'id') -> 'Minggu 5 Agustus 2018, 19:46 WITA'
+  timezone_from_id('Asia/Makassar')                                              -> <PyQt6.QtCore.QTimeZone object at 0x00000205A109D050>
+  timezone_id(timezone_from_id('Asia/Makassar'))                                 -> 'Asia/Makassar'
+  timezone_from_id('WITA')                                                       -> None   [error: 'WITA' is not a valid time zone ID]
+  timezone_from_id('UTC+8')                                                      -> <PyQt6.QtCore.QTimeZone object at 0x00000205A109D050>
+  timezone_from_id('Asia/Ujung_Pandang')                                         -> <PyQt6.QtCore.QTimeZone object at 0x00000205A109D0D0>
+  convert_timezone("time", timezone_from_id('UTC+08:00'))                        -> 'QDateTime 2018-08-05 19:46:38.630 UTC+08:00'
+  format_date(convert_timezone("time", timezone_from_id('UTC+08:00')), 'yyyy-MM-dd HH:mm:ss t') -> '2018-08-05 19:46:38 UTC+08:00'
+  "time" + to_interval('8 hours')                                                -> 'QDateTime 2018-08-05 19:46:38.630 UTC'
+  format_date("time" + to_interval('8 hours'), 'yyyy-MM-dd HH:mm:ss t')          -> '2018-08-05 19:46:38 UTC'
+  convert_timezone("time", timezone_from_id('Asia/Makassar')) = "time"           -> 0
+  convert_timezone("time", timezone_from_id('Asia/Makassar')) - "time"           -> <QgsInterval: 0 milliseconds>
+  age(to_datetime('2026-12-15 00:00:00'), "time")                                -> <QgsInterval: 2.63798e+08 seconds>
+  year(age(to_datetime('2026-12-15 00:00:00'), "time"))                          -> 8.359254220853297
+  day(age(to_datetime('2026-12-15 00:00:00'), "time"))                           -> 3053.2176041666667
+  floor(year(age(to_datetime('2026-12-15 00:00:00'), "time")))                   -> 8.0
+  to_int(day(age(to_datetime('2026-12-15 00:00:00'), "time")))                   -> 3053
+  epoch("time")                                                                  -> 1533469598630
+  datetime_from_epoch(1533469598630)                                             -> 'QDateTime 2018-08-05 18:46:38.630 GMT+7'
+  format_date(datetime_from_epoch(1533469598630), 'yyyy-MM-dd HH:mm:ss.zzz t')   -> '2018-08-05 18:46:38.630 WIB'
+  make_datetime(2018, 8, 5, 11, 46, 38.63)                                       -> 'QDateTime 2018-08-05 11:46:38.630 GMT+7'
+  format_date(make_datetime(2018, 8, 5, 11, 46, 38.63), 'yyyy-MM-dd HH:mm:ss t') -> '2018-08-05 11:46:38 WIB'
+  "time" >= make_datetime(2018, 8, 5, 0, 0, 0)                                   -> 1
+  "time" >= '2018-08-05'                                                         -> 1
+  "time" >= to_datetime('2018-08-05')                                            -> 1
+  to_date("time")                                                                -> 'QDate Sun Aug 5 2018'
+  to_time("time")                                                                -> 'QTime 11:46:38'
+  to_date('2018-08-05')                                                          -> 'QDate Sun Aug 5 2018'
+  to_datetime('5/8/2018')                                                        -> None   [error: Cannot convert '5/8/2018' to DateTime]
+  to_datetime('5/8/2018', 'd/M/yyyy')                                            -> 'QDateTime 2018-08-05 00:00:00.000 GMT+7'
+  make_date(2018, 8, 5)                                                          -> 'QDate Sun Aug 5 2018'
+  make_interval(hours:=8)                                                        -> <QgsInterval: 8 hours>
+  to_interval('1 day') + to_interval('8 hours')                                  -> None   [error: Cannot convert '' to double]
+  now() > "time"                                                                 -> 1
+us2000ggbs: mag 6.4, place '33 km NNW of Labuan Lombok, Indonesia', time 2018-07-28 22:47:38.740 UTC (timeSpec 1)
+  "time"                                                                         -> 'QDateTime 2018-07-28 22:47:38.740 UTC'
+  format_date(convert_timezone("time", timezone_from_id('Asia/Makassar')), 'yyyy-MM-dd HH:mm:ss t') -> '2018-07-29 06:47:38 WITA'
+  day("time")                                                                    -> 28
+  day(convert_timezone("time", timezone_from_id('Asia/Makassar')))               -> 29
+  format_date(convert_timezone("time", timezone_from_id('Asia/Makassar')), 'dddd d MMMM yyyy', 'id') -> 'Minggu 29 Juli 2018'
+  format_date("time", 'dddd d MMMM yyyy')                                        -> 'Saturday 28 July 2018'
+cent19000105190000000: mag 7.0, place 'Southern Sumatra, Indonesia', time 1900-01-05 19:00:00.000 UTC (timeSpec 1)
+  "time"                                                                         -> 'QDateTime 1900-01-05 19:00:00.000 UTC'
+  format_date(convert_timezone("time", timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd HH:mm:ss t') -> '1900-01-06 02:00:00 WIB'
+  format_date(convert_timezone("time", timezone_from_id('Asia/Makassar')), 'yyyy-MM-dd HH:mm:ss t') -> '1900-01-06 03:00:00 WITA'
+  convert_timezone("time", timezone_from_id('Asia/Jakarta')) - "time"            -> <QgsInterval: 0 milliseconds>
+  format_date("time", 'yyyy-MM-dd HH:mm:ss')                                     -> '1900-01-05 19:00:00'
+  format_date("time", 'yy-MM-dd')                                                -> '00-01-05'
+  age(to_datetime('2026-12-15 00:00:00'), "time")                                -> <QgsInterval: 4.00584e+09 seconds>
+  floor(year(age(to_datetime('2026-12-15 00:00:00'), "time")))                   -> 126.0
+official20041226005853450_30: mag 9.1, place '2004 Great Sumatra-Andaman Islands Earthquake', time 2004-12-26 00:58:53.450 UTC (timeSpec 1)
+  "time"                                                                         -> 'QDateTime 2004-12-26 00:58:53.450 UTC'
+  format_date(convert_timezone("time", timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd HH:mm:ss t') -> '2004-12-26 07:58:53 WIB'
+  format_date(convert_timezone("time", timezone_from_id('Asia/Jakarta')), 'dddd d MMMM yyyy, HH:mm', 'id') -> 'Minggu 26 Desember 2004, 07:58'
+  floor(year(age(to_datetime('2026-12-15 00:00:00'), "time")))                   -> 21.0
+iscgem912458: mag 6.24, place '134 km SW of Sinabang, Indonesia', time 1920-03-17 18:37:05.060 UTC (timeSpec 1)
+  format_date(convert_timezone("time", timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd HH:mm:ss t') -> '1920-03-18 01:37:05 WIB'
+  convert_timezone("time", timezone_from_id('Asia/Jakarta')) - "time"            -> <QgsInterval: 0 milliseconds>
+  format_date(convert_timezone("time", timezone_from_id('Asia/Makassar')), 'yyyy-MM-dd HH:mm:ss t') -> '1920-03-18 02:37:05 WITA'
+  format_date(convert_timezone("time", timezone_from_id('Asia/Pontianak')), 'yyyy-MM-dd HH:mm:ss t') -> '1920-03-18 01:37:05 WIB'
+iscgem904055: mag 6.07, place '192 km W of Abepura, Indonesia', time 1935-01-22 14:56:50.990 UTC (timeSpec 1)
+  format_date(convert_timezone("time", timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd HH:mm:ss t') -> '1935-01-22 21:56:50 WIB'
+  convert_timezone("time", timezone_from_id('Asia/Jakarta')) - "time"            -> <QgsInterval: 0 milliseconds>
+  format_date(convert_timezone("time", timezone_from_id('Asia/Makassar')), 'yyyy-MM-dd HH:mm:ss t') -> '1935-01-22 22:56:50 WITA'
+  format_date(convert_timezone("time", timezone_from_id('Asia/Pontianak')), 'yyyy-MM-dd HH:mm:ss t') -> '1935-01-22 21:56:50 WIB'
+iscgemsup899722: mag 6.01, place '177 km NNE of Maumere, Indonesia', time 1943-02-21 18:10:13.770 UTC (timeSpec 1)
+  format_date(convert_timezone("time", timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd HH:mm:ss t') -> '1943-02-22 01:10:13 WIB'
+  convert_timezone("time", timezone_from_id('Asia/Jakarta')) - "time"            -> <QgsInterval: 0 milliseconds>
+  format_date(convert_timezone("time", timezone_from_id('Asia/Makassar')), 'yyyy-MM-dd HH:mm:ss t') -> '1943-02-22 02:10:13 WITA'
+  format_date(convert_timezone("time", timezone_from_id('Asia/Pontianak')), 'yyyy-MM-dd HH:mm:ss t') -> '1943-02-22 01:10:13 WIB'
+iscgem898211: mag 6.19, place '211 km WNW of Gorontalo, Indonesia', time 1946-01-07 06:14:05.820 UTC (timeSpec 1)
+  format_date(convert_timezone("time", timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd HH:mm:ss t') -> '1946-01-07 13:14:05 WIB'
+  convert_timezone("time", timezone_from_id('Asia/Jakarta')) - "time"            -> <QgsInterval: 0 milliseconds>
+  format_date(convert_timezone("time", timezone_from_id('Asia/Makassar')), 'yyyy-MM-dd HH:mm:ss t') -> '1946-01-07 14:14:05 WITA'
+  format_date(convert_timezone("time", timezone_from_id('Asia/Pontianak')), 'yyyy-MM-dd HH:mm:ss t') -> '1946-01-07 13:14:05 WIB'
+iscgem896287: mag 6.7, place 'South Indian Ocean', time 1949-01-23 06:31:05.660 UTC (timeSpec 1)
+  format_date(convert_timezone("time", timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd HH:mm:ss t') -> '1949-01-23 13:31:05 WIB'
+  convert_timezone("time", timezone_from_id('Asia/Jakarta')) - "time"            -> <QgsInterval: 0 milliseconds>
+  format_date(convert_timezone("time", timezone_from_id('Asia/Makassar')), 'yyyy-MM-dd HH:mm:ss t') -> '1949-01-23 14:31:05 WITA'
+  format_date(convert_timezone("time", timezone_from_id('Asia/Pontianak')), 'yyyy-MM-dd HH:mm:ss t') -> '1949-01-23 13:31:05 WIB'
+iscgem889217: mag 6.3, place '229 km NNW of Tobelo, Indonesia', time 1955-02-14 16:53:22.890 UTC (timeSpec 1)
+  format_date(convert_timezone("time", timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd HH:mm:ss t') -> '1955-02-14 23:53:22 WIB'
+  convert_timezone("time", timezone_from_id('Asia/Jakarta')) - "time"            -> <QgsInterval: 0 milliseconds>
+  format_date(convert_timezone("time", timezone_from_id('Asia/Makassar')), 'yyyy-MM-dd HH:mm:ss t') -> '1955-02-15 00:53:22 WITA'
+  format_date(convert_timezone("time", timezone_from_id('Asia/Pontianak')), 'yyyy-MM-dd HH:mm:ss t') -> '1955-02-14 23:53:22 WIB'
+iscgem799702: mag 5.54, place '129 km W of Gorontalo, Indonesia', time 1970-01-04 08:31:22.530 UTC (timeSpec 1)
+  format_date(convert_timezone("time", timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd HH:mm:ss t') -> '1970-01-04 15:31:22 WIB'
+  convert_timezone("time", timezone_from_id('Asia/Jakarta')) - "time"            -> <QgsInterval: 0 milliseconds>
+  format_date(convert_timezone("time", timezone_from_id('Asia/Makassar')), 'yyyy-MM-dd HH:mm:ss t') -> '1970-01-04 16:31:22 WITA'
+  format_date(convert_timezone("time", timezone_from_id('Asia/Pontianak')), 'yyyy-MM-dd HH:mm:ss t') -> '1970-01-04 15:31:22 WITA'
+usp00031bc: mag 5.6, place '252 km W of Abepura, Indonesia', time 1987-01-01 16:25:34.110 UTC (timeSpec 1)
+  format_date(convert_timezone("time", timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd HH:mm:ss t') -> '1987-01-01 23:25:34 WIB'
+  convert_timezone("time", timezone_from_id('Asia/Jakarta')) - "time"            -> <QgsInterval: 0 milliseconds>
+  format_date(convert_timezone("time", timezone_from_id('Asia/Makassar')), 'yyyy-MM-dd HH:mm:ss t') -> '1987-01-02 00:25:34 WITA'
+  format_date(convert_timezone("time", timezone_from_id('Asia/Pontianak')), 'yyyy-MM-dd HH:mm:ss t') -> '1987-01-01 23:25:34 WITA'
+usp00043tn: mag 4.7, place '245 km S of Banjar, Indonesia', time 1990-01-01 14:10:03.050 UTC (timeSpec 1)
+  format_date(convert_timezone("time", timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd HH:mm:ss t') -> '1990-01-01 21:10:03 WIB'
+  convert_timezone("time", timezone_from_id('Asia/Jakarta')) - "time"            -> <QgsInterval: 0 milliseconds>
+  format_date(convert_timezone("time", timezone_from_id('Asia/Makassar')), 'yyyy-MM-dd HH:mm:ss t') -> '1990-01-01 22:10:03 WITA'
+  format_date(convert_timezone("time", timezone_from_id('Asia/Pontianak')), 'yyyy-MM-dd HH:mm:ss t') -> '1990-01-01 21:10:03 WIB'
+us2000ggbs: mag 6.4, place '33 km NNW of Labuan Lombok, Indonesia', time 2018-07-28 22:47:38.740 UTC (timeSpec 1)
+  day_of_week("time")                                                            -> 6
+  format_date("time", 'dddd')                                                    -> 'Saturday'
+province holding us2000ggbs: []
+province holding us1000g3ub: ['Nusa Tenggara Barat']
+counts over all 46,805:
+  year("time") = 2018                                                                                            keeps 1212
+  year("time") >= 1988                                                                                           keeps 37813
+  "time" >= make_datetime(2018, 7, 28, 0, 0, 0) AND "time" < make_datetime(2018, 9, 1, 0, 0, 0) AND "place" ILIKE '%lombok%' keeps 44
+  "place" ILIKE '%lombok%' AND year("time") = 2018                                                               keeps 58
+  "place" ILIKE '%lombok%' AND year("time") = 2018 AND month("time") = 8                                         keeps 35
+  day(convert_timezone("time", timezone_from_id('Asia/Jakarta'))) <> day("time")                                 keeps 13812
+  format_date(convert_timezone("time", timezone_from_id('Asia/Jakarta')), 'yyyy-MM-dd') <> format_date("time", 'yyyy-MM-dd') keeps 13812
+  hour("time") >= 17                                                                                             keeps 13812
+  hour("time") < 17                                                                                              keeps 32993
+  year(convert_timezone("time", timezone_from_id('Asia/Jakarta'))) <> year("time")                               keeps 34
+  day_of_week("time") = 0                                                                                        keeps 6932
+  day_of_week("time") = 6                                                                                        keeps 6653
+  "time" >= '2018-08-05'                                                                                         keeps 7880
+  "time" >= to_datetime('2018-08-05')                                                                            keeps 7880
+  "time" >= make_datetime(2018, 8, 5, 0, 0, 0)                                                                   keeps 7880
+  "time" > make_datetime(2025, 12, 31, 23, 59, 59)                                                               keeps 0
+  "updated" > "time"                                                                                             keeps 46805
+  floor(year(age(to_datetime('2026-12-15 00:00:00'), "time"))) < 10                                              keeps 9422
+  age(to_datetime('2026-12-15 00:00:00'), "time") < to_interval('10 years')                                      keeps 9422
+UTC hour (0-23): {0: 1883, 1: 1944, 2: 1851, 3: 1870, 4: 1953, 5: 1867, 6: 1833, 7: 1936, 8: 1908, 9: 1885, 10: 2001, 11: 1959, 12: 1887, 13: 2046, 14: 2039, 15: 2041, 16: 2090, 17: 2058, 18: 2089, 19: 2025, 20: 1974, 21: 1968, 22: 1899, 23: 1799}
+WIB hour (0-23): {0: 2058, 1: 2089, 2: 2025, 3: 1974, 4: 1968, 5: 1899, 6: 1799, 7: 1883, 8: 1944, 9: 1851, 10: 1870, 11: 1953, 12: 1867, 13: 1833, 14: 1936, 15: 1908, 16: 1885, 17: 2001, 18: 1959, 19: 1887, 20: 2046, 21: 2039, 22: 2041, 23: 2090}
+day of week UTC (0 = Sunday): {0: 6932, 1: 6732, 2: 6740, 3: 6516, 4: 6738, 5: 6494, 6: 6653}
+Lombok 2018 M6+: [('2018-07-28 22:47:38', 6.4, '33 km NNW of Labuan Lombok, Indonesia'), ('2018-08-05 11:46:38', 6.9, '36 km NW of Labuan Lombok, Indonesia'), ('2018-08-19 04:10:22', 6.3, '19 km NNW of Labuan Lombok, Indonesia'), ('2018-08-19 14:56:27', 6.9, '20 km NNW of Labuan Lombok, Indonesia')]

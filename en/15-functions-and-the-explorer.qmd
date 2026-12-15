@@ -1,0 +1,204 @@
+---
+title: "Chapter 15: Your own functions and the earthquake explorer"
+glance:
+  build: "a function of your own, `compass_degrees`, written in Python in the Function Editor; with it, a line from every event of Lombok 2018 to the town its USGS place text names; and a last look over the whole project, with a reference card of every function this tutorial used"
+  needs: "the project `gempa.qgz` of Chapter 14"
+  time: "about 50 minutes"
+  level: "intermediate; Chapters 1 to 14 done; no Python needed before"
+---
+
+# Chapter 15: Your own functions and the earthquake explorer
+
+QGIS 4.4 has 402 expression functions, and this tutorial used 89 of their names (section 6). When none does what
+you need, you can write one. This last chapter writes a small function in Python, uses it to read the USGS `place`
+text backwards, and then looks over the whole earthquake explorer built in fifteen chapters.
+
+**Learning objectives.** By the end of this chapter you will be able to:
+
+- write an expression function in Python in the **Function Editor**, with a group and a help text;
+- use your function like any other, in the expression dialog and in a geometry generator;
+- say where the function is saved, and what a project that uses it needs on another computer;
+- find every function this tutorial used, and the chapter that introduced it.
+
+**Before running** this chapter, open `gempa.qgz` from Chapter 14. Tick `lombok_2018` and `provinces`, untick the
+other layers, and zoom to Lombok.
+
+## 1. A place text, read backwards
+
+Every event of the USGS catalogue has a `place`, such as *36 km NW of Labuan Lombok, Indonesia* for the M6.9 of 5
+August (Chapter 3). The text says where the event is *from a town*. Turned around, it says where the town is *from
+the event*: 36 km to the SE. With the distance and the direction, the function `project` can find the town: it moves a point a distance
+in a direction.
+
+The distance is easy: `regexp_substr("place", '^([0-9.]+) km')` gives `36`. The direction is a compass point, `NW`,
+and `project` wants degrees. There are sixteen compass points, from `N` through `NNE`, `NE`, `ENE` to `NNW`, each
+22.5 degrees from the next. A `CASE` with sixteen branches would do; a **function** does it once, with a name, and
+can be used in every expression from now on.
+
+## 2. The Function Editor
+
+1. Open the **Properties** of `lombok_2018`, page **Fields**, and click the expression button of any field; or
+   open the **Field Calculator**. Any expression dialog has the editor.
+2. Click the tab **Function Editor**. On the left is a list of function files, with one file, `default`; on the
+   right, the Python code of the selected file (ledger L55).
+3. Click the button under the list whose tooltip reads *Create a new function file based on the template file*,
+   and name the new file `earthquakes`. QGIS fills it with an example function, `my_sum`.
+4. Replace all the code of the new file with this:
+
+```python
+from qgis.core import qgsfunction
+
+POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
+          'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
+
+
+@qgsfunction(group='Earthquakes')
+def compass_degrees(point):
+    """
+    Turns a compass point, such as NW, into degrees clockwise from north.
+    <h4>Example</h4>
+    <ul><li>compass_degrees('NW') &rarr; 315</li></ul>
+    """
+    if str(point).upper() not in POINTS:
+        return None
+    return POINTS.index(str(point).upper()) * 22.5
+```
+
+5. Click **Load or update functions**.
+
+![The Function Editor with the file `earthquakes`.](images/15-function-editor.png){fig-alt="The expression dialog on the tab Function Editor. On the left, a list of files: earthquakes (selected) and default, with a green plus and a red minus button below. On the right, the Python code of compass_degrees in an editor with line numbers 1 to 17, a button Load or update functions, and below it a Help section that begins: Define a new function using the @qgsfunction decorator."}
+
+The **Help** under the editor explains the `@qgsfunction` decorator in full (ledger L55).
+
+Read the code from the top:
+
+- `POINTS` is a Python list of the sixteen points, in order from north. A list counts from 0, as arrays do in
+  expressions (Chapter 11): `N` is 0, `NW` is 14.
+- `@qgsfunction(group='Earthquakes')` tells QGIS that the next function is an expression function, and puts it in
+  a group `Earthquakes` of the function list.
+- `def compass_degrees(point):` names the function and its one argument.
+- The text between the triple quotes is the **help** that the expression dialog shows, in HTML.
+- `upper()` makes `sse` work as well as `SSE`. Anything that is not one of the sixteen gives `None`, which an
+  expression sees as NULL.
+- For a known point, the position in the list times 22.5: `NW` gives 14 × 22.5 = 315.
+
+## 3. Use it
+
+Click the tab **Expression**. Type `compass` in the search box: the group **Earthquakes** holds your function, with
+its help on the right.
+
+![The new group Earthquakes and the help of `compass_degrees`, written in the function's docstring.](images/15-function-help.png){fig-alt="The expression dialog on the tab Expression. The expression compass_degrees(regexp_substr(\"place\", ' km ([NSEW]+) of ')). Feature: M 4.1 - 14 km E of Mataram, Indonesia; Preview: 90. In the middle, the search compass found the group Earthquakes with compass_degrees selected, and the group Magnetic Models. On the right, the help: function compass_degrees, Turns a compass point, such as NW, into degrees clockwise from north, and an Example: compass_degrees('NW') → 315."}
+
+The expression in the picture takes the direction out of the place text, as in section 1. For the first event of the
+layer, *14 km E of Mataram*, the preview shows 90 (ledger L55).
+
+`compass_degrees('NW')` gives 315, `compass_degrees('sse')` 157.5, and `compass_degrees('NORTH')` NULL (ledger L54).
+Give it the wrong number of arguments, `compass_degrees('N', 'S')`, and the expression has no parser error, but its
+evaluation fails with the Python message *compass_degrees() takes 1 positional argument but 2 were given* (ledger
+L54).
+
+## 4. Every event points to its town
+
+Now the town. On `lombok_2018`, page **Symbology**, add a symbol layer of type **Geometry Generator**, geometry type
+**LineString / MultiLineString** (Chapter 8), with this expression:
+
+```
+make_line($geometry,
+  with_variable('utm', 'EPSG:' || (if($y < 0, 32700, 32600) + floor(($x + 180) / 6) + 1),
+  with_variable('km', to_real(regexp_substr("place", '^([0-9.]+) km')),
+  with_variable('dir', regexp_substr("place", ' km ([NSEW]+) of '),
+    transform(project(transform($geometry, 'EPSG:4326', @utm),
+                      @km * 1000, radians(compass_degrees(@dir) + 180)),
+              @utm, 'EPSG:4326')))))
+```
+
+Read it from the inside: take the direction from the text, turn it into degrees with your function, add 180 to look
+back from the event to the town, and `project` the event that far in metres, in the UTM zone of the event (Chapter
+8). `radians` turns degrees into the unit `project` wants. Give the line a thin red stroke.
+
+![Every event of Lombok 2018 with a line to the town its place text names.](images/15-towns.png){fig-alt="The map of Lombok with the events of lombok_2018 as black dots. From each dot a thin red line runs to a town: most lines meet in a knot on the east coast, at Labuan Lombok; others in a knot on the north-west coast, at Gili Air and Pemenang; a few run to the west coast further south."}
+
+The lines meet. The 161 events with a place of this form name seven towns; 104 of them name Labuan Lombok, and the
+ends of their lines lie a median 2.8 km from their middle, at 116.671 E, 8.495 S; the farthest end is 9.4 km away
+(ledger L54). One event, the first of the file, has no line: its place is not of the form *N km DIR of TOWN*.
+
+Why not one point? The text is rounded. The distances in it are whole kilometres, and a compass point covers 22.5
+degrees, so the true direction can be up to 11.25 degrees either side. The places naming Labuan Lombok go up to 49
+km, and at 49 km, 11.25 degrees is 9.6 km sideways (ledger L54): the size of the spread.
+
+## 5. Where your function lives
+
+**Load or update functions** saves the file as `earthquakes.py` in the folder `python/expressions` of your QGIS
+user profile (ledger L55). Its tooltip says it: *Saved scripts are auto loaded on QGIS startup*. So the function
+is there in every project you open on this computer.
+
+It is not in the project. Open `gempa.qgz` on a computer that does not have the file, and the expression of the
+lines fails with *Function compass_degrees is not known* (ledger L54). Give the file `earthquakes.py` along with the
+project, to be put in the same folder there, or keep to the built-in functions when a project travels.
+
+## 6. The earthquake explorer
+
+Fifteen chapters have built one project. Open each piece once more and check it still works:
+
+| Part | Chapter | In `gempa.qgz` |
+|---|---|---|
+| I. The language | 1 to 5 | `earthquakes` from the CSV, with the filter of Chapter 5; saved expressions |
+| II. Styling | 6 to 9 | depth classes and magnitude sizes; labels of the M7+; rings and shadows by geometry generators; the temporal controller over Lombok 2018 |
+| III. Features that know each other | 10 to 12 | overlays with `provinces`, `plates` and the Slab2 raster; the virtual field `main`, the layer `main shocks` and the relation `main_shock`; the variables `strong`, `rule` and `province_zones` |
+| IV. Expressions everywhere | 13 to 15 | the layer `reports` with its form; the map tip and the action of `lombok_2018`; the lines `aftershocks` and the atlas `Main shocks`; the function `compass_degrees` |
+
+Every number in these chapters has a row in the ledger, with the script that measured it.
+
+### Every function of this tutorial
+
+The table lists every QGIS function written with its brackets in the expressions of Chapters 1 to 15, by the group
+of the function list, with the chapter that first used it. QGIS 4.4 has 402 functions; this tutorial used 89 names
+(ledger L54). It was made by `qgis/check_ch15.py`, which reads the chapters.
+
+| Group | Functions (first chapter) |
+|---|---|
+| Aggregates | `aggregate` (10), `count` (10), `relation_aggregate` (11) |
+| Arrays | `array` (11), `array_contains` (11), `array_filter` (11), `array_find` (11), `array_first` (10), `array_foreach` (11), `array_last` (11), `array_length` (10), `array_max` (10), `array_min` (11), `array_slice` (11), `array_sort` (11), `array_to_string` (11), `generate_series` (11), `string_to_array` (11) |
+| Color | `ramp_color` (6), `set_color_part` (9) |
+| Conditionals | `coalesce` (1), `if` (2), `nullif` (2), `regexp_match` (3) |
+| Conversions | `to_datetime` (4), `to_dms` (3), `to_int` (3), `to_interval` (4), `to_real` (3) |
+| Date and Time | `age` (4), `convert_timezone` (4), `datetime_from_epoch` (4), `day` (4), `day_of_week` (4), `epoch` (4), `hour` (4), `make_datetime` (4), `minute` (4), `month` (4), `now` (4), `timezone_from_id` (4), `year` (2) |
+| General | `eval` (12), `with_variable` (8) |
+| Geometry | `buffer` (8), `distance` (10), `geometry` (10), `make_line` (8), `overlay_contains` (10), `overlay_nearest` (10), `overlay_within` (10), `project` (15), `shortest_line` (10), `transform` (8), `translate` (8), `within` (10), `z` (11) |
+| Maps | `json_to_map` (12), `map` (12), `map_get` (12) |
+| Math | `abs` (11), `ceil` (3), `floor` (3), `log` (3), `log10` (3), `radians` (15), `round` (3), `scale_exponential` (6), `scale_linear` (6), `scale_polynomial` (6) |
+| Rasters | `raster_value` (10) |
+| Record and Attributes | `attribute` (11), `get_feature` (14), `num_selected` (5) |
+| String | `concat` (1), `format` (3), `format_date` (4), `format_number` (3), `left` (3), `length` (3), `lower` (2), `regexp_replace` (3), `regexp_substr` (3), `replace` (3), `right` (3), `strpos` (3), `substr` (3), `upper` (3), `wordwrap` (7) |
+
+## Look before moving on
+
+The same expression works on the whole catalogue: 43,030 of the 46,805 events have a place of the form *N km DIR of
+TOWN*, and they name 617 towns (ledger L54). The other 3,775 name a region, such as *Banda Sea* (1,201 events).
+Over the whole catalogue the line ends spread much more: for Tobelo, with 3,379 events, they lie a median 11.5 km
+from their middle, up to 55.9 km (ledger L54). This tutorial does not explain why. A question to take with you:
+what could make the place text of older events point less well to its town than that of 2018?
+
+## Checkpoint
+
+You have finished the tutorial when all of these are true:
+
+1. The function list has a group **Earthquakes** with `compass_degrees`, and its help shows the example.
+2. `compass_degrees('NW')` gives 315, and `compass_degrees('NORTH')` NULL.
+3. On Lombok, red lines from the events meet near Labuan Lombok, Gili Air and Pemenang.
+4. You can name the folder where the function is saved, and what another computer needs to use it.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| *Function compass_degrees is not known* | The function is not loaded on this computer | Open the Function Editor, select `earthquakes` and click **Load or update functions** |
+| The evaluation fails with a Python message | The function got the wrong number of arguments, or its code has an error | Read the last line of the message; it names the problem |
+| The function gives NULL everywhere | The text given to it is not a compass point, e.g. `' NW'` with a space | Check `regexp_substr` alone in the preview first |
+
+## Where to go from here
+
+This is the end of the tutorial, and of Part IV. Expressions have been in the attribute table, in filters, symbols,
+labels, the temporal controller, virtual fields, relations, variables, forms, map tips, actions, Processing, print
+layouts, and now in a function of your own. The QGIS manual lists every function with its help; the expression
+dialog shows the same help, always for the version you run.
